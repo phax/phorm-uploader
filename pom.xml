@@ -65,6 +65,7 @@
     <java.version>21</java.version>
 
     <spring-boot.version>4.2.0</spring-boot.version>
+    <jaxb-impl.version>4.0.9</jaxb-impl.version>
 
     <ph-commons.version>12.8.0</ph-commons.version>
     <ph-web.version>11.5.1</ph-web.version>
@@ -106,6 +107,13 @@
         <scope>import</scope>
       </dependency>
       <dependency>
+        <groupId>org.glassfish.jaxb</groupId>
+        <artifactId>jaxb-bom</artifactId>
+        <version>${jaxb-impl.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
         <groupId>com.helger.diver</groupId>
         <artifactId>ph-diver-bom</artifactId>
         <version>${ph-diver.version}</version>
@@ -123,6 +131,24 @@
   </dependencyManagement>
 
   <dependencies>
+    <dependency>
+      <groupId>com.helger.diver</groupId>
+      <artifactId>ph-diver-repo-config</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.helger.diver</groupId>
+      <artifactId>ph-diver-repo-http</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.helger.diver</groupId>
+      <artifactId>ph-diver-repo-s3</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.glassfish.jaxb</groupId>
+      <artifactId>jaxb-runtime</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>com.helger.photon</groupId>
       <artifactId>ph-oton-bootstrap5-stub</artifactId>
@@ -164,6 +190,20 @@
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>com.mycila</groupId>
+        <artifactId>license-maven-plugin</artifactId>
+        <configuration>
+          <licenseSets>
+            <licenseSet>
+              <excludes combine.children="append">
+                <!-- The test repository must stay byte-identical, because of the SHA-256 hash files -->
+                <exclude>src/test/resources/example-repository/**</exclude>
+              </excludes>
+            </licenseSet>
+          </licenseSets>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>com.helger.maven</groupId>
         <artifactId>ph-csscompress-maven-plugin</artifactId>

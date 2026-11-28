@@ -24,6 +24,7 @@ import com.helger.base.string.StringHelper;
 import com.helger.html.hc.config.HCSettings;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.phorm.uploader.ui.pub.MenuPublic;
 import com.helger.phorm.uploader.ui.secure.MenuSecure;
 import com.helger.photon.bootstrap5.servlet.WebAppListenerBootstrap;
@@ -182,5 +183,12 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
       LOGGER.warn ("The predefined administrator user '" +
                    CApp.USER_ADMINISTRATOR_LOGINNAME +
                    "' still has the default password. Change it after the first login or set the configuration property 'webapp.admin.initial-password' before the first start.");
+  }
+
+  @Override
+  protected void initManagers ()
+  {
+    // Read the repository configuration now, so that problems show up in the log on startup
+    RepositoryRegistry.getInstance ();
   }
 }

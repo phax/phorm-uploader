@@ -79,4 +79,14 @@ public final class AppSettings
   {
     return getConfig ().getAsString ("webapp.admin.initial-password");
   }
+
+  /**
+   * @return The path to the ph-diver repository configuration file that defines the repositories
+   *         the application works with. May be <code>null</code> or empty if not configured.
+   */
+  @Nullable
+  public static String getRepositoryConfigFile ()
+  {
+    return getConfig ().getAsString ("webapp.repository.config");
+  }
 }

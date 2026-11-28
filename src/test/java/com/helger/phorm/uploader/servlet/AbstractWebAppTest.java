@@ -16,15 +16,21 @@
  */
 package com.helger.phorm.uploader.servlet;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
 
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -46,8 +52,11 @@ public abstract class AbstractWebAppTest
     {
       // The ph-oton data path must be set before the context starts
       System.setProperty ("global.datapath", Files.createTempDirectory ("phorm-uploader-test").toString () + "/");
+      // The repository configuration must be set before the context starts
+      System.setProperty ("webapp.repository.config",
+                          new File (AbstractWebAppTest.class.getResource ("/example-repository/repositories.xml").toURI ()).getPath ());
     }
-    catch (final IOException ex)
+    catch (final IOException | URISyntaxException ex)
     {
       throw new IllegalStateException (ex);
     }
@@ -55,6 +64,20 @@ public abstract class AbstractWebAppTest
 
   @LocalServerPort
   private int m_nPort;
+
+  private final List <HttpClient> m_aLoggedInClients = new ArrayList <> ();
+
+  /**
+   * A user that is logged in cannot log in a second time. All tests share one application, so every
+   * session created by {@link #login(String, String)} is logged out after the test.
+   */
+  @AfterEach
+  public final void logoutAllClients () throws Exception
+  {
+    for (final HttpClient aClient : m_aLoggedInClients)
+      get (aClient, "/logout");
+    m_aLoggedInClients.clear ();
+  }
 
   /**
    * @return A new HTTP client with its own cookie store (= its own session) that does not follow
@@ -94,6 +117,7 @@ public abstract class AbstractWebAppTest
                 URLEncoder.encode (sLoginName, StandardCharsets.UTF_8) +
                 "&password=" +
                 URLEncoder.encode (sPassword, StandardCharsets.UTF_8));
+    m_aLoggedInClients.add (ret);
     return ret;
   }
 }

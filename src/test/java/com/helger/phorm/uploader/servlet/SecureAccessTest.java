@@ -85,7 +85,10 @@ public final class SecureAccessTest extends AbstractWebAppTest
   {
     final List <String> ret = new ArrayList <> ();
     PhotonGlobalState.state (CApplicationID.APP_ID_SECURE).getMenuTree ().iterateAllMenuObjects (aObj -> {
-      if (aObj instanceof final IMenuItemPage aPage && !aObj.getID ().startsWith ("start") && !aObj.getID ().startsWith ("account"))
+      if (aObj instanceof final IMenuItemPage aPage &&
+          !aObj.getID ().startsWith ("start") &&
+          !aObj.getID ().startsWith ("account") &&
+          !aObj.getID ().startsWith (CMenuSecure.MENU_REPOSITORIES))
         ret.add (aObj.getID ());
     });
     return ret;

@@ -1,0 +1,171 @@
+/*
+ * Copyright (C) 2026 Philip Helger (www.helger.com)
+ * philip[at]helger[dot]com
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.helger.phorm.uploader.servlet;
+
+import org.jspecify.annotations.NonNull;
+
+import com.helger.html.hc.config.HCSettings;
+import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.ui.pub.MenuPublic;
+import com.helger.phorm.uploader.ui.secure.MenuSecure;
+import com.helger.photon.bootstrap5.servlet.WebAppListenerBootstrap;
+import com.helger.photon.core.appid.CApplicationID;
+import com.helger.photon.core.appid.PhotonGlobalState;
+import com.helger.photon.core.locale.ILocaleManager;
+import com.helger.photon.core.menu.MenuTree;
+import com.helger.photon.security.mgr.PhotonSecurityManager;
+import com.helger.photon.security.role.IRoleManager;
+import com.helger.photon.security.user.IUserManager;
+import com.helger.photon.security.usergroup.IUserGroupManager;
+
+import jakarta.servlet.ServletContext;
+
+/**
+ * This listener is invoked during the servlet context initialization. It is registered by the
+ * Spring Boot configuration, see {@link PhotonServletConfiguration}.
+ *
+ * @author Philip Helger
+ */
+public final class AppWebAppListener extends WebAppListenerBootstrap
+{
+  @Override
+  protected String getInitParameterDebug (@NonNull final ServletContext aSC)
+  {
+    return AppSettings.getGlobalDebug ();
+  }
+
+  @Override
+  protected String getInitParameterProduction (@NonNull final ServletContext aSC)
+  {
+    return AppSettings.getGlobalProduction ();
+  }
+
+  @Override
+  protected String getDataPath (@NonNull final ServletContext aSC)
+  {
+    return AppSettings.getDataPath ();
+  }
+
+  @Override
+  protected boolean shouldCheckFileAccess (@NonNull final ServletContext aSC)
+  {
+    return AppSettings.isCheckFileAccess ();
+  }
+
+  @Override
+  protected void initGlobalSettings ()
+  {
+    // This is required to match the CSP declarations
+    HCSettings.setUseNonceInScript (true);
+    HCSettings.setUseNonceInStyle (true);
+  }
+
+  @Override
+  protected void initLocales (@NonNull final ILocaleManager aLocaleMgr)
+  {
+    aLocaleMgr.registerLocale (CApp.DEFAULT_LOCALE);
+    aLocaleMgr.setDefaultLocale (CApp.DEFAULT_LOCALE);
+  }
+
+  @Override
+  protected void initMenu ()
+  {
+    {
+      final MenuTree aMenuTree = new MenuTree ();
+      MenuPublic.init (aMenuTree);
+      PhotonGlobalState.state (CApplicationID.APP_ID_PUBLIC).setMenuTree (aMenuTree);
+    }
+    {
+      final MenuTree aMenuTree = new MenuTree ();
+      MenuSecure.init (aMenuTree);
+      PhotonGlobalState.state (CApplicationID.APP_ID_SECURE).setMenuTree (aMenuTree);
+    }
+  }
+
+  @Override
+  protected void initSecurity ()
+  {
+    final IUserManager aUserMgr = PhotonSecurityManager.getUserMgr ();
+    final IUserGroupManager aUserGroupMgr = PhotonSecurityManager.getUserGroupMgr ();
+    final IRoleManager aRoleMgr = PhotonSecurityManager.getRoleMgr ();
+
+    // Standard users
+    if (!aUserMgr.containsWithID (CApp.USER_ADMINISTRATOR_ID))
+    {
+      final boolean bDisabled = false;
+      aUserMgr.createPredefinedUser (CApp.USER_ADMINISTRATOR_ID,
+                                     CApp.USER_ADMINISTRATOR_LOGINNAME,
+                                     CApp.USER_ADMINISTRATOR_EMAIL,
+                                     CApp.USER_ADMINISTRATOR_PASSWORD,
+                                     CApp.USER_ADMINISTRATOR_FIRSTNAME,
+                                     CApp.USER_ADMINISTRATOR_LASTNAME,
+                                     CApp.USER_ADMINISTRATOR_DESCRIPTION,
+                                     CApp.USER_ADMINISTRATOR_LOCALE,
+                                     CApp.USER_ADMINISTRATOR_CUSTOMATTRS,
+                                     bDisabled);
+    }
+
+    // Create all roles
+    if (!aRoleMgr.containsWithID (CApp.ROLE_VIEWER_ID))
+      aRoleMgr.createPredefinedRole (CApp.ROLE_VIEWER_ID,
+                                     CApp.ROLE_VIEWER_NAME,
+                                     CApp.ROLE_VIEWER_DESCRIPTION,
+                                     CApp.ROLE_VIEWER_CUSTOMATTRS);
+    if (!aRoleMgr.containsWithID (CApp.ROLE_UPLOADER_ID))
+      aRoleMgr.createPredefinedRole (CApp.ROLE_UPLOADER_ID,
+                                     CApp.ROLE_UPLOADER_NAME,
+                                     CApp.ROLE_UPLOADER_DESCRIPTION,
+                                     CApp.ROLE_UPLOADER_CUSTOMATTRS);
+    if (!aRoleMgr.containsWithID (CApp.ROLE_ADMIN_ID))
+      aRoleMgr.createPredefinedRole (CApp.ROLE_ADMIN_ID,
+                                     CApp.ROLE_ADMIN_NAME,
+                                     CApp.ROLE_ADMIN_DESCRIPTION,
+                                     CApp.ROLE_ADMIN_CUSTOMATTRS);
+
+    // User group Administrators
+    if (!aUserGroupMgr.containsWithID (CApp.USERGROUP_ADMINISTRATORS_ID))
+    {
+      aUserGroupMgr.createPredefinedUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID,
+                                               CApp.USERGROUP_ADMINISTRATORS_NAME,
+                                               CApp.USERGROUP_ADMINISTRATORS_DESCRIPTION,
+                                               CApp.USERGROUP_ADMINISTRATORS_CUSTOMATTRS);
+      // Assign administrator user to administrators user group
+      aUserGroupMgr.assignUserToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.USER_ADMINISTRATOR_ID);
+    }
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.ROLE_ADMIN_ID);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.ROLE_UPLOADER_ID);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.ROLE_VIEWER_ID);
+
+    // User group for Uploaders
+    if (!aUserGroupMgr.containsWithID (CApp.USERGROUP_UPLOADERS_ID))
+      aUserGroupMgr.createPredefinedUserGroup (CApp.USERGROUP_UPLOADERS_ID,
+                                               CApp.USERGROUP_UPLOADERS_NAME,
+                                               CApp.USERGROUP_UPLOADERS_DESCRIPTION,
+                                               CApp.USERGROUP_UPLOADERS_CUSTOMATTRS);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_UPLOADERS_ID, CApp.ROLE_UPLOADER_ID);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_UPLOADERS_ID, CApp.ROLE_VIEWER_ID);
+
+    // User group for Viewers
+    if (!aUserGroupMgr.containsWithID (CApp.USERGROUP_VIEWERS_ID))
+      aUserGroupMgr.createPredefinedUserGroup (CApp.USERGROUP_VIEWERS_ID,
+                                               CApp.USERGROUP_VIEWERS_NAME,
+                                               CApp.USERGROUP_VIEWERS_DESCRIPTION,
+                                               CApp.USERGROUP_VIEWERS_CUSTOMATTRS);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_VIEWERS_ID, CApp.ROLE_VIEWER_ID);
+  }
+}

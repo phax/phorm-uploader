@@ -9,3 +9,6 @@ zz
 target/
 
 .claude/
+
+# Application data created when running locally (ph-oton data path)
+generated/

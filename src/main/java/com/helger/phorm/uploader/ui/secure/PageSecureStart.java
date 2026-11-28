@@ -19,8 +19,12 @@ package com.helger.phorm.uploader.ui.secure;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
+import com.helger.html.hc.html.textlevel.HCA;
 import com.helger.html.hc.impl.HCNodeList;
+import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
+import com.helger.photon.security.mgr.PhotonSecurityManager;
+import com.helger.photon.security.user.IUser;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
 
 /**
@@ -39,6 +43,17 @@ public final class PageSecureStart extends AbstractAppWebPage
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+
+    // Warn as long as the predefined administrator still uses the default password
+    final IUser aUser = aWPEC.getLoggedInUser ();
+    if (aUser != null &&
+        CApp.USER_ADMINISTRATOR_ID.equals (aUser.getID ()) &&
+        PhotonSecurityManager.getUserMgr ()
+                             .areUserIDAndPasswordValid (aUser.getID (), CApp.USER_ADMINISTRATOR_PASSWORD))
+    {
+      aNodeList.addChild (warn ("You are using the default password of the administrator. Please ").addChild (new HCA (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_ACCOUNT_CHANGE_PASSWORD)).addChild ("change the password"))
+                                                                                                    .addChild (" now."));
+    }
     aNodeList.addChild (p ("Welcome to the phorm-uploader. This is the start page of the secure application."));
   }
 }

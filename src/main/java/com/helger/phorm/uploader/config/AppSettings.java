@@ -69,4 +69,14 @@ public final class AppSettings
   {
     return getConfig ().getAsBoolean ("webapp.testversion", GlobalDebug.isDebugMode ());
   }
+
+  /**
+   * @return The initial password of the predefined administrator user, as used when the user is
+   *         created the first time. May be <code>null</code> or empty if not configured.
+   */
+  @Nullable
+  public static String getInitialAdminPassword ()
+  {
+    return getConfig ().getAsString ("webapp.admin.initial-password");
+  }
 }

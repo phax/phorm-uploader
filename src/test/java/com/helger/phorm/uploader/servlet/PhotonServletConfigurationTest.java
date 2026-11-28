@@ -19,54 +19,21 @@ package com.helger.phorm.uploader.servlet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-
-import com.helger.phorm.uploader.PhormUploaderApplication;
 
 /**
  * Phase 0 smoke test: the ph-oton parts are wired into the embedded servlet container.
  *
  * @author Philip Helger
  */
-@SpringBootTest (classes = PhormUploaderApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-public final class PhotonServletConfigurationTest
+public final class PhotonServletConfigurationTest extends AbstractWebAppTest
 {
-  static
-  {
-    try
-    {
-      // The ph-oton data path must be set before the context starts
-      System.setProperty ("global.datapath", Files.createTempDirectory ("phorm-uploader-test").toString () + "/");
-    }
-    catch (final IOException ex)
-    {
-      throw new IllegalStateException (ex);
-    }
-  }
-
-  @LocalServerPort
-  private int m_nPort;
-
-  private HttpResponse <String> _get (final String sPath) throws Exception
-  {
-    final HttpClient aClient = HttpClient.newBuilder ().followRedirects (HttpClient.Redirect.NEVER).build ();
-    return aClient.send (HttpRequest.newBuilder (URI.create ("http://localhost:" + m_nPort + sPath)).GET ().build (),
-                         HttpResponse.BodyHandlers.ofString ());
-  }
-
   @Test
   public void testPublicPage () throws Exception
   {
-    final HttpResponse <String> aResp = _get ("/public");
+    final HttpResponse <String> aResp = get (createClient (), "/public");
     assertEquals (200, aResp.statusCode ());
     assertTrue (aResp.body ().contains ("Upload and manage artefacts"));
   }
@@ -74,7 +41,7 @@ public final class PhotonServletConfigurationTest
   @Test
   public void testSecurePageShowsLoginOnly () throws Exception
   {
-    final HttpResponse <String> aResp = _get ("/secure");
+    final HttpResponse <String> aResp = get (createClient (), "/secure");
     assertEquals (200, aResp.statusCode ());
     assertTrue (aResp.body ().contains ("validate-login-credentials"));
     assertTrue (!aResp.body ().contains ("Welcome to the phorm-uploader"));
@@ -83,6 +50,6 @@ public final class PhotonServletConfigurationTest
   @Test
   public void testStaticResourceStream () throws Exception
   {
-    assertEquals (200, _get ("/stream/ph-oton/uicore-jquery.min.js").statusCode ());
+    assertEquals (200, get (createClient (), "/stream/ph-oton/uicore-jquery.min.js").statusCode ());
   }
 }

@@ -17,7 +17,10 @@
 package com.helger.phorm.uploader.servlet;
 
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import com.helger.base.string.StringHelper;
 import com.helger.html.hc.config.HCSettings;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.phorm.uploader.config.CApp;
@@ -43,6 +46,8 @@ import jakarta.servlet.ServletContext;
  */
 public final class AppWebAppListener extends WebAppListenerBootstrap
 {
+  private static final Logger LOGGER = LoggerFactory.getLogger (AppWebAppListener.class);
+
   @Override
   protected String getInitParameterDebug (@NonNull final ServletContext aSC)
   {
@@ -107,11 +112,15 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
     // Standard users
     if (!aUserMgr.containsWithID (CApp.USER_ADMINISTRATOR_ID))
     {
+      // Use the configured initial password, if present
+      final String sConfiguredPassword = AppSettings.getInitialAdminPassword ();
+      final String sInitialPassword = StringHelper.isNotEmpty (sConfiguredPassword) ? sConfiguredPassword
+                                                                                    : CApp.USER_ADMINISTRATOR_PASSWORD;
       final boolean bDisabled = false;
       aUserMgr.createPredefinedUser (CApp.USER_ADMINISTRATOR_ID,
                                      CApp.USER_ADMINISTRATOR_LOGINNAME,
                                      CApp.USER_ADMINISTRATOR_EMAIL,
-                                     CApp.USER_ADMINISTRATOR_PASSWORD,
+                                     sInitialPassword,
                                      CApp.USER_ADMINISTRATOR_FIRSTNAME,
                                      CApp.USER_ADMINISTRATOR_LASTNAME,
                                      CApp.USER_ADMINISTRATOR_DESCRIPTION,
@@ -167,5 +176,11 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
                                                CApp.USERGROUP_VIEWERS_DESCRIPTION,
                                                CApp.USERGROUP_VIEWERS_CUSTOMATTRS);
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_VIEWERS_ID, CApp.ROLE_VIEWER_ID);
+
+    // Also checked for an existing administrator user, because the password may never have been changed
+    if (aUserMgr.areUserIDAndPasswordValid (CApp.USER_ADMINISTRATOR_ID, CApp.USER_ADMINISTRATOR_PASSWORD))
+      LOGGER.warn ("The predefined administrator user '" +
+                   CApp.USER_ADMINISTRATOR_LOGINNAME +
+                   "' still has the default password. Change it after the first login or set the configuration property 'webapp.admin.initial-password' before the first start.");
   }
 }

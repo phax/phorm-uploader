@@ -105,7 +105,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
 
     if (!aResult.isConfigured ())
     {
-      aNodeList.addChild (warn ("No repository configured. Set the configuration property ").addChild (new HCCode ().addChild ("webapp.repository.config"))
+      aNodeList.addChild (warn ("No repository configured. Set the configuration property ").addChild (new HCCode ().addChild ("phorm.uploader.repository.config"))
                                                                                           .addChild (" to the path of a ph-diver repository configuration file."));
     }
     else

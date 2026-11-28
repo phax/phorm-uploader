@@ -13,6 +13,6 @@ v0.1.0 - work in progress
 * Initial planning: architecture, decision records and implementation plan documented in the wiki.
 * Added the project skeleton: Spring Boot with the ph-oton UI, login with the roles `viewer`, `uploader` and `admin`, and a Dockerfile.
 * Added the default ph-oton administration pages (security, monitoring, system information, application information, data, utilities, settings) for the `admin` role, and a change password page for every user.
-* The initial password of the predefined administrator can be configured with `webapp.admin.initial-password`.
+* The initial password of the predefined administrator can be configured with `phorm.uploader.admin.initial-password`.
   If it is not configured, the default password is used, a warning is logged and a notice is shown on the start page until the password was changed.
-* Added the repository registry: the ph-diver repository configuration file (`webapp.repository.config`, types `localfs`, `http` and `aws-s3`) is read on startup and on demand, and the new page "Repositories" shows the state of every repository.
+* Added the repository registry: the ph-diver repository configuration file (`phorm.uploader.repository.config`, types `localfs`, `http` and `aws-s3`) is read on startup and on demand, and the new page "Repositories" shows the state of every repository.

@@ -77,7 +77,7 @@ public final class AppSettings
   @Nullable
   public static String getInitialAdminPassword ()
   {
-    return getConfig ().getAsString ("webapp.admin.initial-password");
+    return getConfig ().getAsString ("phorm.uploader.admin.initial-password");
   }
 
   /**
@@ -87,6 +87,6 @@ public final class AppSettings
   @Nullable
   public static String getRepositoryConfigFile ()
   {
-    return getConfig ().getAsString ("webapp.repository.config");
+    return getConfig ().getAsString ("phorm.uploader.repository.config");
   }
 }

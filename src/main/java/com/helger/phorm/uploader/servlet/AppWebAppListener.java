@@ -182,7 +182,7 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
     if (aUserMgr.areUserIDAndPasswordValid (CApp.USER_ADMINISTRATOR_ID, CApp.USER_ADMINISTRATOR_PASSWORD))
       LOGGER.warn ("The predefined administrator user '" +
                    CApp.USER_ADMINISTRATOR_LOGINNAME +
-                   "' still has the default password. Change it after the first login or set the configuration property 'webapp.admin.initial-password' before the first start.");
+                   "' still has the default password. Change it after the first login or set the configuration property 'phorm.uploader.admin.initial-password' before the first start.");
   }
 
   @Override

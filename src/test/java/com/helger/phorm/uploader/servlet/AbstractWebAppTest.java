@@ -53,7 +53,7 @@ public abstract class AbstractWebAppTest
       // The ph-oton data path must be set before the context starts
       System.setProperty ("global.datapath", Files.createTempDirectory ("phorm-uploader-test").toString () + "/");
       // The repository configuration must be set before the context starts
-      System.setProperty ("webapp.repository.config",
+      System.setProperty ("phorm.uploader.repository.config",
                           new File (AbstractWebAppTest.class.getResource ("/example-repository/repositories.xml").toURI ()).getPath ());
     }
     catch (final IOException | URISyntaxException ex)

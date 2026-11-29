@@ -107,6 +107,7 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
   protected void initLocales (@NonNull final ILocaleManager aLocaleMgr)
   {
     aLocaleMgr.registerLocale (CApp.DEFAULT_LOCALE);
+    aLocaleMgr.registerLocale (CApp.LOCALE_DE);
     aLocaleMgr.setDefaultLocale (CApp.DEFAULT_LOCALE);
   }
 

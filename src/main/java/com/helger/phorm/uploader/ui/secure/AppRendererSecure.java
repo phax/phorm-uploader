@@ -31,6 +31,7 @@ import com.helger.photon.bootstrap5.CBootstrapCSS;
 import com.helger.photon.bootstrap5.breadcrumb.BootstrapBreadcrumb;
 import com.helger.photon.bootstrap5.breadcrumb.BootstrapBreadcrumbProvider;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.ELayoutText;
 import com.helger.photon.bootstrap5.grid.BootstrapCol;
 import com.helger.photon.bootstrap5.grid.BootstrapGridSpec;
 import com.helger.photon.bootstrap5.grid.BootstrapRow;
@@ -43,6 +44,7 @@ import com.helger.photon.core.EPhotonCoreText;
 import com.helger.photon.core.execcontext.ILayoutExecutionContext;
 import com.helger.photon.core.execcontext.ISimpleWebExecutionContext;
 import com.helger.photon.core.html.CLayout;
+import com.helger.photon.core.requestparam.AbstractRequestParameterHandlerNamed;
 import com.helger.photon.core.servlet.LogoutServlet;
 import com.helger.photon.security.user.IUser;
 import com.helger.photon.security.util.SecurityHelper;
@@ -60,7 +62,8 @@ public final class AppRendererSecure
   {}
 
   @NonNull
-  private static IHCNode _getNavbar (@NonNull final ISimpleWebExecutionContext aSWEC)
+  private static IHCNode _getNavbar (@NonNull final ISimpleWebExecutionContext aSWEC,
+                                     @NonNull final String sSelectedMenuItemID)
   {
     final Locale aDisplayLocale = aSWEC.getDisplayLocale ();
     final IRequestWebScopeWithoutResponse aRequestScope = aSWEC.getRequestScope ();
@@ -72,10 +75,21 @@ public final class AppRendererSecure
 
     final IUser aUser = aSWEC.getLoggedInUser ();
     aNavbar.addAndReturnText ()
-           .addChild ("Logged in as ")
+           .addChild (ELayoutText.LOGGED_IN_AS.getDisplayText (aDisplayLocale))
            .addChild (new HCStrong ().addChild (SecurityHelper.getUserDisplayName (aUser, aDisplayLocale)));
 
     final BootstrapNavbarNav aNavbarNav = aNavbar.addAndReturnNav ();
+    // Switch the language and stay on the same page; the choice is remembered for the session
+    aNavbarNav.addItem ()
+              .addNavLink (aSWEC.getLinkToMenuItem (sSelectedMenuItemID)
+                                .add (AbstractRequestParameterHandlerNamed.DEFAULT_REQUEST_PARAMETER_DISPLAY_LOCALE,
+                                      CApp.LOCALE_DE.toString ()))
+              .addChild (ELayoutText.LANGUAGE_DE.getDisplayText (aDisplayLocale));
+    aNavbarNav.addItem ()
+              .addNavLink (aSWEC.getLinkToMenuItem (sSelectedMenuItemID)
+                                .add (AbstractRequestParameterHandlerNamed.DEFAULT_REQUEST_PARAMETER_DISPLAY_LOCALE,
+                                      CApp.DEFAULT_LOCALE.toString ()))
+              .addChild (ELayoutText.LANGUAGE_EN.getDisplayText (aDisplayLocale));
     aNavbarNav.addItem ()
               .addNavLink (LinkHelper.getURLWithContext (aRequestScope, LogoutServlet.SERVLET_DEFAULT_PATH))
               .addChild (EPhotonCoreText.LOGIN_LOGOUT.getDisplayText (aDisplayLocale));
@@ -95,7 +109,7 @@ public final class AppRendererSecure
     final HCNodeList ret = new HCNodeList ();
 
     // Header
-    ret.addChild (_getNavbar (aLEC));
+    ret.addChild (_getNavbar (aLEC, aLEC.getSelectedMenuItemID ()));
 
     final BootstrapContainer aOuterContainer = ret.addAndReturnChild (new BootstrapContainer ().setFluid (true));
 

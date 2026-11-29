@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.ui.secure;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
@@ -36,6 +37,8 @@ import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.phorm.uploader.repo.ValidateService;
 import com.helger.phorm.uploader.repo.ValidationResult;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.EValidateText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
@@ -63,13 +66,14 @@ public final class PageSecureValidate extends AbstractAppWebPage
 
   public PageSecureValidate (@NonNull @Nonempty final String sID)
   {
-    super (sID, "Validate");
+    super (sID, EValidateText.PAGE_NAME);
   }
 
   @Override
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final ValidateService aService = ValidateService.createDefault ();
     final ICommonsList <RepositoryEntry> aOpen = RepositoryRegistry.getInstance ()
                                                                    .getLoadResult ()
@@ -88,14 +92,13 @@ public final class PageSecureValidate extends AbstractAppWebPage
             aSelected.add (aFile);
 
       if (aSelected.isEmpty ())
-        aNodeList.addChild (error ("No file was received. Select up to " +
-                                   AppSettings.MAX_VALIDATE_FILES +
-                                   " files - each may have at most " +
-                                   aService.getMaxSize () +
-                                   " bytes."));
+        aNodeList.addChild (error (EValidateText.ERR_NO_FILE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                     AppSettings.MAX_VALIDATE_FILES,
+                                                                                     aService.getMaxSize ())));
       else
         if (aSelected.size () > AppSettings.MAX_VALIDATE_FILES)
-          aNodeList.addChild (error ("At most " + AppSettings.MAX_VALIDATE_FILES + " files can be checked at once."));
+          aNodeList.addChild (error (EValidateText.ERR_TOO_MANY_FILES.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                             AppSettings.MAX_VALIDATE_FILES)));
         else
         {
           final BootstrapTable aTable = new BootstrapTable (HCCol.star (),
@@ -103,7 +106,12 @@ public final class PageSecureValidate extends AbstractAppWebPage
                                                             HCCol.star (),
                                                             HCCol.star (),
                                                             HCCol.star ());
-          aTable.addHeaderRow ().addCells ("File", "Extension", "Valid", "SHA-256", "Result");
+          aTable.addHeaderRow ()
+                .addCells (EValidateText.TH_FILE.getDisplayText (aDisplayLocale),
+                           EValidateText.TH_EXTENSION.getDisplayText (aDisplayLocale),
+                           EValidateText.TH_VALID.getDisplayText (aDisplayLocale),
+                           EValidateText.TH_SHA256.getDisplayText (aDisplayLocale),
+                           EValidateText.TH_RESULT.getDisplayText (aDisplayLocale));
           int nInvalid = 0;
           for (final IFileItem aFile : aSelected)
           {
@@ -121,9 +129,9 @@ public final class PageSecureValidate extends AbstractAppWebPage
             final HCRow aRow = aTable.addBodyRow ();
             aRow.addCell (aResult.getFileName ());
             aRow.addCell (aResult.getFileExt () == null ? "" : aResult.getFileExt ());
-            aRow.addCell (aResult.isValid () ? "Yes" : "No");
+            aRow.addCell ((aResult.isValid () ? ECommonText.YES : ECommonText.NO).getDisplayText (aDisplayLocale));
             aRow.addCell (aResult.getSha256 () == null ? new HCDiv () : new HCCode ().addChild (aResult.getSha256 ()));
-            final HCDiv aMessages = new HCDiv ().addChild (aResult.getMessage ());
+            final HCDiv aMessages = new HCDiv ().addChild (aResult.getMessage (aDisplayLocale));
             final ICommonsList <String> aDetails = aResult.getAllDetails ();
             if (aDetails.isNotEmpty ())
             {
@@ -135,9 +143,12 @@ public final class PageSecureValidate extends AbstractAppWebPage
             aRow.addCell (aMessages);
           }
           if (nInvalid == 0)
-            aNodeList.addChild (success ("All " + aSelected.size () + " file(s) are valid."));
+            aNodeList.addChild (success (EValidateText.ALL_VALID.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                        aSelected.size ())));
           else
-            aNodeList.addChild (error (nInvalid + " of " + aSelected.size () + " file(s) are not valid."));
+            aNodeList.addChild (error (EValidateText.SOME_INVALID.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                        nInvalid,
+                                                                                        aSelected.size ())));
           aNodeList.addChild (aTable);
         }
     }
@@ -146,27 +157,23 @@ public final class PageSecureValidate extends AbstractAppWebPage
     aForm.setEncTypeFileUpload ();
     aForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION,
                                                                       CPageParam.ACTION_PERFORM));
-    aForm.addChild (new HCDiv ().addChild ("Check files without uploading them (like ")
-                                .addChild (new HCCode ().addChild ("scuba validate"))
-                                .addChild ("). The file extension selects the check: .xsd, .sch, .xslt, .xsl or .zip."));
+    aForm.addChild (divWithCode (aDisplayLocale, EValidateText.INTRO, "scuba validate"));
     final HCExtSelect aRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO, StringHelper.isEmpty (sRepoID) ? REPO_NONE : sRepoID));
-    aRepoSelect.addOption (REPO_NONE, "None (references are not resolved)");
+    aRepoSelect.addOption (REPO_NONE, EValidateText.REPO_NONE.getDisplayText (aDisplayLocale));
     for (final RepositoryEntry aOne : aOpen)
       aRepoSelect.addOption (aOne.getID (), aOne.getID () + " (" + aOne.getType () + ")");
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Repository")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EValidateText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale))
                                                  .setCtrl (aRepoSelect)
-                                                 .setHelpText ("Optional: references of the files are resolved against this repository"));
+                                                 .setHelpText (EValidateText.HELP_REPOSITORY.getDisplayText (aDisplayLocale)));
     final BootstrapFileUpload aUpload = new BootstrapFileUpload (PARAM_FILE, aWPEC.getDisplayLocale ());
-    aUpload.setCustomPlaceholder ("No files selected");
+    aUpload.setCustomPlaceholder (EValidateText.NO_FILES_SELECTED.getDisplayText (aDisplayLocale));
     aUpload.getEditFile ().setMultiple (true);
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("Files")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EValidateText.LABEL_FILES.getDisplayText (aDisplayLocale))
                                                  .setCtrl (aUpload)
-                                                 .setHelpText ("Up to " +
-                                                               AppSettings.MAX_VALIDATE_FILES +
-                                                               " files of at most " +
-                                                               aService.getMaxSize () +
-                                                               " bytes each"));
-    aForm.addChild (new BootstrapSubmitButton ().addChild ("Validate"));
+                                                 .setHelpText (EValidateText.HELP_FILES.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                                AppSettings.MAX_VALIDATE_FILES,
+                                                                                                                aService.getMaxSize ())));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EValidateText.BUTTON_VALIDATE.getDisplayText (aDisplayLocale)));
     aNodeList.addChild (aForm);
   }
 }

@@ -252,6 +252,36 @@ public final class UploadPagesTest extends AbstractWebAppTest
   }
 
   @Test
+  public void testValidatePageIsAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    HttpResponse <String> aResp = get (aClient, VALIDATE_PAGE + "&locale=de_DE");
+    assertEquals (200, aResp.statusCode ());
+    assertTrue (aResp.body ().contains ("Dateien prüfen, ohne sie hochzuladen"), aResp.body ());
+    assertFalse (aResp.body ().contains ("Check files without uploading them"));
+    assertTrue (aResp.body ().contains ("Angemeldet als"));
+    assertTrue (aResp.body ().contains ("locale=en_GB"));
+
+    // The language is remembered for the session
+    aResp = get (aClient, VALIDATE_PAGE);
+    assertTrue (aResp.body ().contains ("Dateien prüfen, ohne sie hochzuladen"), aResp.body ());
+
+    aResp = get (aClient, VALIDATE_PAGE + "&locale=en_GB");
+    assertTrue (aResp.body ().contains ("Check files without uploading them"));
+    assertFalse (aResp.body ().contains ("Dateien prüfen, ohne sie hochzuladen"));
+
+    aResp = _postMultipart (aClient,
+                            VALIDATE_PAGE + "&locale=de_DE",
+                            Map.of ("action", "perform", "repo", ""),
+                            "file",
+                            List.of ("good.xsd", "bad.xsd"),
+                            List.of (m_aXSD, "not xml".getBytes (StandardCharsets.UTF_8)));
+    assertEquals (200, aResp.statusCode ());
+    assertTrue (aResp.body ().contains ("Die Datei ist gültig"), aResp.body ());
+    assertTrue (aResp.body ().contains ("1 von 2 Datei(en) sind nicht gültig."), aResp.body ());
+  }
+
+  @Test
   public void testAutoReloadAfterUpload () throws Exception
   {
     final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);

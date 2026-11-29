@@ -16,20 +16,79 @@
  */
 package com.helger.phorm.uploader.ui;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.Nonempty;
+import com.helger.html.hc.html.grouping.HCDiv;
+import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.http.EHttpMethod;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
 import com.helger.photon.bootstrap5.pages.AbstractBootstrapWebPage;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
+import com.helger.text.display.IHasDisplayTextWithArgs;
+import com.helger.text.util.TextHelper;
 
 public abstract class AbstractAppWebPage extends AbstractBootstrapWebPage <WebPageExecutionContext>
 {
+  /** The marker of the position of the code part in a text, see {@link #divWithCode} */
+  private static final String CODE_MARKER = "\uE000";
+
   public AbstractAppWebPage (@NonNull @Nonempty final String sID, @NonNull final String sName)
   {
     super (sID, sName);
+  }
+
+  /**
+   * Constructor with a German and English name of the page, which is also used in the menu.
+   *
+   * @param sID
+   *        The page ID. May neither be <code>null</code> nor empty.
+   * @param aName
+   *        The name of the page as a text enum. May not be <code>null</code>.
+   */
+  public AbstractAppWebPage (@NonNull @Nonempty final String sID, @NonNull final IHasDisplayTextWithArgs aName)
+  {
+    super (sID,
+           TextHelper.create_DE_EN (aName.getDisplayText (TextHelper.DE), aName.getDisplayText (TextHelper.EN)));
+  }
+
+  /**
+   * Create a div with a text of a text enum, in which the first argument <code>{0}</code> is shown
+   * as code (for example a command of the CLI).
+   *
+   * @param aDisplayLocale
+   *        The locale to resolve the text in. May not be <code>null</code>.
+   * @param aText
+   *        The text, that contains <code>{0}</code>. May not be <code>null</code>.
+   * @param sCode
+   *        The code to show as <code>{0}</code>. May not be <code>null</code>.
+   * @param aArgs
+   *        The further arguments <code>{1}</code> and so on. May be <code>null</code>.
+   * @return The new div. Never <code>null</code>.
+   */
+  @NonNull
+  protected static HCDiv divWithCode (@NonNull final Locale aDisplayLocale,
+                                      @NonNull final IHasDisplayTextWithArgs aText,
+                                      @NonNull final String sCode,
+                                      @Nullable final Object... aArgs)
+  {
+    final int nArgs = aArgs == null ? 0 : aArgs.length;
+    final Object [] aAllArgs = new Object [1 + nArgs];
+    aAllArgs[0] = CODE_MARKER;
+    for (int i = 0; i < nArgs; ++i)
+      aAllArgs[1 + i] = String.valueOf (aArgs[i]);
+    final String sResolved = aText.getDisplayTextWithArgs (aDisplayLocale, aAllArgs);
+    final HCDiv ret = new HCDiv ();
+    final int nIndex = sResolved.indexOf (CODE_MARKER);
+    if (nIndex < 0)
+      return ret.addChild (sResolved);
+    return ret.addChild (sResolved.substring (0, nIndex))
+              .addChild (new HCCode ().addChild (sCode))
+              .addChild (sResolved.substring (nIndex + CODE_MARKER.length ()));
   }
 
   /**

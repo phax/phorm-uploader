@@ -37,6 +37,8 @@ import com.helger.text.locale.LocaleCache;
 public final class CApp
 {
   public static final Locale DEFAULT_LOCALE = LocaleCache.getInstance ().getLocale ("en", "GB");
+  /** The German locale, the second language of the user interface */
+  public static final Locale LOCALE_DE = LocaleCache.getInstance ().getLocale ("de", "DE");
 
   private static final String APPLICATION_TITLE = "phorm-uploader";
 

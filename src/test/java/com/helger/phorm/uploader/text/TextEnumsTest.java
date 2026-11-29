@@ -128,6 +128,14 @@ public final class TextEnumsTest
     assertEquals ("Die Datei hat 1234567 Bytes, erlaubt sind höchstens 10 Bytes", aMsg.getText (TextHelper.DE));
     assertEquals ("The file has 1234567 bytes but at most 10 bytes are allowed", aMsg.getText (Locale.UK));
 
+    // A message as an argument is resolved in the locale of the outer text
+    final LocalizedMessage aOuter = LocalizedMessage.of (com.helger.phorm.uploader.text.EWizardMessageText.STEP_FAILED,
+                                                         LocalizedMessage.of (ECommonText.YES),
+                                                         LocalizedMessage.of (ECommonText.NO),
+                                                         "!");
+    assertEquals ("Yes: No!", aOuter.getEnglish ());
+    assertEquals ("Ja: Nein!", aOuter.getText (TextHelper.DE));
+
     final LocalizedMessage aPlain = LocalizedMessage.plain ("Something 'quoted' {0}");
     assertEquals ("Something 'quoted' {0}", aPlain.getText (TextHelper.DE));
     assertEquals ("", LocalizedMessage.plain (null).getEnglish ());

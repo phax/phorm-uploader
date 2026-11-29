@@ -23,6 +23,7 @@ import org.jspecify.annotations.NonNull;
 import com.helger.annotation.Nonempty;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.text.EUploadText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The outcome of an upload or of a check without upload.
@@ -65,6 +66,16 @@ public enum EUploadOutcome
   public boolean isSuccess ()
   {
     return m_bSuccess;
+  }
+
+  /**
+   * @return The display text as a message that is resolved when it is shown. Never
+   *         <code>null</code>.
+   */
+  @NonNull
+  public LocalizedMessage getDisplayMessage ()
+  {
+    return LocalizedMessage.of (m_eDisplayText);
   }
 
   /**

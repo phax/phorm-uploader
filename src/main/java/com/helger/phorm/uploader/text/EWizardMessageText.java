@@ -85,6 +85,7 @@ public enum EWizardMessageText implements IHasDisplayTextWithArgs
                         "Everything was already present - nothing was written"),
   COMMIT_PARTIAL ("Die Ressource wurde geschrieben, aber nicht alles. Starten Sie den Assistenten mit denselben Eingaben erneut, um den Vorgang abzuschließen",
                   "The resource was written but not everything. Run the wizard again with the same input to complete it"),
+  STEP_FAILED ("{0}: {1}{2}", "{0}: {1}{2}"),
   COMMIT_NOTHING_WRITTEN ("Es wurde nichts geschrieben",
                           "Nothing was written"),
   COMMIT_DONE_XSD ("Das XSD und das VES sind im Repository",

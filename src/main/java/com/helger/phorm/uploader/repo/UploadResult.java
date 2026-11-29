@@ -83,6 +83,16 @@ public final class UploadResult
   }
 
   /**
+   * @return The explanation of the outcome as a message that is resolved when it is shown. Never
+   *         <code>null</code>.
+   */
+  @NonNull
+  public LocalizedMessage getMessageObject ()
+  {
+    return m_aMessage;
+  }
+
+  /**
    * @return A human readable explanation of the outcome in English, as used in the log. Never
    *         <code>null</code>.
    */

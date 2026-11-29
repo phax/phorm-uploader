@@ -61,7 +61,8 @@ public final class LocalizedMessage
    *        The text. May not be <code>null</code>. If the text has arguments, single quotes in the
    *        text must be doubled (rule of <code>MessageFormat</code>).
    * @param aArgs
-   *        The arguments of the text. They are converted to strings. May be empty.
+   *        The arguments of the text. They are converted to strings, except for a
+   *        {@link LocalizedMessage}, which is resolved in the locale of the text. May be empty.
    * @return The message. Never <code>null</code>.
    */
   @NonNull
@@ -73,7 +74,7 @@ public final class LocalizedMessage
     {
       aRealArgs = new Object [aArgs.length];
       for (int i = 0; i < aArgs.length; ++i)
-        aRealArgs[i] = String.valueOf (aArgs[i]);
+        aRealArgs[i] = aArgs[i] instanceof LocalizedMessage ? aArgs[i] : String.valueOf (aArgs[i]);
     }
     return new LocalizedMessage (aText, aRealArgs, null);
   }
@@ -92,6 +93,17 @@ public final class LocalizedMessage
     return new LocalizedMessage (null, null, StringHelper.getNotNull (sText));
   }
 
+  @Nullable
+  private Object [] _resolveArgs (@NonNull final Locale aDisplayLocale)
+  {
+    if (m_aArgs == null)
+      return null;
+    final Object [] ret = new Object [m_aArgs.length];
+    for (int i = 0; i < ret.length; ++i)
+      ret[i] = m_aArgs[i] instanceof final LocalizedMessage aMsg ? aMsg.getText (aDisplayLocale) : m_aArgs[i];
+    return ret;
+  }
+
   /**
    * @param aDisplayLocale
    *        The locale to resolve the text in. May not be <code>null</code>.
@@ -104,9 +116,9 @@ public final class LocalizedMessage
     ValueEnforcer.notNull (aDisplayLocale, "DisplayLocale");
     if (m_aText == null)
       return m_sPlain;
-    String ret = m_aText.getDisplayTextWithArgs (aDisplayLocale, m_aArgs);
+    String ret = m_aText.getDisplayTextWithArgs (aDisplayLocale, _resolveArgs (aDisplayLocale));
     if (ret == null)
-      ret = m_aText.getDisplayTextWithArgs (CApp.DEFAULT_LOCALE, m_aArgs);
+      ret = m_aText.getDisplayTextWithArgs (CApp.DEFAULT_LOCALE, _resolveArgs (CApp.DEFAULT_LOCALE));
     return StringHelper.getNotNull (ret);
   }
 

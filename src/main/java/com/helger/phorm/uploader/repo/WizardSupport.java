@@ -294,6 +294,17 @@ final class WizardSupport
   }
 
   @NonNull
+  static LocalizedMessage _describeLocalized (@NonNull final UploadResult aResult)
+  {
+    final StringBuilder aDetails = new StringBuilder ();
+    for (final String sDetail : aResult.getAllDetails ())
+      aDetails.append (" - ").append (sDetail);
+    return LocalizedMessage.of (EWizardMessageText.STEP_FAILED,
+                                aResult.getOutcome ().getDisplayMessage (),
+                                aResult.getMessageObject (),
+                                aDetails);
+  }
+
   static String describe (@NonNull final UploadResult aResult)
   {
     final StringBuilder aSB = new StringBuilder (aResult.getOutcome ().getDisplayText ()).append (": ")
@@ -438,14 +449,14 @@ final class WizardSupport
         bAnyWritten = true;
         aSteps.add (new WizardStepResult (aItem,
                                           EWizardStepState.DONE,
-                                          LocalizedMessage.plain (aResult.getMessage ())));
+                                          aResult.getMessageObject ()));
       }
       else
       {
         bFailed = true;
         aSteps.add (new WizardStepResult (aItem,
                                           EWizardStepState.FAILED,
-                                          LocalizedMessage.plain (describe (aResult))));
+                                          _describeLocalized (aResult)));
       }
     }
 

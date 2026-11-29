@@ -5,7 +5,7 @@ It provides the functionality of the [ph-scuba](https://github.com/phax/ph-scuba
 
 Planned stack: Spring Boot, Java 21+, ph-oton with ph-oton-bootstrap5, ph-scuba, ph-diver.
 
-Status: early development (project skeleton with login, no upload functionality yet). Design, decisions and plan are in the [wiki](https://github.com/phax/phorm-uploader/wiki).
+Status: early development, not yet released. Implemented: login and administration, repository registry and browser, validate and upload with the WORM policy, VES status page, wizards for XSD and Schematron / XSLT, phorm integration, health and readiness checks. Usage, configuration and operations are described in the [wiki](https://github.com/phax/phorm-uploader/wiki), together with design, decisions and plan.
 
 # News and noteworthy
 

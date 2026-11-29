@@ -141,6 +141,15 @@ public final class UploadServiceTest
   }
 
   @Test
+  public void testUploadLowerCasesTheFileExtension () throws IOException
+  {
+    final UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:3", "My.XSD", m_aXSD, null, false));
+    assertEquals (EUploadOutcome.UPLOADED, aResult.getOutcome (), aResult.getMessage ());
+    assertEquals (".xsd", aResult.getFileExt ());
+    assertArrayEquals (m_aXSD, Files.readAllBytes (_file ("order-xsd", "3", ".xsd")));
+  }
+
+  @Test
   public void testUploadNewRelease () throws IOException
   {
     final UploadResult aResult = _upload ("com.example:order-xsd:2", m_aXSD);

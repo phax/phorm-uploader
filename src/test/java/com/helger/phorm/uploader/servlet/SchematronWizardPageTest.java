@@ -386,4 +386,57 @@ public final class SchematronWizardPageTest extends AbstractWebAppTest
     assertFalse (_exists ("com.example:wzsbad:1.0.0", ".ves"));
     assertFalse (_exists ("com.example:wzsbad-sch:1.0.0", ".sch"));
   }
+
+  @Test
+  public void testWizardIsAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+
+    HttpResponse <String> aResp = get (aClient, WIZARD_PAGE + "&locale=de_DE");
+    assertEquals (200, aResp.statusCode ());
+    assertTrue (aResp.body ().contains ("Das VES wird nach der Datei erzeugt und hochgeladen"), aResp.body ());
+    assertFalse (aResp.body ().contains (WIZARD_FORM_TEXT));
+    assertTrue (aResp.body ().contains ("Angemeldet als"));
+    assertTrue (aResp.body ().contains ("Modus"));
+    assertTrue (aResp.body ().contains ("Nach der Datei: Schematron unverändert"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Vor dem Hochladen in XSLT transpilieren"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Haupt-Schematron"));
+    assertTrue (aResp.body ().contains ("Keine Datei ausgewählt"));
+    assertTrue (aResp.body ().contains ("Veröffentlichen"));
+
+    // The language is remembered in the session: the version suggestion of an existing VES
+    aResp = _postMultipart (aClient, _fields ("order-rules", "9.9.9", "check"), "my.sch", m_aSCH);
+    assertTrue (aResp.body ().contains ("Höchste Release-Version: 1.0.0"), aResp.body ());
+
+    // Publish without a check is refused
+    aResp = _postMultipart (aClient, _fields ("wzsde", "1.0.0", "publish"), "my.sch", m_aSCH);
+    assertTrue (aResp.body ().contains ("nicht erfolgreich geprüft"), aResp.body ());
+
+    // Check, then publish
+    aResp = _postMultipart (aClient, _fields ("wzsde", "1.0.0", "check"), "my.sch", m_aSCH);
+    assertTrue (aResp.body ().contains ("Alle Prüfungen waren erfolgreich"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Das erzeugte VES:"), aResp.body ());
+    assertFalse (aResp.body ().contains ("All checks passed"));
+    aResp = _postMultipart (aClient, _fields ("wzsde", "1.0.0", "publish"), null, null);
+    assertTrue (aResp.body ().contains ("Abgeschlossen: Die Ressource und das VES sind im Repository"), aResp.body ());
+    assertTrue (_exists ("com.example:wzsde:1.0.0", ".ves"));
+
+    // Problems of the check: a ZIP without a Schematron
+    aResp = _postMultipart (aClient, _fields ("wzsde2", "1.0.0", "check"), "my.zip", _zip ("readme.txt", "x"));
+    assertTrue (aResp.body ().contains ("Die Prüfungen haben Probleme gefunden"), aResp.body ());
+    assertTrue (aResp.body ().contains ("enthält kein Schematron"), aResp.body ());
+
+    // The prefill error
+    final Map <String, String> aPrefill = new LinkedHashMap <> ();
+    aPrefill.put ("repo", WRITABLE_REPOSITORY_ID);
+    aPrefill.put ("prefillves", "com.example:order:1.0.0");
+    aPrefill.put ("do", "prefill");
+    aResp = _postMultipart (aClient, aPrefill, null, null);
+    assertTrue (aResp.body ().contains ("0 Schematron-Abschnitte"), aResp.body ());
+
+    // Back to English
+    aResp = get (aClient, WIZARD_PAGE + "&locale=en_GB");
+    assertTrue (aResp.body ().contains (WIZARD_FORM_TEXT));
+    assertFalse (aResp.body ().contains ("Das VES wird nach der Datei erzeugt und hochgeladen"));
+  }
 }

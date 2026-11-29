@@ -16,6 +16,8 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.concurrent.Immutable;
@@ -23,6 +25,7 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of the commit of a publishing wizard.
@@ -33,21 +36,21 @@ import com.helger.collection.commons.ICommonsList;
 public final class WizardResult
 {
   private final EWizardOutcome m_eOutcome;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final WizardPlan m_aPlan;
   private final ICommonsList <WizardStepResult> m_aSteps;
 
   WizardResult (@NonNull final EWizardOutcome eOutcome,
-                   @NonNull final String sMessage,
+                   @NonNull final LocalizedMessage aMessage,
                    @NonNull final WizardPlan aPlan,
                    @NonNull final ICommonsList <WizardStepResult> aSteps)
   {
     ValueEnforcer.notNull (eOutcome, "Outcome");
-    ValueEnforcer.notNull (sMessage, "Message");
+    ValueEnforcer.notNull (aMessage, "Message");
     ValueEnforcer.notNull (aPlan, "Plan");
     ValueEnforcer.notNull (aSteps, "Steps");
     m_eOutcome = eOutcome;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_aPlan = aPlan;
     m_aSteps = new CommonsArrayList <> (aSteps);
   }
@@ -58,10 +61,25 @@ public final class WizardResult
     return m_eOutcome;
   }
 
+  /**
+   * @return The message in English, as used in the log and the audit trail. Never
+   *         <code>null</code>.
+   */
   @NonNull
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The message in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 
   /**

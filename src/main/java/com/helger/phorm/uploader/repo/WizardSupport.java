@@ -38,6 +38,8 @@ import com.helger.diver.repo.RepoStorageKeyOfArtefact;
 import com.helger.phive.ves.engine.load.VESLoader;
 import com.helger.phorm.uploader.phorm.EBuiltInVESCheck;
 import com.helger.phorm.uploader.phorm.PhormRequirementResolver;
+import com.helger.phorm.uploader.text.EWizardMessageText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.diver.repo.toc.IRepoStorageWithToc;
 import com.helger.phive.ves.model.v1.VES1Marshaller;
 import com.helger.phive.ves.v10.VesLicenseType;
@@ -79,27 +81,41 @@ final class WizardSupport
     return ret;
   }
 
+  /**
+   * Add texts that come from a library or a content check and are therefore shown as they are in
+   * every language.
+   */
+  static void addAllPlain (@NonNull final ICommonsList <LocalizedMessage> aTarget,
+                           @NonNull final Iterable <String> aTexts)
+  {
+    for (final String sText : aTexts)
+      aTarget.add (LocalizedMessage.plain (sText));
+  }
+
   @Nullable
-  static DVRCoordinate parseCoordinate (@NonNull final String sLabel,
+  static DVRCoordinate parseCoordinate (final boolean bVES,
                                         @Nullable final String sGroupID,
                                         @Nullable final String sArtifactID,
                                         @Nullable final String sVersion,
-                                        @NonNull final ICommonsList <String> aErrors)
+                                        @NonNull final ICommonsList <LocalizedMessage> aErrors)
   {
     boolean bValid = true;
     if (sGroupID == null)
     {
-      aErrors.add ("The group ID of the " + sLabel + " is missing");
+      aErrors.add (LocalizedMessage.of (bVES ? EWizardMessageText.VES_GROUP_ID_MISSING
+                                             : EWizardMessageText.RES_GROUP_ID_MISSING));
       bValid = false;
     }
     if (sArtifactID == null)
     {
-      aErrors.add ("The artifact ID of the " + sLabel + " is missing");
+      aErrors.add (LocalizedMessage.of (bVES ? EWizardMessageText.VES_ARTIFACT_ID_MISSING
+                                             : EWizardMessageText.RES_ARTIFACT_ID_MISSING));
       bValid = false;
     }
     if (sVersion == null)
     {
-      aErrors.add ("The version of the " + sLabel + " is missing");
+      aErrors.add (LocalizedMessage.of (bVES ? EWizardMessageText.VES_VERSION_MISSING
+                                             : EWizardMessageText.RES_VERSION_MISSING));
       bValid = false;
     }
     if (!bValid)
@@ -110,7 +126,9 @@ final class WizardSupport
     }
     catch (final IllegalArgumentException ex)
     {
-      aErrors.add ("The coordinate of the " + sLabel + " is invalid: " + ex.getMessage ());
+      aErrors.add (LocalizedMessage.of (bVES ? EWizardMessageText.VES_COORDINATE_INVALID
+                                             : EWizardMessageText.RES_COORDINATE_INVALID,
+                                        ex.getMessage ()));
       return null;
     }
   }
@@ -166,8 +184,8 @@ final class WizardSupport
                                       @NonNull final IRepoStorageWithToc aStorage,
                                       @NonNull final String sRepoID,
                                       @Nullable final PhormRequirementResolver aBuiltInResolver,
-                                      @NonNull final ICommonsList <String> aErrors,
-                                      @NonNull final ICommonsList <String> aInfos)
+                                      @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                      @NonNull final ICommonsList <LocalizedMessage> aInfos)
   {
     if (aRequest.getRequires () == null)
       return null;
@@ -179,41 +197,34 @@ final class WizardSupport
     }
     catch (final IllegalArgumentException ex)
     {
-      aErrors.add ("The base VES '" +
-                   aRequest.getRequires () +
-                   "' is invalid - use groupID:artifactID:version (" +
-                   ex.getMessage () +
-                   ")");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.REQ_INVALID, aRequest.getRequires (), ex.getMessage ()));
     }
     if (aRequires != null)
     {
       if (aVesCoord != null && aRequires.getAsSingleID ().equals (aVesCoord.getAsSingleID ()))
-        aErrors.add ("A VES cannot require itself");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.REQ_SELF));
       else
         if (aStorage.exists (RepoStorageKeyOfArtefact.of (aRequires, VESLoader.FILE_EXT_VES)))
-          aInfos.add ("The base VES '" + aRequires.getAsSingleID () + "' is contained in the repository '" + sRepoID + "'");
+          aInfos.add (LocalizedMessage.of (EWizardMessageText.REQ_IN_REPOSITORY, aRequires.getAsSingleID (), sRepoID));
         else
         {
           // Not in the repository: maybe a rule set built into phorm
           final EBuiltInVESCheck eBuiltIn = aBuiltInResolver == null ? null : aBuiltInResolver.check (aRequires);
           if (eBuiltIn == EBuiltInVESCheck.FOUND)
-            aInfos.add ("The base VES '" + aRequires.getAsSingleID () + "' is a rule set built into phorm");
+            aInfos.add (LocalizedMessage.of (EWizardMessageText.REQ_BUILT_IN, aRequires.getAsSingleID ()));
           else
             if (eBuiltIn == EBuiltInVESCheck.NOT_FOUND)
-              aErrors.add ("The base VES '" +
-                           aRequires.getAsSingleID () +
-                           "' exists neither in the repository '" +
-                           sRepoID +
-                           "' nor as a rule set built into phorm");
+              aErrors.add (LocalizedMessage.of (EWizardMessageText.REQ_NOT_FOUND, aRequires.getAsSingleID (), sRepoID));
             else
-              aErrors.add ("The base VES '" +
-                           aRequires.getAsSingleID () +
-                           "' does not exist in the repository '" +
-                           sRepoID +
-                           "'. " +
-                           (eBuiltIn == null ? "The connection to phorm is not configured, so the rule sets built into phorm cannot be used as base."
-                                             : "The rule sets built into phorm cannot be checked right now: " +
-                                               aBuiltInResolver.getUnavailableMessage ()));
+              if (eBuiltIn == null)
+                aErrors.add (LocalizedMessage.of (EWizardMessageText.REQ_NOT_IN_REPOSITORY_NOT_CONFIGURED,
+                                                  aRequires.getAsSingleID (),
+                                                  sRepoID));
+              else
+                aErrors.add (LocalizedMessage.of (EWizardMessageText.REQ_NOT_IN_REPOSITORY_UNAVAILABLE,
+                                                  aRequires.getAsSingleID (),
+                                                  sRepoID,
+                                                  aBuiltInResolver.getUnavailableMessage ()));
         }
     }
     return aRequires;
@@ -267,10 +278,10 @@ final class WizardSupport
   }
 
   @NonNull
-  static WizardPlan createErrorPlan (@NonNull final String sError)
+  static WizardPlan createErrorPlan (@NonNull final LocalizedMessage aError)
   {
-    final ICommonsList <String> aErrors = new CommonsArrayList <> ();
-    aErrors.add (sError);
+    final ICommonsList <LocalizedMessage> aErrors = new CommonsArrayList <> ();
+    aErrors.add (aError);
     return new WizardPlan (aErrors,
                            new CommonsArrayList <> (),
                            new CommonsArrayList <> (),
@@ -300,7 +311,7 @@ final class WizardSupport
   static VesType createVesBase (@NonNull final AbstractWizardRequest aRequest,
                                 @NonNull final DVRCoordinate aVesCoord,
                                 @Nullable final DVRCoordinate aRequires,
-                                @NonNull final ICommonsList <String> aErrors)
+                                @NonNull final ICommonsList <LocalizedMessage> aErrors)
   {
     final VesType ret = new VesType ();
     ret.setGroupId (aVesCoord.getGroupID ());
@@ -316,7 +327,7 @@ final class WizardSupport
       }
       catch (final DateTimeParseException ex)
       {
-        aErrors.add ("The release date '" + aRequest.getReleased () + "' is invalid - use the format yyyy-MM-dd");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.RELEASED_INVALID, aRequest.getReleased ()));
       }
     }
 
@@ -326,10 +337,7 @@ final class WizardSupport
     {
       sLicenseName = SPDXHelper.getSpdxNameOfID (sLicenseSpdxID);
       if (sLicenseName == null)
-        aErrors.add ("The license SPDX ID '" +
-                     sLicenseSpdxID +
-                     "' is not contained in the SPDX list version " +
-                     SPDXHelper.getListVersion ());
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.SPDX_UNKNOWN, sLicenseSpdxID, SPDXHelper.getListVersion ()));
     }
     if (sLicenseName != null)
     {
@@ -373,7 +381,7 @@ final class WizardSupport
    *        The plan that was created under the same lock. May not be <code>null</code>.
    * @param bConfirmOverwrite
    *        <code>true</code> if the user confirmed the overwrite of SNAPSHOT artefacts.
-   * @param sDoneMessage
+   * @param aDoneMessage
    *        The message if everything is in the repository. May not be <code>null</code>.
    * @return Never <code>null</code>.
    */
@@ -382,14 +390,17 @@ final class WizardSupport
                                   @NonNull final RepositoryEntry aEntry,
                                   @NonNull final WizardPlan aPlan,
                                   final boolean bConfirmOverwrite,
-                                  @NonNull final String sDoneMessage)
+                                  @NonNull final LocalizedMessage aDoneMessage)
   {
     final ICommonsList <WizardStepResult> aSteps = new CommonsArrayList <> ();
     if (!aPlan.isOK ())
-      return new WizardResult (EWizardOutcome.REFUSED, "The checks failed - nothing was written", aPlan, aSteps);
+      return new WizardResult (EWizardOutcome.REFUSED,
+                               LocalizedMessage.of (EWizardMessageText.COMMIT_CHECKS_FAILED),
+                               aPlan,
+                               aSteps);
     if (aPlan.isOverwriteConfirmationNeeded () && !bConfirmOverwrite)
       return new WizardResult (EWizardOutcome.REFUSED,
-                               "An existing SNAPSHOT artefact would be overwritten: confirm that - nothing was written",
+                               LocalizedMessage.of (EWizardMessageText.COMMIT_OVERWRITE_UNCONFIRMED),
                                aPlan,
                                aSteps);
 
@@ -400,7 +411,9 @@ final class WizardSupport
     {
       if (bFailed)
       {
-        aSteps.add (new WizardStepResult (aItem, EWizardStepState.SKIPPED, "A previous step failed"));
+        aSteps.add (new WizardStepResult (aItem,
+                                          EWizardStepState.SKIPPED,
+                                          LocalizedMessage.of (EWizardMessageText.COMMIT_PREVIOUS_STEP_FAILED)));
         continue;
       }
       if (aItem.getState () == EWizardItemState.IDENTICAL)
@@ -423,27 +436,34 @@ final class WizardSupport
       if (aResult.getOutcome () == EUploadOutcome.UPLOADED)
       {
         bAnyWritten = true;
-        aSteps.add (new WizardStepResult (aItem, EWizardStepState.DONE, aResult.getMessage ()));
+        aSteps.add (new WizardStepResult (aItem,
+                                          EWizardStepState.DONE,
+                                          LocalizedMessage.plain (aResult.getMessage ())));
       }
       else
       {
         bFailed = true;
-        aSteps.add (new WizardStepResult (aItem, EWizardStepState.FAILED, describe (aResult)));
+        aSteps.add (new WizardStepResult (aItem,
+                                          EWizardStepState.FAILED,
+                                          LocalizedMessage.plain (describe (aResult))));
       }
     }
 
     if (!bFailed)
       return new WizardResult (EWizardOutcome.COMPLETED,
-                               aPlan.isNothingToDo () ? "Everything was already present - nothing was written"
-                                                      : sDoneMessage,
+                               aPlan.isNothingToDo () ? LocalizedMessage.of (EWizardMessageText.COMMIT_NOTHING_TO_DO)
+                                                      : aDoneMessage,
                                aPlan,
                                aSteps);
     if (bAnyWritten)
       return new WizardResult (EWizardOutcome.PARTIAL,
-                               "The resource was written but not everything. Run the wizard again with the same input to complete it",
+                               LocalizedMessage.of (EWizardMessageText.COMMIT_PARTIAL),
                                aPlan,
                                aSteps);
-    return new WizardResult (EWizardOutcome.FAILED, "Nothing was written", aPlan, aSteps);
+    return new WizardResult (EWizardOutcome.FAILED,
+                             LocalizedMessage.of (EWizardMessageText.COMMIT_NOTHING_WRITTEN),
+                             aPlan,
+                             aSteps);
   }
 
   /**

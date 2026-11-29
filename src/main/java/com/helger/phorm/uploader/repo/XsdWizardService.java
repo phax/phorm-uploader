@@ -46,6 +46,9 @@ import com.helger.phive.ves.v10.VesXsdType;
 import com.helger.phive.xml.zip.InMemoryZipContent;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.scuba.validator.UploadContentValidator;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.EWizardMessageText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The service behind the wizard "Publish XSD": an XML Schema (a single <code>.xsd</code> or a
@@ -132,9 +135,9 @@ public final class XsdWizardService
   private String _checkContent (@NonNull final UploadContentValidator aValidator,
                                 @NonNull final XsdWizardRequest aRequest,
                                 @NonNull final String sResourceType,
-                                @NonNull final ICommonsList <String> aErrors,
-                                @NonNull final ICommonsList <String> aWarnings,
-                                @NonNull final ICommonsList <String> aInfos,
+                                @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                @NonNull final ICommonsList <LocalizedMessage> aWarnings,
+                                @NonNull final ICommonsList <LocalizedMessage> aInfos,
                                 @NonNull final ICommonsList <String> aXsdEntries)
   {
     final byte [] aContent = aRequest.getContent ();
@@ -146,16 +149,16 @@ public final class XsdWizardService
     {
       if (!UploadService.validateContent (aValidator, sFileExt, aContent, aDetails))
       {
-        aErrors.add ("The file is not valid:");
-        aErrors.addAll (aDetails);
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_FILE_NOT_VALID));
+        WizardSupport.addAllPlain (aErrors, aDetails);
         return null;
       }
-      aWarnings.addAll (aDetails);
+      WizardSupport.addAllPlain (aWarnings, aDetails);
     }
     catch (final IOException | RuntimeException ex)
     {
       LOGGER.warn ("Failed to check the XSD wizard upload: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-      aErrors.add ("The file could not be checked");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_FILE_NOT_CHECKED));
       return null;
     }
 
@@ -167,7 +170,7 @@ public final class XsdWizardService
       if (aErrors.size () > nErrors)
         return null;
       if (StringHelper.isNotEmpty (aRequest.getMain ()))
-        aWarnings.add ("The main XML Schema is ignored for a single XSD");
+        aWarnings.add (LocalizedMessage.of (EWizardMessageText.XSD_MAIN_IGNORED));
       return null;
     }
 
@@ -180,21 +183,21 @@ public final class XsdWizardService
     }
     catch (final IOException | RuntimeException ex)
     {
-      aErrors.add ("The ZIP could not be read");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.ZIP_NOT_READ));
       return null;
     }
     if (aZip == null)
     {
       XsdReferenceChecker.addAll (aZipErrors, aErrors);
       if (aErrors.isEmpty ())
-        aErrors.add ("The ZIP could not be read");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.ZIP_NOT_READ));
       return null;
     }
 
     aXsdEntries.addAll (XsdReferenceChecker.getAllXsdEntries (aZip));
     if (aXsdEntries.isEmpty ())
     {
-      aErrors.add ("The ZIP contains no XML Schema (file extension .xsd)");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_NONE));
       return null;
     }
 
@@ -203,24 +206,20 @@ public final class XsdWizardService
     {
       if (aXsdEntries.size () != 1)
       {
-        aErrors.add ("The ZIP contains " +
-                     aXsdEntries.size () +
-                     " XML Schemas: select the main XML Schema, the one that includes or imports the others");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_MANY, aXsdEntries.size ()));
         return null;
       }
       sMain = InMemoryZipContent.getUnifiedPath (aXsdEntries.getFirstOrNull ());
-      aInfos.add ("The ZIP contains exactly one XML Schema, '" +
-                  aXsdEntries.getFirstOrNull () +
-                  "' is used as main XML Schema");
+      aInfos.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_ONE, aXsdEntries.getFirstOrNull ()));
     }
     if (!aZip.containsEntry (sMain))
     {
-      aErrors.add ("The ZIP does not contain the main XML Schema '" + sMain + "'");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_NO_MAIN, sMain));
       return null;
     }
     if (!sMain.toLowerCase (Locale.ROOT).endsWith (".xsd"))
     {
-      aErrors.add ("The main XML Schema '" + sMain + "' must have the file extension .xsd");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_MAIN_WRONG_EXT, sMain));
       return null;
     }
 
@@ -230,11 +229,9 @@ public final class XsdWizardService
       return null;
     // The unified path has a leading slash, the VES contains the path as in the ZIP
     final String sMainInVES = sMain.startsWith ("/") ? sMain.substring (1) : sMain;
-    aInfos.add ("The ZIP has " +
-                aZip.getEntryCount () +
-                " entries, " +
-                aZip.getTotalUncompressedBytes () +
-                " bytes unzipped; all references of the XML Schemas are resolved inside the ZIP");
+    aInfos.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_INFO,
+                                     aZip.getEntryCount (),
+                                     aZip.getTotalUncompressedBytes ()));
     return sMainInVES;
   }
 
@@ -245,7 +242,7 @@ public final class XsdWizardService
                                      @NonNull final String sResourceType,
                                      @Nullable final String sMain,
                                      @Nullable final DVRCoordinate aRequires,
-                                     @NonNull final ICommonsList <String> aErrors)
+                                     @NonNull final ICommonsList <LocalizedMessage> aErrors)
   {
     final VesType ret = WizardSupport.createVesBase (aRequest, aVesCoord, aRequires, aErrors);
 
@@ -265,16 +262,16 @@ public final class XsdWizardService
   @NonNull
   private WizardPlan _plan (@NonNull final RepositoryEntry aEntry, @NonNull final XsdWizardRequest aRequest)
   {
-    final ICommonsList <String> aErrors = new CommonsArrayList <> ();
-    final ICommonsList <String> aWarnings = new CommonsArrayList <> ();
-    final ICommonsList <String> aInfos = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aErrors = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aWarnings = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aInfos = new CommonsArrayList <> ();
     final ICommonsList <String> aXsdEntries = new CommonsArrayList <> ();
     final ICommonsList <WizardPlanItem> aItems = new CommonsArrayList <> ();
     final IRepoStorageWithToc aStorage = aEntry.getStorage ().getRepoStorage ();
     final String sRepoID = aEntry.getID ();
 
     if (aEntry.getWritable () == ERepositoryAccess.NO || !aStorage.canWrite ())
-      aErrors.add ("The repository '" + sRepoID + "' is not writable (see the page 'Repositories')");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.REPOSITORY_NOT_WRITABLE, sRepoID));
 
     // The version suggestion is also useful if the input is not yet complete
     final VersionSuggestion aSuggestion = WizardSupport.createSuggestion (aEntry,
@@ -282,38 +279,36 @@ public final class XsdWizardService
                                                                           aRequest.getArtifactID ());
 
     // Coordinates
-    final DVRCoordinate aVesCoord = WizardSupport.parseCoordinate ("VES",
+    final DVRCoordinate aVesCoord = WizardSupport.parseCoordinate (true,
                                                                    aRequest.getGroupID (),
                                                                    aRequest.getArtifactID (),
                                                                    aRequest.getVersion (),
                                                                    aErrors);
-    final DVRCoordinate aResCoord = WizardSupport.parseCoordinate ("resource",
+    final DVRCoordinate aResCoord = WizardSupport.parseCoordinate (false,
                                                                    aRequest.getGroupID (),
                                                                    aRequest.getResourceArtifactID (),
                                                                    aRequest.getResourceVersion (),
                                                                    aErrors);
     if (aRequest.getName () == null)
-      aErrors.add ("The name of the VES is missing");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.NAME_MISSING));
     if (aVesCoord != null && aResCoord != null && aVesCoord.getArtifactID ().equals (aResCoord.getArtifactID ()))
-      aErrors.add ("The artifact ID of the resource must differ from the artifact ID of the VES");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.RES_ARTIFACT_SAME));
 
     // File
     final String sResourceType = aRequest.getResourceType ();
     if (aRequest.getFileName () == null)
-      aErrors.add ("No file was selected");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.NO_FILE_SELECTED));
     else
       if (sResourceType == null)
-        aErrors.add ("The file extension must be .xsd (a single XML Schema) or .zip (XML Schemas with all the files they include or import)");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_FILE_EXT));
       else
         if (aRequest.getContent ().length == 0)
-          aErrors.add ("The file is empty");
+          aErrors.add (LocalizedMessage.of (EWizardMessageText.FILE_EMPTY));
         else
           if (aRequest.getContent ().length > m_aUploadService.getMaxSize ())
-            aErrors.add ("The file has " +
-                         aRequest.getContent ().length +
-                         " bytes but at most " +
-                         m_aUploadService.getMaxSize () +
-                         " bytes are allowed");
+            aErrors.add (LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                              aRequest.getContent ().length,
+                                              m_aUploadService.getMaxSize ()));
 
     // Requires: a VES of the same repository or a rule set built into phorm
     final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest,
@@ -339,7 +334,7 @@ public final class XsdWizardService
       {
         final byte [] aVesBytes = WizardSupport.marshalVES (aVes);
         if (aVesBytes == null)
-          aErrors.add ("The VES could not be generated");
+          aErrors.add (LocalizedMessage.of (EWizardMessageText.VES_NOT_GENERATED));
         else
         {
           sVesXml = new String (aVesBytes, StandardCharsets.UTF_8);
@@ -362,18 +357,20 @@ public final class XsdWizardService
                                                 aVesBytes,
                                                 aDetails))
             {
-              aErrors.add ("The generated VES is not valid:");
-              aErrors.addAll (aDetails);
+              aErrors.add (LocalizedMessage.of (EWizardMessageText.GENERATED_VES_NOT_VALID));
+              WizardSupport.addAllPlain (aErrors, aDetails);
             }
             else
-              aWarnings.addAll (aDetails);
+              WizardSupport.addAllPlain (aWarnings, aDetails);
           }
           catch (final IOException | RuntimeException ex)
           {
             LOGGER.warn ("Failed to check the generated VES: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-            aErrors.add ("The generated VES could not be checked: " +
-                         ex.getClass ().getSimpleName () +
-                         (ex.getMessage () == null ? "" : " - " + ex.getMessage ()));
+            aErrors.add (LocalizedMessage.of (EWizardMessageText.GENERATED_VES_NOT_CHECKED_EX,
+                                              ex.getClass ().getSimpleName () +
+                                                                                (ex.getMessage () == null ? ""
+                                                                                                          : " - " +
+                                                                                                            ex.getMessage ())));
           }
 
           if (aErrors.isEmpty ())
@@ -399,11 +396,9 @@ public final class XsdWizardService
                                                                     StringHex.getHexEncoded (aVesSha256))));
             for (final WizardPlanItem aItem : aItems)
               if (aItem.getState () == EWizardItemState.CONFLICT)
-                aErrors.add ("'" +
-                             aItem.getCoordinate () +
-                             "' (" +
-                             aItem.getFileExt () +
-                             ") already exists in the repository with different content and cannot be overwritten: only SNAPSHOT versions may be overwritten. Choose a new version.");
+                aErrors.add (LocalizedMessage.of (EWizardMessageText.COORDINATE_CONFLICT,
+                                                  aItem.getCoordinate (),
+                                                  aItem.getFileExt ()));
           }
         }
       }
@@ -437,7 +432,7 @@ public final class XsdWizardService
     }
     catch (final RepositoryAccessException ex)
     {
-      return WizardSupport.createErrorPlan (ex.getMessage ());
+      return WizardSupport.createErrorPlan (LocalizedMessage.plain (ex.getMessage ()));
     }
     catch (final RuntimeException ex)
     {
@@ -445,7 +440,7 @@ public final class XsdWizardService
                     ex.getClass ().getName () +
                     " - " +
                     ex.getMessage ());
-      return WizardSupport.createErrorPlan ("An unexpected error occurred");
+      return WizardSupport.createErrorPlan (LocalizedMessage.of (EWizardMessageText.UNEXPECTED_ERROR));
     }
   }
 
@@ -458,7 +453,7 @@ public final class XsdWizardService
                                      aEntry,
                                      _plan (aEntry, aRequest),
                                      bConfirmOverwrite,
-                                     "The XSD and the VES are in the repository");
+                                     LocalizedMessage.of (EWizardMessageText.COMMIT_DONE_XSD));
   }
 
   /**
@@ -487,8 +482,8 @@ public final class XsdWizardService
     catch (final RepositoryAccessException ex)
     {
       aResult = new WizardResult (EWizardOutcome.REFUSED,
-                                  ex.getMessage () + " - nothing was written",
-                                  WizardSupport.createErrorPlan (ex.getMessage ()),
+                                  LocalizedMessage.of (EWizardMessageText.COMMIT_REFUSED, ex.getMessage ()),
+                                  WizardSupport.createErrorPlan (LocalizedMessage.plain (ex.getMessage ())),
                                   new CommonsArrayList <> ());
     }
     catch (final RuntimeException ex)
@@ -498,8 +493,8 @@ public final class XsdWizardService
                     " - " +
                     ex.getMessage ());
       aResult = new WizardResult (EWizardOutcome.FAILED,
-                                  "An unexpected error occurred",
-                                  WizardSupport.createErrorPlan ("An unexpected error occurred"),
+                                  LocalizedMessage.of (EWizardMessageText.UNEXPECTED_ERROR),
+                                  WizardSupport.createErrorPlan (LocalizedMessage.of (EWizardMessageText.UNEXPECTED_ERROR)),
                                   new CommonsArrayList <> ());
     }
     WizardSupport.audit (AUDIT_ACTION, aRequest.getRepositoryID (), aResult);
@@ -545,7 +540,8 @@ public final class XsdWizardService
     }
     catch (final IllegalArgumentException ex)
     {
-      return WizardPrefill.createError ("The VES coordinate is invalid: " + ex.getMessage ());
+      return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_COORDINATE_INVALID,
+                                                             ex.getMessage ()));
     }
 
     try
@@ -555,11 +551,9 @@ public final class XsdWizardService
                                                  .getRepoStorage ()
                                                  .read (RepoStorageKeyOfArtefact.of (aCoord, VESLoader.FILE_EXT_VES));
         if (aItem == null)
-          return WizardPrefill.createError ("The repository '" +
-                                            aEntry.getID () +
-                                            "' contains no VES '" +
-                                            aCoord.getAsSingleID () +
-                                            "'");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NO_VES,
+                                                                 aEntry.getID (),
+                                                                 aCoord.getAsSingleID ()));
         final VesType aVes;
         final ErrorList aReadErrors = new ErrorList ();
         try (final InputStream aIS = aItem.getContent ().getBufferedInputStream ())
@@ -570,19 +564,18 @@ public final class XsdWizardService
         }
         catch (final IOException ex)
         {
-          return WizardPrefill.createError ("The VES could not be read");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NOT_READ));
         }
         if (aVes == null)
-          return WizardPrefill.createError ("The VES '" + aCoord.getAsSingleID () + "' is not a valid VES");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NOT_VALID,
+                                                                 aCoord.getAsSingleID ()));
         if (aVes.getXsd () == null)
-          return WizardPrefill.createError ("The VES '" +
-                                            aCoord.getAsSingleID () +
-                                            "' has no XSD - only a VES with an XML Schema can be used for this wizard");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NO_XSD,
+                                                                 aCoord.getAsSingleID ()));
         final VesResourceType aRes = aVes.getXsd ().getResource ();
         if (!aVes.getGroupId ().equals (aRes.getGroupId ()))
-          return WizardPrefill.createError ("The resource of the VES '" +
-                                            aCoord.getAsSingleID () +
-                                            "' is in a different group - the wizard needs the VES and the resource in the same group");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_OTHER_GROUP,
+                                                                 aCoord.getAsSingleID ()));
 
         String sRequires = null;
         if (aVes.getRequires () != null)
@@ -609,12 +602,12 @@ public final class XsdWizardService
     }
     catch (final RepositoryAccessException ex)
     {
-      return WizardPrefill.createError (ex.getMessage ());
+      return WizardPrefill.createError (LocalizedMessage.plain (ex.getMessage ()));
     }
     catch (final RuntimeException ex)
     {
       LOGGER.warn ("Failed to read the VES for the prefill: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-      return WizardPrefill.createError ("The VES could not be read");
+      return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NOT_READ));
     }
   }
 }

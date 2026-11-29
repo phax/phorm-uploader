@@ -103,6 +103,7 @@ public final class SchematronWizardPageTest extends AbstractWebAppTest
                                                       false);
       assertNotNull (aUploader);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploader.getID ());
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, aUploader.getID ());
     }
     m_aSCH = SCH.getBytes (StandardCharsets.UTF_8);
   }

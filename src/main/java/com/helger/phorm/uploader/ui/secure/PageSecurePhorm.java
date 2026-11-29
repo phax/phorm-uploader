@@ -44,7 +44,7 @@ import com.helger.photon.uicore.page.WebPageExecutionContext;
 
 /**
  * Shows the state of the connected phorm instance (version, readiness, number of VES, its
- * repositories, the last reload) and lets an uploader reload phorm.
+ * repositories, the last reload) and lets a publisher reload phorm.
  *
  * @author Philip Helger
  */
@@ -67,15 +67,15 @@ public final class PageSecurePhorm extends AbstractAppWebPage
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
     final PhormService aPhorm = PhormService.getInstance ();
-    final boolean bIsUploader = SecurityHelper.hasCurrentUserRole (CApp.ROLE_UPLOADER_ID);
+    final boolean bIsPublisher = SecurityHelper.hasCurrentUserRole (CApp.ROLE_PUBLISHER_ID);
 
-    // Reloading is only possible by POST and for uploaders
+    // Reloading is only possible by POST and for publishers
     if (aWPEC.hasAction (PhormUI.ACTION_RELOAD) && isPostWithValidNonce (aWPEC))
     {
-      if (!bIsUploader)
+      if (!bIsPublisher)
       {
-        AuditHelper.onAuditExecuteFailure (AUDIT_FORBIDDEN, "missing-role-uploader");
-        aNodeList.addChild (error ("You need the role 'uploader' to reload phorm."));
+        AuditHelper.onAuditExecuteFailure (AUDIT_FORBIDDEN, "missing-role-publisher");
+        aNodeList.addChild (error ("You need the role 'publisher' to reload phorm."));
       }
       else
         PhormUI.showReloadResult (aNodeList,
@@ -143,7 +143,7 @@ public final class PageSecurePhorm extends AbstractAppWebPage
         PhormUI.showReloadResult (aNodeList, aLast);
       }
 
-      if (bIsUploader)
+      if (bIsPublisher)
       {
         if (aPhorm.isReloadPossible ())
         {

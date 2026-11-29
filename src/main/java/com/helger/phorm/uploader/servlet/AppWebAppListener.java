@@ -163,6 +163,11 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
                                      CApp.ROLE_UPLOADER_NAME,
                                      CApp.ROLE_UPLOADER_DESCRIPTION,
                                      CApp.ROLE_UPLOADER_CUSTOMATTRS);
+    if (!aRoleMgr.containsWithID (CApp.ROLE_PUBLISHER_ID))
+      aRoleMgr.createPredefinedRole (CApp.ROLE_PUBLISHER_ID,
+                                     CApp.ROLE_PUBLISHER_NAME,
+                                     CApp.ROLE_PUBLISHER_DESCRIPTION,
+                                     CApp.ROLE_PUBLISHER_CUSTOMATTRS);
     if (!aRoleMgr.containsWithID (CApp.ROLE_ADMIN_ID))
       aRoleMgr.createPredefinedRole (CApp.ROLE_ADMIN_ID,
                                      CApp.ROLE_ADMIN_NAME,
@@ -181,6 +186,7 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
     }
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.ROLE_ADMIN_ID);
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.ROLE_UPLOADER_ID);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.ROLE_PUBLISHER_ID);
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_ADMINISTRATORS_ID, CApp.ROLE_VIEWER_ID);
 
     // User group for Uploaders
@@ -191,6 +197,15 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
                                                CApp.USERGROUP_UPLOADERS_CUSTOMATTRS);
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_UPLOADERS_ID, CApp.ROLE_UPLOADER_ID);
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_UPLOADERS_ID, CApp.ROLE_VIEWER_ID);
+
+    // User group for Publishers (reload phorm)
+    if (!aUserGroupMgr.containsWithID (CApp.USERGROUP_PUBLISHERS_ID))
+      aUserGroupMgr.createPredefinedUserGroup (CApp.USERGROUP_PUBLISHERS_ID,
+                                               CApp.USERGROUP_PUBLISHERS_NAME,
+                                               CApp.USERGROUP_PUBLISHERS_DESCRIPTION,
+                                               CApp.USERGROUP_PUBLISHERS_CUSTOMATTRS);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, CApp.ROLE_PUBLISHER_ID);
+    aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, CApp.ROLE_VIEWER_ID);
 
     // User group for Viewers
     if (!aUserGroupMgr.containsWithID (CApp.USERGROUP_VIEWERS_ID))

@@ -99,6 +99,7 @@ public final class XsdWizardPageTest extends AbstractWebAppTest
                                                       false);
       assertNotNull (aUploader);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploader.getID ());
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, aUploader.getID ());
     }
     m_aXSD = Files.readAllBytes (new java.io.File (TestRepositories.getExampleDir (),
                                                    "example-rules/com/example/order-xsd/1/order-xsd-1.xsd").toPath ());

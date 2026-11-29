@@ -25,6 +25,7 @@ import com.helger.html.hc.html.forms.HCHiddenField;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.grouping.HCUL;
 import com.helger.html.hc.impl.HCNodeList;
+import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.phorm.PhormReloadResult;
 import com.helger.phorm.uploader.phorm.PhormService;
 import com.helger.photon.bootstrap5.alert.BootstrapErrorBox;
@@ -33,6 +34,7 @@ import com.helger.photon.bootstrap5.alert.BootstrapSuccessBox;
 import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
 import com.helger.photon.security.login.LoggedInUserManager;
+import com.helger.photon.security.util.SecurityHelper;
 import com.helger.photon.uicore.css.CPageParam;
 import com.helger.photon.uicore.page.WebPageCSRFHandler;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
@@ -126,6 +128,11 @@ final class PhormUI
       return;
     }
 
+    if (!SecurityHelper.hasCurrentUserRole (CApp.ROLE_PUBLISHER_ID))
+    {
+      aNodeList.addChild (new BootstrapInfoBox ().addChild ("phorm only sees the change after it reloaded its repositories. Ask a user with the role 'publisher' to reload phorm."));
+      return;
+    }
     aNodeList.addChild (new BootstrapInfoBox ().addChild ("phorm only sees the change after it reloaded its repositories."));
     final BootstrapForm aForm = new BootstrapForm (aWPEC);
     aForm.setAction (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_PHORM));

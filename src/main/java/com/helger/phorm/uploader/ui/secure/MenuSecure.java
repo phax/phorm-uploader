@@ -81,7 +81,7 @@ public final class MenuSecure
     // The status of a VES can be read by every user, the changes inside the page need the role "uploader"
     aMenuTree.createRootItem (new PageSecureVesStatus (CMenuSecure.MENU_VES_STATUS));
 
-    // The state of phorm can be read by every user, the reload needs the role "uploader"
+    // The state of phorm can be read by every user, the reload needs the role "publisher"
     aMenuTree.createRootItem (new PageSecurePhorm (CMenuSecure.MENU_PHORM));
 
     // Account of the current user

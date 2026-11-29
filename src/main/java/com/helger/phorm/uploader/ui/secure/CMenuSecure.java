@@ -29,6 +29,8 @@ public final class CMenuSecure
   public static final String MENU_START = "start";
   public static final String MENU_REPOSITORIES = "repositories";
   public static final String MENU_BROWSE = "browse";
+  public static final String MENU_VALIDATE = "validate";
+  public static final String MENU_UPLOAD = "upload";
 
   public static final String MENU_ACCOUNT = "account";
   public static final String MENU_ACCOUNT_CHANGE_PASSWORD = "account_change_password";

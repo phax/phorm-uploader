@@ -134,7 +134,6 @@
     <dependency>
       <groupId>com.helger.scuba</groupId>
       <artifactId>ph-scuba-core</artifactId>
-      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>com.helger.diver</groupId>

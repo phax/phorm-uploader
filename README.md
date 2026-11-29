@@ -18,3 +18,7 @@ v0.1.0 - work in progress
 * Added the repository registry: the ph-diver repository configuration file (`phorm.uploader.repository.config`, types `localfs`, `http` and `aws-s3`) is read on startup and on demand, and the new page "Repositories" shows the state of every repository.
 * Added the page "Browse": groups and artifacts (if the repository has a top-level table of contents), the versions of an artefact with SNAPSHOT/release marking, and the lookup of an artefact with its existence and stored SHA-256, like `scuba versions` and `scuba exists`.
 * Added an optional "Probe" for repositories whose readability is "Not verified" (`http`, `aws-s3`); the time limit is configured with `phorm.uploader.repository.probe-timeout-ms`.
+* Added the pages "Upload" (role `uploader`) and "Validate" (all users): files are checked by their extension with the ph-scuba content checks, optionally against an expected SHA-256 hash value, and uploaded to a writable repository or only checked ("Check only").
+  The archive is write-once: nothing is ever deleted and an existing artefact can only be overwritten if its version is a SNAPSHOT version.
+  Writes to one repository are serialised, a reload of the repository configuration waits for running writes, and every upload attempt is audited.
+  The maximum file size is configured with `phorm.uploader.upload.max-size` (default 10 MB).

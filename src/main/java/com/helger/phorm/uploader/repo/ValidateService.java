@@ -1,0 +1,191 @@
+/*
+ * Copyright (C) 2026 Philip Helger (www.helger.com)
+ * philip[at]helger[dot]com
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.helger.phorm.uploader.repo;
+
+import java.io.IOException;
+
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.helger.base.enforce.ValueEnforcer;
+import com.helger.base.functional.IThrowingSupplier;
+import com.helger.base.string.StringHelper;
+import com.helger.collection.commons.CommonsArrayList;
+import com.helger.collection.commons.ICommonsList;
+import com.helger.diver.repo.ERepoDeletable;
+import com.helger.diver.repo.ERepoWritable;
+import com.helger.diver.repo.impl.RepoStorageInMemory;
+import com.helger.diver.repo.toc.IRepoStorageWithToc;
+import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.scuba.validator.UploadContentValidator;
+
+/**
+ * Checks files like the ph-scuba CLI command <code>validate</code>: the content check is selected by
+ * the file extension, nothing is written and nothing is audited. If a repository is selected,
+ * references in the file are resolved against it; otherwise against an empty repository.
+ *
+ * @author Philip Helger
+ */
+public final class ValidateService
+{
+  private static final Logger LOGGER = LoggerFactory.getLogger (ValidateService.class);
+
+  private final RepositoryRegistry m_aRegistry;
+  private final long m_nMaxSize;
+
+  /**
+   * Constructor
+   *
+   * @param aRegistry
+   *        The repository registry. May not be <code>null</code>.
+   * @param nMaxSize
+   *        The maximum size of a file in bytes.
+   */
+  public ValidateService (@NonNull final RepositoryRegistry aRegistry, final long nMaxSize)
+  {
+    ValueEnforcer.notNull (aRegistry, "Registry");
+    m_aRegistry = aRegistry;
+    m_nMaxSize = nMaxSize;
+  }
+
+  /**
+   * @return A service on the global repository registry with the size limit of the configuration.
+   */
+  @NonNull
+  public static ValidateService createDefault ()
+  {
+    return new ValidateService (RepositoryRegistry.getInstance (), AppSettings.getUploadMaxSize ());
+  }
+
+  public long getMaxSize ()
+  {
+    return m_nMaxSize;
+  }
+
+  @NonNull
+  private static ValidationResult _invalid (@Nullable final String sFileName,
+                                            @Nullable final String sFileExt,
+                                            @NonNull final String sMessage,
+                                            @Nullable final String sSha256)
+  {
+    return new ValidationResult (sFileName, sFileExt, false, sMessage, sSha256, new CommonsArrayList <> ());
+  }
+
+  @NonNull
+  private static ValidationResult _check (@NonNull final IRepoStorageWithToc aRepo,
+                                          @Nullable final String sFileName,
+                                          @NonNull final String sFileExt,
+                                          @NonNull final byte [] aContent,
+                                          @NonNull final String sSha256)
+  {
+    final UploadContentValidator aValidator = new UploadContentValidator (aRepo);
+    if (!aValidator.hasValidatorForExtension (sFileExt))
+      return _invalid (sFileName, sFileExt, "There is no check for the file extension '" + sFileExt + "'", sSha256);
+
+    final ICommonsList <String> aDetails = new CommonsArrayList <> ();
+    try
+    {
+      final boolean bValid = UploadService.validateContent (aValidator, sFileExt, aContent, aDetails);
+      return new ValidationResult (sFileName,
+                                   sFileExt,
+                                   bValid,
+                                   bValid ? "The file is valid" : "The file is not valid",
+                                   sSha256,
+                                   aDetails);
+    }
+    catch (final IOException | RuntimeException ex)
+    {
+      LOGGER.warn ("Failed to check a file: " + ex.getClass ().getName () + " - " + ex.getMessage ());
+      return _invalid (sFileName, sFileExt, "The file could not be checked: " + ex.getMessage (), sSha256);
+    }
+  }
+
+  /**
+   * Check a single file.
+   *
+   * @param sRepositoryID
+   *        The ID of the repository to resolve references against. May be <code>null</code> or empty
+   *        to use an empty repository.
+   * @param sFileName
+   *        The name of the file. Its extension selects the check. May be <code>null</code>.
+   * @param nSize
+   *        The size of the file in bytes.
+   * @param aContentSupplier
+   *        The supplier of the content. Only called if the size is within the limit. May not be
+   *        <code>null</code>.
+   * @return The result. Never <code>null</code>. This method never throws.
+   */
+  @NonNull
+  public ValidationResult validate (@Nullable final String sRepositoryID,
+                                    @Nullable final String sFileName,
+                                    final long nSize,
+                                    @NonNull final IThrowingSupplier <byte [], IOException> aContentSupplier)
+  {
+    ValueEnforcer.notNull (aContentSupplier, "ContentSupplier");
+
+    try
+    {
+      final String sFileExt = UploadHelper.getFileExt (sFileName);
+      if (sFileExt == null)
+        return _invalid (sFileName, null, "The file has no file extension, so there is no check for it", null);
+      if (nSize > m_nMaxSize)
+        return _invalid (sFileName,
+                         sFileExt,
+                         "The file has " + nSize + " bytes but at most " + m_nMaxSize + " bytes are allowed",
+                         null);
+
+      final byte [] aContent = aContentSupplier.get ();
+      if (aContent.length > m_nMaxSize)
+        return _invalid (sFileName,
+                         sFileExt,
+                         "The file has " +
+                                  aContent.length +
+                                  " bytes but at most " +
+                                  m_nMaxSize +
+                                  " bytes are allowed",
+                         null);
+      final String sSha256 = UploadHelper.getSha256Hex (aContent);
+
+      if (StringHelper.isEmpty (sRepositoryID))
+      {
+        // Without a repository, references cannot be resolved against anything
+        final IRepoStorageWithToc aEmpty = RepoStorageInMemory.createDefault ("empty",
+                                                                              ERepoWritable.WITHOUT_WRITE,
+                                                                              ERepoDeletable.WITHOUT_DELETE);
+        return _check (aEmpty, sFileName, sFileExt, aContent, sSha256);
+      }
+
+      return m_aRegistry.withReadAccess (sRepositoryID,
+                                         aEntry -> _check (aEntry.getStorage ().getRepoStorage (),
+                                                           sFileName,
+                                                           sFileExt,
+                                                           aContent,
+                                                           sSha256));
+    }
+    catch (final RepositoryAccessException ex)
+    {
+      return _invalid (sFileName, null, ex.getMessage (), null);
+    }
+    catch (final IOException | RuntimeException ex)
+    {
+      LOGGER.warn ("Failed to read a file to check: " + ex.getClass ().getName () + " - " + ex.getMessage ());
+      return _invalid (sFileName, null, "The file could not be read", null);
+    }
+  }
+}

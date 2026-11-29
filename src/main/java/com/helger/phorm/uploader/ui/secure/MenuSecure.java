@@ -62,12 +62,17 @@ public final class MenuSecure
   {
     // Every user that can log in has the viewer role, see AppLoginManager
     final IMenuObjectFilter aFilterAdmin = new MenuObjectFilterUserHasRole (CApp.ROLE_ADMIN_ID);
+    final IMenuObjectFilter aFilterUploader = new MenuObjectFilterUserHasRole (CApp.ROLE_UPLOADER_ID);
 
     aMenuTree.createRootItem (new PageSecureStart (CMenuSecure.MENU_START));
 
     // Visible for every user that can log in, see AppLoginManager
     aMenuTree.createRootItem (new PageSecureRepositories (CMenuSecure.MENU_REPOSITORIES));
     aMenuTree.createRootItem (new PageSecureBrowse (CMenuSecure.MENU_BROWSE));
+    aMenuTree.createRootItem (new PageSecureValidate (CMenuSecure.MENU_VALIDATE));
+
+    // Writing needs the role "uploader", which the administrators also have
+    aMenuTree.createRootItem (new PageSecureUpload (CMenuSecure.MENU_UPLOAD)).setDisplayFilter (aFilterUploader);
 
     // Account of the current user
     {

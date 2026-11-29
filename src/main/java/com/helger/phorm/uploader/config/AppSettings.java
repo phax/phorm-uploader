@@ -20,6 +20,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.base.CGlobal;
 import com.helger.base.debug.GlobalDebug;
 import com.helger.config.ConfigFactory;
 import com.helger.config.IConfig;
@@ -96,5 +97,29 @@ public final class AppSettings
   public static long getRepositoryProbeTimeoutMillis ()
   {
     return getConfig ().getAsLong ("phorm.uploader.repository.probe-timeout-ms", 10_000L);
+  }
+
+  /** The default maximum size of an uploaded file in bytes: 10 MB */
+  public static final long DEFAULT_UPLOAD_MAX_SIZE = 10L * CGlobal.BYTES_PER_MEGABYTE;
+  /** The maximum number of files that can be validated in one request */
+  public static final int MAX_VALIDATE_FILES = 5;
+
+  /**
+   * @return The maximum size of a single uploaded file in bytes. Defaults to 10 MB. Values &le; 0
+   *         are ignored.
+   */
+  public static long getUploadMaxSize ()
+  {
+    final long ret = getConfig ().getAsLong ("phorm.uploader.upload.max-size", DEFAULT_UPLOAD_MAX_SIZE);
+    return ret > 0 ? ret : DEFAULT_UPLOAD_MAX_SIZE;
+  }
+
+  /**
+   * @return The maximum duration in milliseconds to wait for the write lock of a repository.
+   *         Defaults to 30000.
+   */
+  public static long getUploadLockTimeoutMillis ()
+  {
+    return getConfig ().getAsLong ("phorm.uploader.upload.lock-timeout-ms", 30_000L);
   }
 }

@@ -16,26 +16,25 @@
  */
 package com.helger.phorm.uploader.servlet;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
-
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 import com.helger.phorm.uploader.PhormUploaderApplication;
+import com.helger.phorm.uploader.repo.TestRepositories;
 
 /**
  * Base class for tests that run against the complete web application on a random port. All
@@ -46,17 +45,25 @@ import com.helger.phorm.uploader.PhormUploaderApplication;
 @SpringBootTest (classes = PhormUploaderApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class AbstractWebAppTest
 {
+  /** The ID of the writable repository of the web tests; a copy of the example repository */
+  protected static final String WRITABLE_REPOSITORY_ID = "upload-rules";
+
   static
   {
     try
     {
       // The ph-oton data path must be set before the context starts
       System.setProperty ("global.datapath", Files.createTempDirectory ("phorm-uploader-test").toString () + "/");
-      // The repository configuration must be set before the context starts
-      System.setProperty ("phorm.uploader.repository.config",
-                          new File (AbstractWebAppTest.class.getResource ("/example-repository/repositories.xml").toURI ()).getPath ());
+      // The repository configuration must be set before the context starts: the read-only example
+      // repository and a writable copy of it (see WRITABLE_REPOSITORY_ID)
+      final Path aTempDir = Files.createTempDirectory ("phorm-uploader-test-repos");
+      final Path aWritable = aTempDir.resolve ("upload-rules");
+      TestRepositories.copyExampleRepository (aWritable);
+      final Path aConfig = aTempDir.resolve ("repositories.xml");
+      TestRepositories.writeWebConfig (aConfig, aWritable);
+      System.setProperty ("phorm.uploader.repository.config", aConfig.toString ());
     }
-    catch (final IOException | URISyntaxException ex)
+    catch (final IOException ex)
     {
       throw new IllegalStateException (ex);
     }
@@ -66,6 +73,14 @@ public abstract class AbstractWebAppTest
   private int m_nPort;
 
   private final List <HttpClient> m_aLoggedInClients = new ArrayList <> ();
+
+  /**
+   * @return The port the web application listens on.
+   */
+  protected final int getPort ()
+  {
+    return m_nPort;
+  }
 
   /**
    * A user that is logged in cannot log in a second time. All tests share one application, so every

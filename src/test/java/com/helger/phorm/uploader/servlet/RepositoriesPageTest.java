@@ -74,7 +74,7 @@ public final class RepositoriesPageTest extends AbstractWebAppTest
   @Test
   public void testRepositoryRegistryIsLoadedOnStartup ()
   {
-    assertEquals (1, RepositoryRegistry.getInstance ().getLoadResult ().getAllEntries ().size ());
+    assertEquals (2, RepositoryRegistry.getInstance ().getLoadResult ().getAllEntries ().size ());
     assertTrue (RepositoryRegistry.getInstance ().getLoadResult ().getEntryOfID ("example-rules").isOpen ());
   }
 
@@ -112,7 +112,7 @@ public final class RepositoriesPageTest extends AbstractWebAppTest
 
     final RepositoryLoadResult aBefore = RepositoryRegistry.getInstance ().getLoadResult ();
     final HttpResponse <String> aReload = post (aClient, PAGE, "action=perform");
-    assertTrue (aReload.body ().contains ("The repository configuration was reloaded: 1 repositories."));
+    assertTrue (aReload.body ().contains ("The repository configuration was reloaded: 2 repositories."));
     final RepositoryLoadResult aAfter = RepositoryRegistry.getInstance ().getLoadResult ();
     assertNotSame (aBefore, aAfter);
     assertTrue (aAfter.getEntryOfID ("example-rules").isOpen ());

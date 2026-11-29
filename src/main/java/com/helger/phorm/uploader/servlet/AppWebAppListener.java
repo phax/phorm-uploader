@@ -20,6 +20,7 @@ import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.helger.base.CGlobal;
 import com.helger.base.string.StringHelper;
 import com.helger.html.hc.config.HCSettings;
 import com.helger.phorm.uploader.config.AppSettings;
@@ -36,6 +37,7 @@ import com.helger.photon.security.mgr.PhotonSecurityManager;
 import com.helger.photon.security.role.IRoleManager;
 import com.helger.photon.security.user.IUserManager;
 import com.helger.photon.security.usergroup.IUserGroupManager;
+import com.helger.web.scope.multipart.RequestMultipartHelper;
 
 import jakarta.servlet.ServletContext;
 
@@ -79,6 +81,12 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
     // This is required to match the CSP declarations
     HCSettings.setUseNonceInScript (true);
     HCSettings.setUseNonceInStyle (true);
+
+    // Limit the size of a request with uploads, before the content is processed: one file per upload
+    // page and up to MAX_VALIDATE_FILES files on the validate page, plus some space for the form
+    // fields. The size of a single file is checked by the pages.
+    RequestMultipartHelper.setMaxRequestSize (AppSettings.getUploadMaxSize () * AppSettings.MAX_VALIDATE_FILES +
+                                              CGlobal.BYTES_PER_MEGABYTE);
   }
 
   @Override

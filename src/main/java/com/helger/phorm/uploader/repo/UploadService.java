@@ -35,6 +35,7 @@ import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.diver.repo.RepoStorageContentByteArray;
 import com.helger.diver.repo.RepoStorageKeyOfArtefact;
 import com.helger.diver.repo.toc.IRepoStorageWithToc;
+import com.helger.phive.ves.engine.load.VESLoader;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scuba.api.repo.RepoKeyAlreadyInUseException;
@@ -381,6 +382,21 @@ public final class UploadService
                       aRequest,
                       aCoordinate,
                       null,
+                      null,
+                      false,
+                      aNoDetails);
+
+    // The check for these extensions exists since the VES library is used, but a VES is not uploaded as
+    // a raw file ("ves add FILE" is not offered) and a status is changed on its own page, where the
+    // history is kept
+    if (VESLoader.FILE_EXT_VES.equals (sFileExt) || VESLoader.FILE_EXT_STATUS.equals (sFileExt))
+      return _result (EUploadOutcome.INVALID,
+                      "Files with the file extension '" +
+                                                       sFileExt +
+                                                       "' cannot be uploaded here. The status of a VES is changed on the page 'VES status'",
+                      aRequest,
+                      aCoordinate,
+                      sFileExt,
                       null,
                       false,
                       aNoDetails);

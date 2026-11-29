@@ -313,6 +313,29 @@ public final class UploadServiceTest
   }
 
   @Test
+  public void testVESAndStatusAreNotUploadedAsFiles () throws IOException
+  {
+    // The checks for these extensions exist since the VES library is used, but "ves add FILE" is not
+    // offered and a status is changed on its own page
+    final byte [] aVES = Files.readAllBytes (m_aRepoDir.resolve ("com/example/order/1/order-1.ves"));
+    for (final String sFileName : new String [] { "x.ves", "x.VES", "x.status" })
+    {
+      for (final boolean bDryRun : new boolean [] { false, true })
+      {
+        final UploadResult aResult = m_aService.upload (_request ("com.example:order:2", sFileName, aVES, null, bDryRun));
+        assertEquals (EUploadOutcome.INVALID, aResult.getOutcome (), sFileName);
+        assertTrue (aResult.getMessage ().contains ("VES status"), aResult.getMessage ());
+      }
+    }
+    assertFalse (Files.exists (m_aRepoDir.resolve ("com/example/order/2")));
+    // Also not for a SNAPSHOT version
+    assertEquals (EUploadOutcome.INVALID,
+                  m_aService.upload (_request ("com.example:order:2-SNAPSHOT", "x.status", aVES, null, false))
+                            .getOutcome ());
+    assertFalse (Files.exists (m_aRepoDir.resolve ("com/example/order/2-SNAPSHOT")));
+  }
+
+  @Test
   public void testExtensionIsLowerCased () throws IOException
   {
     final UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:11", "My File.XSD", m_aXSD, null, false));

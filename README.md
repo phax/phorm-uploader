@@ -22,3 +22,8 @@ v0.1.0 - work in progress
   The archive is write-once: nothing is ever deleted and an existing artefact can only be overwritten if its version is a SNAPSHOT version.
   Writes to one repository are serialised, a reload of the repository configuration waits for running writes, and every upload attempt is audited.
   The maximum file size is configured with `phorm.uploader.upload.max-size` (default 10 MB).
+* Added the page "VES status" with everything about the status of a VES of the selected repository: the current status with its history, `ves add-status`, `ves deprecate`, `ves undeprecate` (revert a deprecation), `ves validity` and the resolution of `latest`, `latest-release` and `latest-active`.
+  Reading is possible for every user; changes need the role `uploader`, a writable repository and an explicit confirmation, are recorded with the logged in user in the history of the status and are audited.
+  The status of built-in VES of phorm is never changed.
+  Files with the file extensions `.ves` and `.status` cannot be uploaded with the page "Upload".
+* Updated ph-scuba to 1.2.0.

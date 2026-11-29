@@ -48,10 +48,10 @@ import com.helger.phive.ves.v10.VesStatusReplacementType;
 import com.helger.phive.ves.v10.VesStatusType;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.photon.audit.AuditHelper;
-import com.helger.scuba.api.repo.RepoKeyAlreadyInUseException;
 import com.helger.scuba.api.repo.ScubaException;
 import com.helger.scuba.phive.upload.PhiveUploader;
 import com.helger.scuba.upload.ScubaUploader;
+import com.helger.scuba.upload.ScubaUploaderSettings;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -69,9 +69,9 @@ import com.helger.scuba.validator.UploadContentValidator;
  * The order of the checks of a change follows the CLI: VESID, author, repository writable, the VES
  * exists, operation specific checks. Differences to the CLI: <code>add-status</code> additionally
  * requires that the VES exists (otherwise the version would be added to the table of contents of a
- * VES that is not there) and refuses an existing status file (the CLI needs
- * <code>--overwrite</code> for that, which this application does not offer - use the other
- * operations to change a status).
+ * VES that is not there) and replaces an existing status file without needing
+ * <code>--overwrite</code>, because status files are mutable by definition (the history of the
+ * replaced status is replaced as well).
  *
  * @author Philip Helger
  */
@@ -721,10 +721,10 @@ public final class VesStatusService
 
   /**
    * Upload a VES status file, like <code>ves add-status FILE</code>. The coordinate is taken from
-   * the file. The VES must exist in the repository and must not have a status yet: use the other
-   * operations to change an existing status. The file is checked like the CLI does (XSD,
-   * consistency of the deprecation, the replacement exists) and stored in the normalised form of
-   * the library.
+   * the file. The VES must exist in the repository. An existing status is replaced, including its
+   * history (use the other operations to change a status and keep its history). The file is checked
+   * like the CLI does (XSD, consistency of the deprecation, the replacement exists) and stored in
+   * the normalised form of the library.
    *
    * @param sRepositoryID
    *        The repository ID. May be <code>null</code>.
@@ -915,17 +915,8 @@ public final class VesStatusService
                       sVESIDString,
                       aDetails);
 
-    // The status files are mutable, but an uploaded file would replace the history of the existing
-    // one
-    if (aStorage.exists (RepoStorageKeyOfArtefact.of (aVESID, VESLoader.FILE_EXT_STATUS)))
-      return _result (eOp,
-                      EVesStatusOutcome.REFUSED,
-                      "The VES '" +
-                                                 sVESIDString +
-                                                 "' already has a status. Use the operations deprecate, revert deprecation or validity to change it - they keep the history",
-                      sRepoID,
-                      sVESIDString,
-                      aDetails);
+    // The status files are mutable (exempt from the WORM policy): an existing one is replaced
+    final boolean bReplace = aStorage.exists (RepoStorageKeyOfArtefact.of (aVESID, VESLoader.FILE_EXT_STATUS));
 
     try
     {
@@ -941,7 +932,8 @@ public final class VesStatusService
                         sVESIDString,
                         aDetails);
 
-      final PhiveUploader aUploader = new PhiveUploader (new ScubaUploader (aStorage));
+      final PhiveUploader aUploader = new PhiveUploader (new ScubaUploader (aStorage,
+                                                                            new ScubaUploaderSettings ().setAllowOverwriteExisting (bReplace)));
       final EChange eChange = aUploader.addVESStatus (aStatus);
       if (eChange.isUnchanged ())
         return _result (eOp,
@@ -950,16 +942,6 @@ public final class VesStatusService
                         sRepoID,
                         sVESIDString,
                         aDetails);
-    }
-    catch (final RepoKeyAlreadyInUseException ex)
-    {
-      // Someone else (outside of this application) wrote it in the meantime
-      return _result (eOp,
-                      EVesStatusOutcome.REFUSED,
-                      "The status of '" + sVESIDString + "' was created in the meantime",
-                      sRepoID,
-                      sVESIDString,
-                      aDetails);
     }
     catch (final ScubaException ex)
     {
@@ -987,10 +969,15 @@ public final class VesStatusService
                       sVESIDString,
                       aDetails);
     }
-    LOGGER.info ("Uploaded the status of '" + sVESIDString + "' to repository '" + sRepoID + "'");
+    LOGGER.info ((bReplace ? "Replaced" : "Uploaded") +
+                " the status of '" +
+                sVESIDString +
+                "' in repository '" +
+                sRepoID +
+                "'");
     return _result (eOp,
                     EVesStatusOutcome.CHANGED,
-                    "The status of '" + sVESIDString + "' was uploaded",
+                    "The status of '" + sVESIDString + "' was " + (bReplace ? "replaced" : "uploaded"),
                     sRepoID,
                     sVESIDString,
                     new CommonsArrayList <> ());

@@ -489,9 +489,9 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
     _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
-    aForm.addChild (new HCDiv ().addChild ("Upload a status file for a VES that has no status yet (like ")
+    aForm.addChild (new HCDiv ().addChild ("Upload a status file for a VES (like ")
                                 .addChild (new HCCode ().addChild ("ves add-status"))
-                                .addChild ("). The VESID is taken from the file. To change an existing status use the operations for that VES: they keep its history. The maximum file size is " +
+                                .addChild ("). The VESID is taken from the file. Warning: if the VES already has a status, it is replaced including its history. To change an existing status and keep its history use the operations for that VES. The maximum file size is " +
                                            aService.getMaxSize () +
                                            " bytes."));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("Status file")

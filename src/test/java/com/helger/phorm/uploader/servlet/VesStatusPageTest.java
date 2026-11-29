@@ -368,8 +368,8 @@ public final class VesStatusPageTest extends AbstractWebAppTest
     assertEquals (200, aResp.statusCode ());
     assertTrue (aResp.body ().contains ("The status of &#39;com.example:order-rules:1&#39; was uploaded"));
     assertTrue (_hasStatus ("order-rules", "1"));
-    // A second time: refused, the operations keep the history
+    // A second time: the existing status is replaced
     aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, _createStatusFile ("order-rules", "1"), true);
-    assertTrue (aResp.body ().contains ("already has a status"));
+    assertTrue (aResp.body ().contains ("was replaced"));
   }
 }

@@ -383,12 +383,15 @@ public final class VesStatusServiceTest
     assertTrue (_readStatus (_status ("order-rules", "1")).isDeprecated ().booleanValue ());
     assertTrue (m_aService.readStatus (REPO, ORDER_RULES).isDeprecated ());
 
-    // The VES has a status now: the history would be replaced - use the operations
-    final byte [] aStatusBytes = Files.readAllBytes (_status ("order-rules", "1"));
-    aResult = m_aService.addStatus (REPO, aContent.length, () -> _serialize (aGood), null);
-    assertEquals (EVesStatusOutcome.REFUSED, aResult.getOutcome (), aResult.getMessage ());
-    assertTrue (aResult.getMessage ().contains ("already has a status"), aResult.getMessage ());
-    assertArrayEquals (aStatusBytes, Files.readAllBytes (_status ("order-rules", "1")));
+    // The VES has a status now: it is replaced (including its history)
+    final VesStatusType aOther = _createStatus ("com.example", "order-rules", "1");
+    aOther.setDeprecated (Boolean.FALSE);
+    aContent = _serialize (aOther);
+    final byte [] aOtherContent = aContent;
+    aResult = m_aService.addStatus (REPO, aContent.length, () -> aOtherContent, null);
+    assertEquals (EVesStatusOutcome.CHANGED, aResult.getOutcome (), aResult.getMessage ());
+    assertTrue (aResult.getMessage ().contains ("was replaced"), aResult.getMessage ());
+    assertFalse (m_aService.readStatus (REPO, ORDER_RULES).isDeprecated ());
   }
 
   @Test

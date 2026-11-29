@@ -84,7 +84,7 @@ public final class UploadServiceTest
 
     // Record the audit
     m_aOldAuditor = AuditHelper.getAuditor ();
-    AuditHelper.setAuditor (new AbstractAuditor ( () -> "test-user")
+    AuditHelper.setAuditor (new AbstractAuditor (() -> "test-user")
     {
       @Override
       protected void handleAuditItem (final IAuditItem aAuditItem)
@@ -104,7 +104,9 @@ public final class UploadServiceTest
     m_aRegistry.onBeforeDestroy (null);
   }
 
-  private RepositoryRegistry _createRegistry (final String sID, final Path aDir, final boolean bWritable) throws IOException
+  private RepositoryRegistry _createRegistry (final String sID,
+                                              final Path aDir,
+                                              final boolean bWritable) throws IOException
   {
     final Path aConfig = m_aTempDir.resolve ("repositories-" + sID + ".xml");
     TestRepositories.writeConfig (aConfig, sID, aDir, bWritable);
@@ -156,7 +158,7 @@ public final class UploadServiceTest
                                                                    "com.example",
                                                                    "order-xsd")
                                                      .stream ()
-                                                     .map (x -> x.getVersion ())
+                                                     .map (RepositoryVersionInfo::getVersion)
                                                      .toList ();
     assertEquals (List.of ("1", "2"), aVersions);
   }
@@ -175,7 +177,8 @@ public final class UploadServiceTest
 
     // Same for a new release that was uploaded before
     assertEquals (EUploadOutcome.UPLOADED, _upload ("com.example:order-xsd:3", m_aXSD).getOutcome ());
-    assertEquals (EUploadOutcome.REFUSED_WORM, _upload ("com.example:order-xsd:3", _modifiedXSD ("again")).getOutcome ());
+    assertEquals (EUploadOutcome.REFUSED_WORM,
+                  _upload ("com.example:order-xsd:3", _modifiedXSD ("again")).getOutcome ());
     assertArrayEquals (m_aXSD, Files.readAllBytes (_file ("order-xsd", "3", ".xsd")));
   }
 
@@ -205,7 +208,7 @@ public final class UploadServiceTest
   }
 
   @Test
-  public void testClassifierIsNotSnapshot () throws IOException
+  public void testClassifierIsNotSnapshot ()
   {
     assertEquals (EUploadOutcome.UPLOADED, _upload ("com.example:order-xsd:5:SNAPSHOT", m_aXSD).getOutcome ());
     assertEquals (EUploadOutcome.REFUSED_WORM,
@@ -240,7 +243,11 @@ public final class UploadServiceTest
     assertEquals (EUploadOutcome.INVALID, aResult.getOutcome ());
     // Existing SNAPSHOT: would overwrite
     assertEquals (EUploadOutcome.UPLOADED, _upload ("com.example:order-xsd:7-SNAPSHOT", m_aXSD).getOutcome ());
-    aResult = m_aService.upload (_request ("com.example:order-xsd:7-SNAPSHOT", "x.xsd", _modifiedXSD ("n"), null, true));
+    aResult = m_aService.upload (_request ("com.example:order-xsd:7-SNAPSHOT",
+                                           "x.xsd",
+                                           _modifiedXSD ("n"),
+                                           null,
+                                           true));
     assertEquals (EUploadOutcome.WOULD_UPLOAD, aResult.getOutcome ());
     assertTrue (aResult.isOverwrite ());
     assertArrayEquals (m_aXSD, Files.readAllBytes (_file ("order-xsd", "7-SNAPSHOT", ".xsd")));
@@ -250,7 +257,11 @@ public final class UploadServiceTest
   public void testExpectedHash ()
   {
     final String sHash = UploadHelper.getSha256Hex (m_aXSD);
-    UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:8", "x.xsd", m_aXSD, "00" + sHash, false));
+    UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:8",
+                                                        "x.xsd",
+                                                        m_aXSD,
+                                                        "00" + sHash,
+                                                        false));
     assertEquals (EUploadOutcome.HASH_MISMATCH, aResult.getOutcome ());
     assertFalse (Files.exists (_file ("order-xsd", "8", ".xsd")));
 
@@ -276,7 +287,13 @@ public final class UploadServiceTest
     assertFalse (aRead.get ());
 
     // The announced size is not trusted
-    final UploadResult aLying = aSmall.upload (new UploadRequest (REPO, "com.example:order-xsd:9", "x.xsd", 1, () -> new byte [11], null, false));
+    final UploadResult aLying = aSmall.upload (new UploadRequest (REPO,
+                                                                  "com.example:order-xsd:9",
+                                                                  "x.xsd",
+                                                                  1,
+                                                                  () -> new byte [11],
+                                                                  null,
+                                                                  false));
     assertEquals (EUploadOutcome.TOO_LARGE, aLying.getOutcome ());
     assertFalse (Files.exists (_file ("order-xsd", "9", ".xsd")));
   }
@@ -301,28 +318,44 @@ public final class UploadServiceTest
     aResult = m_aService.upload (_request ("com.example:order-xsd:10", "xsd", m_aXSD, null, false));
     assertEquals (EUploadOutcome.INVALID, aResult.getOutcome ());
     // Bad coordinates
-    for (final String sCoord : new String [] { null, "", "a:b", "a:b:c:d:e", "com.example:order-xsd:latest", "com.example:order-xsd:1/../x" })
+    for (final String sCoord : new String [] { null,
+                                               "",
+                                               "a:b",
+                                               "a:b:c:d:e",
+                                               "com.example:order-xsd:latest",
+                                               "com.example:order-xsd:1/../x" })
     {
       aResult = m_aService.upload (_request (sCoord, "x.xsd", m_aXSD, null, false));
       assertEquals (EUploadOutcome.INVALID, aResult.getOutcome (), String.valueOf (sCoord));
       assertNull (aResult.getCoordinate (), String.valueOf (sCoord));
     }
     // No repository
-    aResult = m_aService.upload (new UploadRequest (null, "com.example:order-xsd:10", "x.xsd", 1, () -> m_aXSD, null, false));
+    aResult = m_aService.upload (new UploadRequest (null,
+                                                    "com.example:order-xsd:10",
+                                                    "x.xsd",
+                                                    1,
+                                                    () -> m_aXSD,
+                                                    null,
+                                                    false));
     assertEquals (EUploadOutcome.INVALID, aResult.getOutcome ());
   }
 
   @Test
   public void testVESAndStatusAreNotUploadedAsFiles () throws IOException
   {
-    // The checks for these extensions exist since the VES library is used, but "ves add FILE" is not
+    // The checks for these extensions exist since the VES library is used, but "ves add FILE" is
+    // not
     // offered and a status is changed on its own page
     final byte [] aVES = Files.readAllBytes (m_aRepoDir.resolve ("com/example/order/1/order-1.ves"));
     for (final String sFileName : new String [] { "x.ves", "x.VES", "x.status" })
     {
       for (final boolean bDryRun : new boolean [] { false, true })
       {
-        final UploadResult aResult = m_aService.upload (_request ("com.example:order:2", sFileName, aVES, null, bDryRun));
+        final UploadResult aResult = m_aService.upload (_request ("com.example:order:2",
+                                                                  sFileName,
+                                                                  aVES,
+                                                                  null,
+                                                                  bDryRun));
         assertEquals (EUploadOutcome.INVALID, aResult.getOutcome (), sFileName);
         assertTrue (aResult.getMessage ().contains ("VES status"), aResult.getMessage ());
       }
@@ -336,9 +369,13 @@ public final class UploadServiceTest
   }
 
   @Test
-  public void testExtensionIsLowerCased () throws IOException
+  public void testExtensionIsLowerCased ()
   {
-    final UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:11", "My File.XSD", m_aXSD, null, false));
+    final UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:11",
+                                                              "My File.XSD",
+                                                              m_aXSD,
+                                                              null,
+                                                              false));
     assertEquals (EUploadOutcome.UPLOADED, aResult.getOutcome (), aResult.getMessage ());
     assertEquals (".xsd", aResult.getFileExt ());
     assertTrue (Files.exists (_file ("order-xsd", "11", ".xsd")));
@@ -353,11 +390,23 @@ public final class UploadServiceTest
     try
     {
       final UploadService aService = new UploadService (aRO, MAX_SIZE, LOCK_TIMEOUT);
-      UploadResult aResult = aService.upload (new UploadRequest ("ro", "com.example:order-xsd:2", "x.xsd", m_aXSD.length, () -> m_aXSD, null, false));
+      UploadResult aResult = aService.upload (new UploadRequest ("ro",
+                                                                 "com.example:order-xsd:2",
+                                                                 "x.xsd",
+                                                                 m_aXSD.length,
+                                                                 () -> m_aXSD,
+                                                                 null,
+                                                                 false));
       assertEquals (EUploadOutcome.NOT_WRITABLE, aResult.getOutcome ());
       assertFalse (Files.exists (aROCopy.resolve ("com/example/order-xsd/2/order-xsd-2.xsd")));
       // The check only is refused as well
-      aResult = aService.upload (new UploadRequest ("ro", "com.example:order-xsd:2", "x.xsd", m_aXSD.length, () -> m_aXSD, null, true));
+      aResult = aService.upload (new UploadRequest ("ro",
+                                                    "com.example:order-xsd:2",
+                                                    "x.xsd",
+                                                    m_aXSD.length,
+                                                    () -> m_aXSD,
+                                                    null,
+                                                    true));
       assertEquals (EUploadOutcome.NOT_WRITABLE, aResult.getOutcome ());
     }
     finally
@@ -365,7 +414,13 @@ public final class UploadServiceTest
       aRO.onBeforeDestroy (null);
     }
 
-    final UploadResult aUnknown = m_aService.upload (new UploadRequest ("nope", "com.example:order-xsd:2", "x.xsd", m_aXSD.length, () -> m_aXSD, null, false));
+    final UploadResult aUnknown = m_aService.upload (new UploadRequest ("nope",
+                                                                        "com.example:order-xsd:2",
+                                                                        "x.xsd",
+                                                                        m_aXSD.length,
+                                                                        () -> m_aXSD,
+                                                                        null,
+                                                                        false));
     assertEquals (EUploadOutcome.NOT_WRITABLE, aUnknown.getOutcome ());
   }
 
@@ -377,7 +432,7 @@ public final class UploadServiceTest
     final ExecutorService aExec = Executors.newSingleThreadExecutor ();
     try
     {
-      final Future <?> aHolder = aExec.submit ( () -> {
+      final Future <?> aHolder = aExec.submit (() -> {
         m_aRegistry.withWriteAccess (REPO, LOCK_TIMEOUT, aEntry -> {
           aHolding.countDown ();
           try
@@ -395,12 +450,17 @@ public final class UploadServiceTest
       assertTrue (aHolding.await (5, TimeUnit.SECONDS));
 
       final UploadService aImpatient = new UploadService (m_aRegistry, MAX_SIZE, 100);
-      final UploadResult aResult = aImpatient.upload (_request ("com.example:order-xsd:12", "x.xsd", m_aXSD, null, false));
+      final UploadResult aResult = aImpatient.upload (_request ("com.example:order-xsd:12",
+                                                                "x.xsd",
+                                                                m_aXSD,
+                                                                null,
+                                                                false));
       assertEquals (EUploadOutcome.BUSY, aResult.getOutcome ());
       assertFalse (Files.exists (_file ("order-xsd", "12", ".xsd")));
       // A check only does not need the write lock
       assertEquals (EUploadOutcome.WOULD_UPLOAD,
-                    aImpatient.upload (_request ("com.example:order-xsd:12", "x.xsd", m_aXSD, null, true)).getOutcome ());
+                    aImpatient.upload (_request ("com.example:order-xsd:12", "x.xsd", m_aXSD, null, true))
+                              .getOutcome ());
 
       aRelease.countDown ();
       aHolder.get (5, TimeUnit.SECONDS);
@@ -426,7 +486,7 @@ public final class UploadServiceTest
       {
         final String sCoord = "com.example:order-xsd:20." + i;
         final byte [] aContent = _modifiedXSD ("thread " + i);
-        aFutures.add (aExec.submit ( () -> {
+        aFutures.add (aExec.submit (() -> {
           aStart.await ();
           return _upload (sCoord, aContent);
         }));
@@ -448,7 +508,7 @@ public final class UploadServiceTest
                                                                    "com.example",
                                                                    "order-xsd")
                                                      .stream ()
-                                                     .map (x -> x.getVersion ())
+                                                     .map (RepositoryVersionInfo::getVersion)
                                                      .toList ();
     assertEquals (1 + nThreads, aVersions.size (), aVersions.toString ());
   }
@@ -461,11 +521,10 @@ public final class UploadServiceTest
     assertEquals (EUploadOutcome.REFUSED_WORM, _upload ("com.example:order-xsd:30", aFile).getOutcome ());
     assertEquals (EUploadOutcome.TOO_LARGE,
                   new UploadService (m_aRegistry, 5, LOCK_TIMEOUT).upload (_request ("com.example:order-xsd:31",
-                                                                                      "x.xsd",
-                                                                                      aFile,
-                                                                                      null,
-                                                                                      false))
-                                                                   .getOutcome ());
+                                                                                     "x.xsd",
+                                                                                     aFile,
+                                                                                     null,
+                                                                                     false)).getOutcome ());
     // Not audited: a check only
     assertEquals (EUploadOutcome.WOULD_UPLOAD,
                   m_aService.upload (_request ("com.example:order-xsd:32", "x.xsd", aFile, null, true)).getOutcome ());
@@ -510,7 +569,7 @@ public final class UploadServiceTest
       final RepositoryEntry aCliEntry = aCliRegistry.getLoadResult ().getEntryOfID ("cli");
       new ScubaUploader (aCliEntry.getStorage ().getRepoStorage (),
                          new ScubaUploaderSettings ().setAllowOverwriteExisting (false)).addResource (DVRCoordinate.parseOrThrow ("com.example:order-xsd:40"),
-                                                                                                   new FileSystemResource (aFile));
+                                                                                                      new FileSystemResource (aFile));
 
       assertEquals (EUploadOutcome.UPLOADED, _upload ("com.example:order-xsd:40", m_aXSD).getOutcome ());
 

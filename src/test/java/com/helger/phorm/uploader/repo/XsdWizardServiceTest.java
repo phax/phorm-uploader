@@ -88,7 +88,7 @@ public final class XsdWizardServiceTest
     m_aXSD = Files.readAllBytes (m_aRepoDir.resolve ("com/example/order-xsd/1/order-xsd-1.xsd"));
 
     m_aOldAuditor = AuditHelper.getAuditor ();
-    AuditHelper.setAuditor (new AbstractAuditor ( () -> "test-user")
+    AuditHelper.setAuditor (new AbstractAuditor (() -> "test-user")
     {
       @Override
       protected void handleAuditItem (final IAuditItem aAuditItem)
@@ -108,7 +108,9 @@ public final class XsdWizardServiceTest
     m_aRegistry.onBeforeDestroy (null);
   }
 
-  private RepositoryRegistry _createRegistry (final String sID, final Path aDir, final boolean bWritable) throws IOException
+  private RepositoryRegistry _createRegistry (final String sID,
+                                              final Path aDir,
+                                              final boolean bWritable) throws IOException
   {
     final Path aConfig = m_aTempDir.resolve ("repositories-" + sID + ".xml");
     TestRepositories.writeConfig (aConfig, sID, aDir, bWritable);
@@ -315,7 +317,7 @@ public final class XsdWizardServiceTest
   }
 
   @Test
-  public void testCommitSingleXsd () throws IOException
+  public void testCommitSingleXsd ()
   {
     final XsdWizardRequest aRequest = _request ("invoice", "1.0.0", "my.xsd", m_aXSD);
     final WizardPlan aPlan = m_aService.plan (aRequest);
@@ -330,7 +332,8 @@ public final class XsdWizardServiceTest
     assertNotNull (aVes);
     // What was checked is what was written
     assertEquals (aPlan.getVesXml (), new String (aVes, StandardCharsets.UTF_8));
-    assertTrue (_exists ("com.example:invoice-xsd:1.0.0", ".xsd.sha256") || Files.exists (m_aRepoDir.resolve ("com/example/invoice-xsd/1/invoice-xsd-1.xsd.sha256")));
+    assertTrue (_exists ("com.example:invoice-xsd:1.0.0", ".xsd.sha256") ||
+                Files.exists (m_aRepoDir.resolve ("com/example/invoice-xsd/1/invoice-xsd-1.xsd.sha256")));
 
     // The stored VES passes the VES content validator of the repository (resource is there now)
     try
@@ -340,9 +343,9 @@ public final class XsdWizardServiceTest
         {
           final ErrorList aErrors = new ErrorList ();
           assertTrue (new UploadContentValidator (aEntry.getStorage ().getRepoStorage ()).validateContent ("",
-                                                                                                             ".ves",
-                                                                                                             new ByteArrayInputStream (aVes),
-                                                                                                             aErrors),
+                                                                                                           ".ves",
+                                                                                                           new ByteArrayInputStream (aVes),
+                                                                                                           aErrors),
                       aErrors.toString ());
           return null;
         }
@@ -425,7 +428,7 @@ public final class XsdWizardServiceTest
     final byte [] aVesBefore = _read ("com.example:invoice:1.0.0", ".ves");
 
     final byte [] aOther = new String (m_aXSD, StandardCharsets.UTF_8).replace ("</xs:schema>",
-                                                                              "<!-- other --></xs:schema>")
+                                                                                "<!-- other --></xs:schema>")
                                                                       .getBytes (StandardCharsets.UTF_8);
     final XsdWizardRequest aSecond = _request ("invoice", "1.0.0", "my.xsd", aOther);
     final WizardPlan aPlan = m_aService.plan (aSecond);
@@ -447,7 +450,7 @@ public final class XsdWizardServiceTest
     assertEquals (EWizardOutcome.COMPLETED, m_aService.commit (aFirst, false).getOutcome ());
 
     final byte [] aOther = new String (m_aXSD, StandardCharsets.UTF_8).replace ("</xs:schema>",
-                                                                              "<!-- other --></xs:schema>")
+                                                                                "<!-- other --></xs:schema>")
                                                                       .getBytes (StandardCharsets.UTF_8);
     final XsdWizardRequest aSecond = _request ("invoice", "1.0.0-SNAPSHOT", "my.xsd", aOther);
     final WizardPlan aPlan = m_aService.plan (aSecond);
@@ -532,7 +535,8 @@ public final class XsdWizardServiceTest
   {
     for (final String sLocation : new String [] { "http://example.com/x.xsd", "file:///etc/x.xsd", "/etc/x.xsd" })
     {
-      final byte [] aZip = _zip ("main.xsd", _schema ("<xs:import namespace=\"urn:x\" schemaLocation=\"" + sLocation + "\"/>\n"));
+      final byte [] aZip = _zip ("main.xsd",
+                                 _schema ("<xs:import namespace=\"urn:x\" schemaLocation=\"" + sLocation + "\"/>\n"));
       final WizardPlan aPlan = m_aService.plan (_requestWithMain ("zipped", "1.0.0", aZip, "main.xsd"));
       assertFalse (aPlan.isOK (), sLocation);
       assertTrue (aPlan.getAllErrors ().toString ().contains ("outside of the ZIP"), _errors (aPlan));
@@ -545,9 +549,9 @@ public final class XsdWizardServiceTest
     final byte [] aZip = _validZip ();
     // Too few entries allowed
     WizardPlan aPlan = _createService (m_aRegistry, ZIP_MAX_UNZIPPED, 2).plan (_requestWithMain ("zipped",
-                                                                                                      "1.0.0",
-                                                                                                      aZip,
-                                                                                                      "main.xsd"));
+                                                                                                 "1.0.0",
+                                                                                                 aZip,
+                                                                                                 "main.xsd"));
     assertFalse (aPlan.isOK ());
     assertFalse (aPlan.getAllErrors ().isEmpty ());
     // Too many bytes after unzipping
@@ -577,7 +581,8 @@ public final class XsdWizardServiceTest
     assertFalse (aPlan.isOK ());
     assertTrue (aPlan.getAllErrors ().toString ().contains ("generated VES"), _errors (aPlan));
     assertTrue (aPlan.getAllItems ().isEmpty ());
-    assertEquals (EWizardOutcome.REFUSED, m_aService.commit (_requestWithMain ("zipped", "1.0.0", aZip, "main.xsd"), false).getOutcome ());
+    assertEquals (EWizardOutcome.REFUSED,
+                  m_aService.commit (_requestWithMain ("zipped", "1.0.0", aZip, "main.xsd"), false).getOutcome ());
     assertFalse (_exists ("com.example:zipped-xsd:1.0.0", ".zip"));
   }
 
@@ -602,7 +607,10 @@ public final class XsdWizardServiceTest
   public void testInvalidInput ()
   {
     // Not an XSD
-    WizardPlan aPlan = m_aService.plan (_request ("invoice", "1.0.0", "a.xsd", "<root/>".getBytes (StandardCharsets.UTF_8)));
+    WizardPlan aPlan = m_aService.plan (_request ("invoice",
+                                                  "1.0.0",
+                                                  "a.xsd",
+                                                  "<root/>".getBytes (StandardCharsets.UTF_8)));
     assertFalse (aPlan.isOK ());
     // Wrong file type
     aPlan = m_aService.plan (_request ("invoice", "1.0.0", "a.sch", m_aXSD));
@@ -612,7 +620,20 @@ public final class XsdWizardServiceTest
     aPlan = m_aService.plan (_request ("invoice", "1.0.0", null, new byte [0]));
     assertFalse (aPlan.isOK ());
     // Missing values and invalid version
-    aPlan = m_aService.plan (new XsdWizardRequest (REPO, null, null, null, null, null, null, null, null, null, null, null, "a.xsd", m_aXSD));
+    aPlan = m_aService.plan (new XsdWizardRequest (REPO,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   "a.xsd",
+                                                   m_aXSD));
     assertFalse (aPlan.isOK ());
     assertTrue (aPlan.getAllErrors ().size () >= 4, _errors (aPlan));
     aPlan = m_aService.plan (_request ("invoice", "latest", "a.xsd", m_aXSD));
@@ -627,10 +648,36 @@ public final class XsdWizardServiceTest
     assertFalse (aPlan.isOK ());
     assertTrue (aPlan.getAllErrors ().toString ().contains ("at most"), _errors (aPlan));
     // Unknown repository
-    aPlan = m_aService.plan (new XsdWizardRequest ("nope", "com.example", "i", "1.0.0", "n", null, null, null, null, null, null, null, "a.xsd", m_aXSD));
+    aPlan = m_aService.plan (new XsdWizardRequest ("nope",
+                                                   "com.example",
+                                                   "i",
+                                                   "1.0.0",
+                                                   "n",
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   "a.xsd",
+                                                   m_aXSD));
     assertFalse (aPlan.isOK ());
     // Resource and VES with the same artifact ID
-    aPlan = m_aService.plan (new XsdWizardRequest (REPO, "com.example", "same", "1.0.0", "n", null, null, null, null, "same", null, null, "a.xsd", m_aXSD));
+    aPlan = m_aService.plan (new XsdWizardRequest (REPO,
+                                                   "com.example",
+                                                   "same",
+                                                   "1.0.0",
+                                                   "n",
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   "same",
+                                                   null,
+                                                   null,
+                                                   "a.xsd",
+                                                   m_aXSD));
     assertFalse (aPlan.isOK ());
     // Nothing was written by any of that
     assertFalse (Files.exists (m_aRepoDir.resolve ("com/example/invoice")));
@@ -648,7 +695,20 @@ public final class XsdWizardServiceTest
     try
     {
       final XsdWizardService aService = _createService (aRO, ZIP_MAX_UNZIPPED, ZIP_MAX_ENTRIES);
-      final XsdWizardRequest aRequest = new XsdWizardRequest ("ro", "com.example", "invoice", "1.0.0", "n", null, null, null, null, null, null, null, "a.xsd", m_aXSD);
+      final XsdWizardRequest aRequest = new XsdWizardRequest ("ro",
+                                                              "com.example",
+                                                              "invoice",
+                                                              "1.0.0",
+                                                              "n",
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              "a.xsd",
+                                                              m_aXSD);
       final WizardPlan aPlan = aService.plan (aRequest);
       assertFalse (aPlan.isOK ());
       assertTrue (aPlan.getAllErrors ().toString ().contains ("not writable"), _errors (aPlan));
@@ -734,9 +794,35 @@ public final class XsdWizardServiceTest
   @Test
   public void testInvalidLicenseAndDate ()
   {
-    WizardPlan aPlan = m_aService.plan (new XsdWizardRequest (REPO, "com.example", "i", "1.0.0", "n", null, "No-Such-License", null, null, null, null, null, "a.xsd", m_aXSD));
+    WizardPlan aPlan = m_aService.plan (new XsdWizardRequest (REPO,
+                                                              "com.example",
+                                                              "i",
+                                                              "1.0.0",
+                                                              "n",
+                                                              null,
+                                                              "No-Such-License",
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              null,
+                                                              "a.xsd",
+                                                              m_aXSD));
     assertFalse (aPlan.isOK ());
-    aPlan = m_aService.plan (new XsdWizardRequest (REPO, "com.example", "i", "1.0.0", "n", "30.11.2026", null, null, null, null, null, null, "a.xsd", m_aXSD));
+    aPlan = m_aService.plan (new XsdWizardRequest (REPO,
+                                                   "com.example",
+                                                   "i",
+                                                   "1.0.0",
+                                                   "n",
+                                                   "30.11.2026",
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   null,
+                                                   "a.xsd",
+                                                   m_aXSD));
     assertFalse (aPlan.isOK ());
     assertTrue (aPlan.getAllErrors ().toString ().contains ("yyyy-MM-dd"), _errors (aPlan));
   }
@@ -769,12 +855,7 @@ public final class XsdWizardServiceTest
 
   private static RepositoryVersionInfo _version (final String sVersion, final boolean bSnapshot)
   {
-    return new RepositoryVersionInfo (sVersion,
-                                      "g:a:" + sVersion,
-                                      OffsetDateTime.now (),
-                                      bSnapshot,
-                                      false,
-                                      false);
+    return new RepositoryVersionInfo (sVersion, "g:a:" + sVersion, OffsetDateTime.now (), bSnapshot, false, false);
   }
 
   @Test
@@ -823,7 +904,20 @@ public final class XsdWizardServiceTest
   @Test
   public void testPrefillOfGeneratedVESWithRequires ()
   {
-    final XsdWizardRequest aRequest = new XsdWizardRequest (REPO, "com.example", "order-strict", "1.0.0", "Strict", "2026-11-30", "Apache-2.0", null, "com.example:order:1.0.0", null, null, null, "a.xsd", m_aXSD);
+    final XsdWizardRequest aRequest = new XsdWizardRequest (REPO,
+                                                            "com.example",
+                                                            "order-strict",
+                                                            "1.0.0",
+                                                            "Strict",
+                                                            "2026-11-30",
+                                                            "Apache-2.0",
+                                                            null,
+                                                            "com.example:order:1.0.0",
+                                                            null,
+                                                            null,
+                                                            null,
+                                                            "a.xsd",
+                                                            m_aXSD);
     assertEquals (EWizardOutcome.COMPLETED, m_aService.commit (aRequest, false).getOutcome ());
 
     final WizardPrefill aPrefill = m_aService.loadPrefill (REPO, "com.example:order-strict:1.0.0");

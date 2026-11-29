@@ -41,7 +41,6 @@ import com.helger.phorm.client.PhormClientException;
 import com.helger.phorm.client.PhormRepository;
 import com.helger.phorm.client.PhormRepositoryReloadResult;
 import com.helger.phorm.client.PhormRepositoryStatus;
-import com.helger.phorm.client.PhormVESID;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scope.IScope;
@@ -186,7 +185,8 @@ public final class PhormService extends AbstractGlobalSingleton
       final URI aURI = URI.create (sURL);
       if (aURI.getUserInfo () == null)
         return sURL;
-      return new URI (aURI.getScheme (), null, aURI.getHost (), aURI.getPort (), aURI.getPath (), null, null).toString ();
+      return new URI (aURI.getScheme (), null, aURI.getHost (), aURI.getPort (), aURI.getPath (), null, null)
+                                                                                                             .toString ();
     }
     catch (final Exception ex)
     {
@@ -293,7 +293,7 @@ public final class PhormService extends AbstractGlobalSingleton
       return PhormVESIDList.unavailable ("The connection to phorm is not configured");
 
     final long nNow = System.currentTimeMillis ();
-    final PhormVESIDList aCached = m_aRWLock.readLockedGet ( () -> {
+    final PhormVESIDList aCached = m_aRWLock.readLockedGet (() -> {
       if (m_aCachedList != null && m_nCacheMillis > 0 && nNow - m_nCachedAtMillis < m_nCacheMillis)
         return m_aCachedList;
       return null;
@@ -324,7 +324,7 @@ public final class PhormService extends AbstractGlobalSingleton
       ret = PhormVESIDList.unavailable ("The list of VESIDs could not be read from phorm: " + _safe (ex));
     }
     final PhormVESIDList aRet = ret;
-    m_aRWLock.writeLocked ( () -> {
+    m_aRWLock.writeLocked (() -> {
       if (aRet.isAvailable ())
       {
         m_aCachedList = aRet;
@@ -435,7 +435,7 @@ public final class PhormService extends AbstractGlobalSingleton
       return getStatus ();
 
     final long nNow = System.currentTimeMillis ();
-    final PhormStatus aCached = m_aRWLock.readLockedGet ( () -> {
+    final PhormStatus aCached = m_aRWLock.readLockedGet (() -> {
       if (m_aCachedState != null && m_nCacheMillis > 0 && nNow - m_nCachedStateAtMillis < m_nCacheMillis)
         return m_aCachedState;
       return null;
@@ -464,7 +464,7 @@ public final class PhormService extends AbstractGlobalSingleton
                              null);
     }
     final PhormStatus aRet = ret;
-    m_aRWLock.writeLocked ( () -> {
+    m_aRWLock.writeLocked (() -> {
       m_aCachedState = aRet;
       m_nCachedStateAtMillis = System.currentTimeMillis ();
     });
@@ -474,7 +474,12 @@ public final class PhormService extends AbstractGlobalSingleton
   @NonNull
   private PhormReloadResult _failed (@NonNull final String sMessage, @Nullable final String sUserID)
   {
-    return new PhormReloadResult (false, sMessage, new CommonsArrayList <> (), new CommonsArrayList <> (), new CommonsArrayList <> (), sUserID);
+    return new PhormReloadResult (false,
+                                  sMessage,
+                                  new CommonsArrayList <> (),
+                                  new CommonsArrayList <> (),
+                                  new CommonsArrayList <> (),
+                                  sUserID);
   }
 
   /**
@@ -506,7 +511,7 @@ public final class PhormService extends AbstractGlobalSingleton
         {
           final PhormRepositoryReloadResult aClientResult = m_aClient.reloadAdminRepositories ();
           final ICommonsList <String> aAdded = new CommonsArrayList <> (aClientResult.getAllAddedVESIDs (),
-                                                                         DVRCoordinate::getAsSingleID);
+                                                                        DVRCoordinate::getAsSingleID);
           final ICommonsList <String> aRemoved = new CommonsArrayList <> (aClientResult.getAllRemovedVESIDs (),
                                                                           DVRCoordinate::getAsSingleID);
           final ICommonsList <String> aErrors = new CommonsArrayList <> ();
@@ -542,7 +547,7 @@ public final class PhormService extends AbstractGlobalSingleton
       }
 
     final PhormReloadResult aFinal = aResult;
-    m_aRWLock.writeLocked ( () -> {
+    m_aRWLock.writeLocked (() -> {
       m_aLastReload = aFinal;
       // The VESIDs changed
       if (aFinal.isSuccess ())
@@ -564,7 +569,7 @@ public final class PhormService extends AbstractGlobalSingleton
   @Nullable
   public PhormReloadResult getLastReload ()
   {
-    return m_aRWLock.readLockedGet ( () -> m_aLastReload);
+    return m_aRWLock.readLockedGet (() -> m_aLastReload);
   }
 
   /**

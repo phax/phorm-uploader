@@ -103,28 +103,34 @@ public final class PhormRequirementResolver implements IVESRequirementResolver
       return null;
     }
 
-    switch (check (aVESID))
+    return switch (check (aVESID))
     {
-      case FOUND:
+      case FOUND ->
+      {
         LOGGER.info ("The required VESID '" + aVESID.getAsSingleID () + "' is built into phorm");
-        return new ValidationExecutorSet <IValidationSource> (aVESID,
-                                                              aVESID.getAsSingleID (),
-                                                              ValidationExecutorSetStatus.createValidNow ());
-      case UNAVAILABLE:
+        yield new ValidationExecutorSet <> (aVESID,
+                                                                      aVESID.getAsSingleID (),
+                                                                      ValidationExecutorSetStatus.createValidNow ());
+      }
+      case UNAVAILABLE ->
+      {
         aErrorList.add (SingleError.builderError ()
                                    .errorText ("The required VESID '" +
                                                aVESID.getAsSingleID () +
                                                "' is not contained in the repository and the rule sets built into phorm are not available: " +
                                                m_aListSupplier.get ().getMessage ())
                                    .build ());
-        return null;
-      default:
+        yield null;
+      }
+      default ->
+      {
         aErrorList.add (SingleError.builderError ()
                                    .errorText ("The required VESID '" +
                                                aVESID.getAsSingleID () +
                                                "' is neither contained in the repository nor built into phorm")
                                    .build ());
-        return null;
-    }
+        yield null;
+      }
+    };
   }
 }

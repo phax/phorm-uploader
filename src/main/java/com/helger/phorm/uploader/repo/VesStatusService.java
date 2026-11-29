@@ -55,8 +55,8 @@ import com.helger.scuba.upload.ScubaUploader;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
- * Reads and changes the status (the <code>.status</code> file) of the VES of a repository, on top of
- * the ph-scuba library: <code>ves add-status</code>, <code>ves deprecate</code>,
+ * Reads and changes the status (the <code>.status</code> file) of the VES of a repository, on top
+ * of the ph-scuba library: <code>ves add-status</code>, <code>ves deprecate</code>,
  * <code>ves undeprecate</code>, <code>ves validity</code> and <code>ves latest</code>,
  * <code>ves latest-release</code>, <code>ves latest-active</code>. Only VES of the selected
  * repository are handled, never built-in ones.<br>
@@ -69,8 +69,9 @@ import com.helger.scuba.validator.UploadContentValidator;
  * The order of the checks of a change follows the CLI: VESID, author, repository writable, the VES
  * exists, operation specific checks. Differences to the CLI: <code>add-status</code> additionally
  * requires that the VES exists (otherwise the version would be added to the table of contents of a
- * VES that is not there) and refuses an existing status file (the CLI needs <code>--overwrite</code>
- * for that, which this application does not offer - use the other operations to change a status).
+ * VES that is not there) and refuses an existing status file (the CLI needs
+ * <code>--overwrite</code> for that, which this application does not offer - use the other
+ * operations to change a status).
  *
  * @author Philip Helger
  */
@@ -94,8 +95,8 @@ public final class VesStatusService
      *        The VESID. May not be <code>null</code>.
      * @param aUploader
      *        The uploader to use. May not be <code>null</code>.
-     * @return The outcome, <code>null</code> if a precondition is not met. In that case the
-     *         refusal message was added to the details.
+     * @return The outcome, <code>null</code> if a precondition is not met. In that case the refusal
+     *         message was added to the details.
      */
     @Nullable
     EChange change (@NonNull RepositoryEntry aEntry,
@@ -175,8 +176,7 @@ public final class VesStatusService
     final boolean bVESExists = aStorage.exists (RepoStorageKeyOfArtefact.of (aVESID, VESLoader.FILE_EXT_VES));
     final ICommonsList <VesStatusInfo.HistoryEntry> aHistory = new CommonsArrayList <> ();
 
-    final IRepoStorageReadItem aItem = aStorage.read (RepoStorageKeyOfArtefact.of (aVESID,
-                                                                                  VESLoader.FILE_EXT_STATUS));
+    final IRepoStorageReadItem aItem = aStorage.read (RepoStorageKeyOfArtefact.of (aVESID, VESLoader.FILE_EXT_STATUS));
     if (aItem == null)
       return new VesStatusInfo (aEntry.getID (),
                                 sVESID,
@@ -309,7 +309,10 @@ public final class VesStatusService
                                   @Nullable final String sArtifactID,
                                   @Nullable final OffsetDateTime aCheckDateTime) throws RepositoryAccessException
   {
-    if (StringHelper.isEmpty (sGroupID) || sGroupID.isBlank () || StringHelper.isEmpty (sArtifactID) || sArtifactID.isBlank ())
+    if (StringHelper.isEmpty (sGroupID) ||
+        sGroupID.isBlank () ||
+        StringHelper.isEmpty (sArtifactID) ||
+        sArtifactID.isBlank ())
       throw new IllegalArgumentException ("The group ID and the artifact ID are required");
     final String sRealGroupID = sGroupID.trim ();
     final String sRealArtifactID = sArtifactID.trim ();
@@ -452,7 +455,7 @@ public final class VesStatusService
                                                                                : EVesStatusOutcome.NOT_WRITABLE,
                      ex.getMessage (),
                      sRepositoryID,
-                     aVESID == null ? null : aVESID.getAsSingleID (),
+                     aVESID.getAsSingleID (),
                      aDetails);
     }
     catch (final RuntimeException ex)
@@ -615,23 +618,28 @@ public final class VesStatusService
     else
       aReplacement = null;
 
-    return _change (EVesStatusOperation.DEPRECATE, sRepositoryID, sVESID, sAuthor, (aEntry, aVESID, aUploader, aDetails) -> {
-      if (aReplacement != null &&
-          !aEntry.getStorage ()
-                 .getRepoStorage ()
-                 .exists (RepoStorageKeyOfArtefact.of (aReplacement, VESLoader.FILE_EXT_VES)))
-      {
-        aDetails.add ("The replacement VES '" +
-                      aReplacement.getAsSingleID () +
-                      "' does not exist in the repository '" +
-                      aEntry.getID () +
-                      "'");
-        return null;
-      }
-      return aUploader.setVESDeprecated (aVESID,
-                                         StringHelper.isEmpty (sReason) || sReason.isBlank () ? null : sReason.trim (),
-                                         aReplacement);
-    });
+    return _change (EVesStatusOperation.DEPRECATE,
+                    sRepositoryID,
+                    sVESID,
+                    sAuthor,
+                    (aEntry, aVESID, aUploader, aDetails) -> {
+                      if (aReplacement != null &&
+                          !aEntry.getStorage ()
+                                 .getRepoStorage ()
+                                 .exists (RepoStorageKeyOfArtefact.of (aReplacement, VESLoader.FILE_EXT_VES)))
+                      {
+                        aDetails.add ("The replacement VES '" +
+                                      aReplacement.getAsSingleID () +
+                                      "' does not exist in the repository '" +
+                                      aEntry.getID () +
+                                      "'");
+                        return null;
+                      }
+                      return aUploader.setVESDeprecated (aVESID,
+                                                         StringHelper.isEmpty (sReason) || sReason.isBlank () ? null
+                                                                                                              : sReason.trim (),
+                                                         aReplacement);
+                    });
   }
 
   /**
@@ -714,8 +722,9 @@ public final class VesStatusService
   /**
    * Upload a VES status file, like <code>ves add-status FILE</code>. The coordinate is taken from
    * the file. The VES must exist in the repository and must not have a status yet: use the other
-   * operations to change an existing status. The file is checked like the CLI does (XSD, consistency
-   * of the deprecation, the replacement exists) and stored in the normalised form of the library.
+   * operations to change an existing status. The file is checked like the CLI does (XSD,
+   * consistency of the deprecation, the replacement exists) and stored in the normalised form of
+   * the library.
    *
    * @param sRepositoryID
    *        The repository ID. May be <code>null</code>.
@@ -764,12 +773,7 @@ public final class VesStatusService
                        ex.getClass ().getName () +
                        " - " +
                        ex.getMessage ());
-          ret = _result (eOp,
-                         EVesStatusOutcome.ERROR,
-                         "The file could not be read",
-                         sRepositoryID,
-                         null,
-                         aDetails);
+          ret = _result (eOp, EVesStatusOutcome.ERROR, "The file could not be read", sRepositoryID, null, aDetails);
         }
       }
 
@@ -820,7 +824,8 @@ public final class VesStatusService
 
       if (ret == null)
       {
-        // Same as the CLI: group ID, artifact ID and version of the file, the version must be static
+        // Same as the CLI: group ID, artifact ID and version of the file, the version must be
+        // static
         final DVRVersion aVersion = DVRVersion.parseOrNull (aStatus.getVersion ());
         if (aVersion != null && aVersion.isStaticVersion ())
         {
@@ -910,13 +915,14 @@ public final class VesStatusService
                       sVESIDString,
                       aDetails);
 
-    // The status files are mutable, but an uploaded file would replace the history of the existing one
+    // The status files are mutable, but an uploaded file would replace the history of the existing
+    // one
     if (aStorage.exists (RepoStorageKeyOfArtefact.of (aVESID, VESLoader.FILE_EXT_STATUS)))
       return _result (eOp,
                       EVesStatusOutcome.REFUSED,
                       "The VES '" +
-                                                                                                  sVESIDString +
-                                                                                                  "' already has a status. Use the operations deprecate, revert deprecation or validity to change it - they keep the history",
+                                                 sVESIDString +
+                                                 "' already has a status. Use the operations deprecate, revert deprecation or validity to change it - they keep the history",
                       sRepoID,
                       sVESIDString,
                       aDetails);

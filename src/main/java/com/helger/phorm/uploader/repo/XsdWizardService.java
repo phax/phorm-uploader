@@ -30,7 +30,6 @@ import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
 import com.helger.base.string.StringHelper;
 import com.helger.base.string.StringHex;
-import com.helger.base.version.Version;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 import com.helger.diagnostics.error.list.ErrorList;
@@ -56,9 +55,8 @@ import com.helger.scuba.validator.UploadContentValidator;
  * <ul>
  * <li>{@link #plan(XsdWizardRequest)} is the check (dry run): nothing is written.</li>
  * <li>{@link #commit(XsdWizardRequest, boolean)} checks again under the write lock of the
- * repository, writes the resource first and the VES last, always through the
- * {@link UploadService} (WORM policy, content checks, audit). The write lock is held for the whole
- * sequence.</li>
+ * repository, writes the resource first and the VES last, always through the {@link UploadService}
+ * (WORM policy, content checks, audit). The write lock is held for the whole sequence.</li>
  * </ul>
  * There is no transaction. An artefact that already exists with identical content (same SHA-256)
  * counts as done, so a wizard run that stopped after the resource can be repeated with the same
@@ -203,20 +201,17 @@ public final class XsdWizardService
     String sMain = InMemoryZipContent.getUnifiedPath (aRequest.getMain ());
     if (StringHelper.isEmpty (sMain))
     {
-      if (aXsdEntries.size () == 1)
-      {
-        sMain = InMemoryZipContent.getUnifiedPath (aXsdEntries.getFirstOrNull ());
-        aInfos.add ("The ZIP contains exactly one XML Schema, '" +
-                    aXsdEntries.getFirstOrNull () +
-                    "' is used as main XML Schema");
-      }
-      else
+      if (aXsdEntries.size () != 1)
       {
         aErrors.add ("The ZIP contains " +
                      aXsdEntries.size () +
                      " XML Schemas: select the main XML Schema, the one that includes or imports the others");
         return null;
       }
+      sMain = InMemoryZipContent.getUnifiedPath (aXsdEntries.getFirstOrNull ());
+      aInfos.add ("The ZIP contains exactly one XML Schema, '" +
+                  aXsdEntries.getFirstOrNull () +
+                  "' is used as main XML Schema");
     }
     if (!aZip.containsEntry (sMain))
     {
@@ -283,25 +278,23 @@ public final class XsdWizardService
 
     // The version suggestion is also useful if the input is not yet complete
     final VersionSuggestion aSuggestion = WizardSupport.createSuggestion (aEntry,
-                                                                         aRequest.getGroupID (),
-                                                                         aRequest.getArtifactID ());
+                                                                          aRequest.getGroupID (),
+                                                                          aRequest.getArtifactID ());
 
     // Coordinates
     final DVRCoordinate aVesCoord = WizardSupport.parseCoordinate ("VES",
-                                                      aRequest.getGroupID (),
-                                                      aRequest.getArtifactID (),
-                                                      aRequest.getVersion (),
-                                                      aErrors);
+                                                                   aRequest.getGroupID (),
+                                                                   aRequest.getArtifactID (),
+                                                                   aRequest.getVersion (),
+                                                                   aErrors);
     final DVRCoordinate aResCoord = WizardSupport.parseCoordinate ("resource",
-                                                      aRequest.getGroupID (),
-                                                      aRequest.getResourceArtifactID (),
-                                                      aRequest.getResourceVersion (),
-                                                      aErrors);
+                                                                   aRequest.getGroupID (),
+                                                                   aRequest.getResourceArtifactID (),
+                                                                   aRequest.getResourceVersion (),
+                                                                   aErrors);
     if (aRequest.getName () == null)
       aErrors.add ("The name of the VES is missing");
-    if (aVesCoord != null &&
-        aResCoord != null &&
-        aVesCoord.getArtifactID ().equals (aResCoord.getArtifactID ()))
+    if (aVesCoord != null && aResCoord != null && aVesCoord.getArtifactID ().equals (aResCoord.getArtifactID ()))
       aErrors.add ("The artifact ID of the resource must differ from the artifact ID of the VES");
 
     // File
@@ -324,12 +317,12 @@ public final class XsdWizardService
 
     // Requires: a VES of the same repository or a rule set built into phorm
     final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest,
-                                                                  aVesCoord,
-                                                                  aStorage,
-                                                                  sRepoID,
-                                                                  m_aUploadService.getBuiltInResolver (),
-                                                                  aErrors,
-                                                                  aInfos);
+                                                                 aVesCoord,
+                                                                 aStorage,
+                                                                 sRepoID,
+                                                                 m_aUploadService.getBuiltInResolver (),
+                                                                 aErrors,
+                                                                 aInfos);
 
     // Content of the file
     final UploadContentValidator aValidator = m_aUploadService.createContentValidator (aStorage);
@@ -358,7 +351,7 @@ public final class XsdWizardService
           // The same checks as ph-scuba runs on upload of a VES, on a view of the repository that
           // contains the resource already
           final PendingArtefactsOverlayStorage aOverlay = new PendingArtefactsOverlayStorage (aStorage).addPending (RepoStorageKeyOfArtefact.of (aResCoord,
-                                                                                                                                              sResExt),
+                                                                                                                                                 sResExt),
                                                                                                                     aResBytes,
                                                                                                                     aResSha256);
           final ICommonsList <String> aDetails = new CommonsArrayList <> ();
@@ -387,23 +380,23 @@ public final class XsdWizardService
           {
             // Resource first, VES last
             aItems.add (new WizardPlanItem (false,
-                                               aResCoord.getAsSingleID (),
-                                               sResExt,
-                                               aResBytes.length,
-                                               StringHex.getHexEncoded (aResSha256),
-                                               WizardSupport.getState (aStorage,
-                                                          aResCoord,
-                                                          sResExt,
-                                                          StringHex.getHexEncoded (aResSha256))));
+                                            aResCoord.getAsSingleID (),
+                                            sResExt,
+                                            aResBytes.length,
+                                            StringHex.getHexEncoded (aResSha256),
+                                            WizardSupport.getState (aStorage,
+                                                                    aResCoord,
+                                                                    sResExt,
+                                                                    StringHex.getHexEncoded (aResSha256))));
             aItems.add (new WizardPlanItem (true,
-                                               aVesCoord.getAsSingleID (),
-                                               VESLoader.FILE_EXT_VES,
-                                               aVesBytes.length,
-                                               StringHex.getHexEncoded (aVesSha256),
-                                               WizardSupport.getState (aStorage,
-                                                          aVesCoord,
-                                                          VESLoader.FILE_EXT_VES,
-                                                          StringHex.getHexEncoded (aVesSha256))));
+                                            aVesCoord.getAsSingleID (),
+                                            VESLoader.FILE_EXT_VES,
+                                            aVesBytes.length,
+                                            StringHex.getHexEncoded (aVesSha256),
+                                            WizardSupport.getState (aStorage,
+                                                                    aVesCoord,
+                                                                    VESLoader.FILE_EXT_VES,
+                                                                    StringHex.getHexEncoded (aVesSha256))));
             for (final WizardPlanItem aItem : aItems)
               if (aItem.getState () == EWizardItemState.CONFLICT)
                 aErrors.add ("'" +
@@ -448,7 +441,10 @@ public final class XsdWizardService
     }
     catch (final RuntimeException ex)
     {
-      LOGGER.error ("Unexpected error in the XSD wizard check: " + ex.getClass ().getName () + " - " + ex.getMessage ());
+      LOGGER.error ("Unexpected error in the XSD wizard check: " +
+                    ex.getClass ().getName () +
+                    " - " +
+                    ex.getMessage ());
       return WizardSupport.createErrorPlan ("An unexpected error occurred");
     }
   }
@@ -491,17 +487,20 @@ public final class XsdWizardService
     catch (final RepositoryAccessException ex)
     {
       aResult = new WizardResult (EWizardOutcome.REFUSED,
-                                     ex.getMessage () + " - nothing was written",
-                                     WizardSupport.createErrorPlan (ex.getMessage ()),
-                                     new CommonsArrayList <> ());
+                                  ex.getMessage () + " - nothing was written",
+                                  WizardSupport.createErrorPlan (ex.getMessage ()),
+                                  new CommonsArrayList <> ());
     }
     catch (final RuntimeException ex)
     {
-      LOGGER.error ("Unexpected error in the XSD wizard commit: " + ex.getClass ().getName () + " - " + ex.getMessage ());
+      LOGGER.error ("Unexpected error in the XSD wizard commit: " +
+                    ex.getClass ().getName () +
+                    " - " +
+                    ex.getMessage ());
       aResult = new WizardResult (EWizardOutcome.FAILED,
-                                     "An unexpected error occurred",
-                                     WizardSupport.createErrorPlan ("An unexpected error occurred"),
-                                     new CommonsArrayList <> ());
+                                  "An unexpected error occurred",
+                                  WizardSupport.createErrorPlan ("An unexpected error occurred"),
+                                  new CommonsArrayList <> ());
     }
     WizardSupport.audit (AUDIT_ACTION, aRequest.getRepositoryID (), aResult);
     return aResult;
@@ -554,14 +553,13 @@ public final class XsdWizardService
       return m_aRegistry.withReadAccess (sRepositoryID, aEntry -> {
         final IRepoStorageReadItem aItem = aEntry.getStorage ()
                                                  .getRepoStorage ()
-                                                 .read (RepoStorageKeyOfArtefact.of (aCoord,
-                                                                                     VESLoader.FILE_EXT_VES));
+                                                 .read (RepoStorageKeyOfArtefact.of (aCoord, VESLoader.FILE_EXT_VES));
         if (aItem == null)
           return WizardPrefill.createError ("The repository '" +
-                                               aEntry.getID () +
-                                               "' contains no VES '" +
-                                               aCoord.getAsSingleID () +
-                                               "'");
+                                            aEntry.getID () +
+                                            "' contains no VES '" +
+                                            aCoord.getAsSingleID () +
+                                            "'");
         final VesType aVes;
         final ErrorList aReadErrors = new ErrorList ();
         try (final InputStream aIS = aItem.getContent ().getBufferedInputStream ())
@@ -578,13 +576,13 @@ public final class XsdWizardService
           return WizardPrefill.createError ("The VES '" + aCoord.getAsSingleID () + "' is not a valid VES");
         if (aVes.getXsd () == null)
           return WizardPrefill.createError ("The VES '" +
-                                               aCoord.getAsSingleID () +
-                                               "' has no XSD - only a VES with an XML Schema can be used for this wizard");
+                                            aCoord.getAsSingleID () +
+                                            "' has no XSD - only a VES with an XML Schema can be used for this wizard");
         final VesResourceType aRes = aVes.getXsd ().getResource ();
         if (!aVes.getGroupId ().equals (aRes.getGroupId ()))
           return WizardPrefill.createError ("The resource of the VES '" +
-                                               aCoord.getAsSingleID () +
-                                               "' is in a different group - the wizard needs the VES and the resource in the same group");
+                                            aCoord.getAsSingleID () +
+                                            "' is in a different group - the wizard needs the VES and the resource in the same group");
 
         String sRequires = null;
         if (aVes.getRequires () != null)
@@ -595,18 +593,18 @@ public final class XsdWizardService
                       aVes.getRequires ().getVersion ();
         final VesLicenseType aLicense = aVes.hasLicenseEntries () ? aVes.getLicenseAtIndex (0) : null;
         return new WizardPrefill (null,
-                                     aVes.getGroupId (),
-                                     aVes.getArtifactId (),
-                                     aVes.getVersion (),
-                                     aVes.getName (),
-                                     aVes.getReleased () == null ? null : aVes.getReleased ().toLocalDate ().toString (),
-                                     aLicense == null ? null : aLicense.getSpdxid (),
-                                     aLicense == null ? null : aLicense.getValue (),
-                                     sRequires,
-                                     aRes.getArtifactId (),
-                                     aVes.getXsd ().getMain (),
-                                     null,
-                                     null);
+                                  aVes.getGroupId (),
+                                  aVes.getArtifactId (),
+                                  aVes.getVersion (),
+                                  aVes.getName (),
+                                  aVes.getReleased () == null ? null : aVes.getReleased ().toLocalDate ().toString (),
+                                  aLicense == null ? null : aLicense.getSpdxid (),
+                                  aLicense == null ? null : aLicense.getValue (),
+                                  sRequires,
+                                  aRes.getArtifactId (),
+                                  aVes.getXsd ().getMain (),
+                                  null,
+                                  null);
       });
     }
     catch (final RepositoryAccessException ex)

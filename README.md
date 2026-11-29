@@ -5,7 +5,7 @@ It provides the functionality of the [ph-scuba](https://github.com/phax/ph-scuba
 
 Planned stack: Spring Boot, Java 21+, ph-oton with ph-oton-bootstrap5, ph-scuba, ph-diver.
 
-Status: early development, not yet released. Implemented: login and administration, repository registry and browser, validate and upload with the WORM policy, VES status page, wizards for XSD and Schematron / XSLT, phorm integration, health and readiness checks. Usage, configuration and operations are described in the [wiki](https://github.com/phax/phorm-uploader/wiki), together with design, decisions and plan.
+Status: early development, not yet released. Uses the released phorm-client 1.1.0 (for phorm 3.0.0). Implemented: login and administration, repository registry and browser, validate and upload with the WORM policy, VES status page, wizards for XSD and Schematron / XSLT, phorm integration, health and readiness checks. Usage, configuration and operations are described in the [wiki](https://github.com/phax/phorm-uploader/wiki), together with design, decisions and plan.
 
 # News and noteworthy
 
@@ -49,7 +49,7 @@ v0.1.0 - work in progress
 * The wizards "Publish XSD" and "Publish Schematron / XSLT" can use a rule set that is built into phorm as base VES (`requires`).
   The text field of the base VES suggests the VES of the selected repository and the built-in rule sets of phorm (not the deprecated ones and not those loaded from an external repository); the plan refuses a base VES that is in neither place.
   The content check of ph-scuba and phive uses a requirement resolver that only confirms the VESID against the list of phorm, because the uploader never executes a validation.
-  Updated phorm-client to 1.1.0-SNAPSHOT, ph-commons to 12.9.0 and ph-web to 11.5.2.
+  Updated phorm-client to 1.1.0, ph-commons to 12.9.0 and ph-web to 11.5.2.
 * Added the health check `/ping` (answers `pong`, no dependency on repositories or phorm) and the readiness check `/ready` (HTTP 200 and `{"ready":true}`, or HTTP 503 and `{"ready":false}`, without a reason).
   The application is ready if the repository configuration was read, at least one repository is open and the user and audit data of ph-oton is usable; phorm and the writability of a single repository are not part of it.
   Neither needs a login.

@@ -69,7 +69,7 @@ public final class PageSecureStart extends AbstractAppWebPage
     if (aPhorm.isConfigured ())
     {
       final PhormStatus aState = aPhorm.getCachedState ();
-      final HCDiv aText = new HCDiv ().addChild ("phorm: " + aState.getState ().getDisplayText () + " - ")
+      final HCDiv aText = new HCDiv ().addChild ("phorm: " + aState.getState ().getDisplayText (aDisplayLocale) + " - ")
                                       .addChild (new HCA (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_PHORM)).addChild (EStartText.LINK_DETAILS.getDisplayText (aDisplayLocale)));
       aNodeList.addChild (aState.getState ().isReady () ? success (aText)
                                                         : aState.getState () == EPhormState.STARTING ? warn (aText)

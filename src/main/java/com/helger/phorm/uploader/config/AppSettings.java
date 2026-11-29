@@ -122,4 +122,30 @@ public final class AppSettings
   {
     return getConfig ().getAsLong ("phorm.uploader.upload.lock-timeout-ms", 30_000L);
   }
+
+  /** The default maximum number of bytes of all entries of a ZIP together: 50 MB, as in phive */
+  public static final long DEFAULT_ZIP_MAX_UNZIPPED_SIZE = 50L * CGlobal.BYTES_PER_MEGABYTE;
+  /** The default maximum number of entries of a ZIP: 10000, as in phive */
+  public static final int DEFAULT_ZIP_MAX_ENTRY_COUNT = 10_000;
+
+  /**
+   * @return The maximum number of bytes of all entries of an uploaded ZIP together. Defaults to
+   *         50 MB, like the default of phive when it loads the ZIP. Values &le; 0 are ignored.
+   */
+  public static long getUploadZipMaxUnzippedSize ()
+  {
+    final long ret = getConfig ().getAsLong ("phorm.uploader.upload.zip.max-unzipped-size",
+                                             DEFAULT_ZIP_MAX_UNZIPPED_SIZE);
+    return ret > 0 ? ret : DEFAULT_ZIP_MAX_UNZIPPED_SIZE;
+  }
+
+  /**
+   * @return The maximum number of entries of an uploaded ZIP. Defaults to 10000, like the default
+   *         of phive when it loads the ZIP. Values &le; 0 are ignored.
+   */
+  public static int getUploadZipMaxEntryCount ()
+  {
+    final int ret = getConfig ().getAsInt ("phorm.uploader.upload.zip.max-entry-count", DEFAULT_ZIP_MAX_ENTRY_COUNT);
+    return ret > 0 ? ret : DEFAULT_ZIP_MAX_ENTRY_COUNT;
+  }
 }

@@ -43,9 +43,10 @@ public final class UploadRequest
   private final IThrowingSupplier <byte [], IOException> m_aContentSupplier;
   private final String m_sExpectedSha256;
   private final boolean m_bDryRun;
+  private final boolean m_bAllowVESFile;
 
   /**
-   * Constructor
+   * Constructor for a request that cannot upload a VES file (<code>.ves</code>).
    *
    * @param sRepositoryID
    *        The ID of the target repository. May be <code>null</code> if not selected.
@@ -74,6 +75,44 @@ public final class UploadRequest
                         @Nullable final String sExpectedSha256,
                         final boolean bDryRun)
   {
+    this (sRepositoryID, sCoordinate, sFileName, nSize, aContentSupplier, sExpectedSha256, bDryRun, false);
+  }
+
+  /**
+   * Constructor
+   *
+   * @param sRepositoryID
+   *        The ID of the target repository. May be <code>null</code> if not selected.
+   * @param sCoordinate
+   *        The coordinate in the form <code>groupID:artifactID:version[:classifier]</code>. May be
+   *        <code>null</code> if not provided.
+   * @param sFileName
+   *        The name of the file. Its extension selects the content check and is part of the
+   *        repository key. May be <code>null</code> if not provided.
+   * @param nSize
+   *        The size of the file in bytes.
+   * @param aContentSupplier
+   *        The supplier of the content. Only called if the size is within the limit. May not be
+   *        <code>null</code>.
+   * @param sExpectedSha256
+   *        The optional hex encoded SHA-256 hash value the content must have. May be
+   *        <code>null</code> or empty.
+   * @param bDryRun
+   *        <code>true</code> to only check and not write anything.
+   * @param bAllowVESFile
+   *        <code>true</code> to allow a VES file (<code>.ves</code>). This is only for the guided
+   *        wizards that generate the VES themselves; a hand-written VES is not uploaded
+   *        (<code>ves add FILE</code> is postponed). A <code>.status</code> file is never accepted.
+   */
+  public UploadRequest (@Nullable final String sRepositoryID,
+                        @Nullable final String sCoordinate,
+                        @Nullable final String sFileName,
+                        @Nonnegative final long nSize,
+                        @NonNull final IThrowingSupplier <byte [], IOException> aContentSupplier,
+                        @Nullable final String sExpectedSha256,
+                        final boolean bDryRun,
+                        final boolean bAllowVESFile)
+  {
     ValueEnforcer.isGE0 (nSize, "Size");
     ValueEnforcer.notNull (aContentSupplier, "ContentSupplier");
     m_sRepositoryID = sRepositoryID;
@@ -83,6 +122,7 @@ public final class UploadRequest
     m_aContentSupplier = aContentSupplier;
     m_sExpectedSha256 = sExpectedSha256;
     m_bDryRun = bDryRun;
+    m_bAllowVESFile = bAllowVESFile;
   }
 
   @Nullable
@@ -124,5 +164,13 @@ public final class UploadRequest
   public boolean isDryRun ()
   {
     return m_bDryRun;
+  }
+
+  /**
+   * @return <code>true</code> if a VES file (<code>.ves</code>) may be uploaded with this request.
+   */
+  public boolean isAllowVESFile ()
+  {
+    return m_bAllowVESFile;
   }
 }

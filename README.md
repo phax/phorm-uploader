@@ -27,3 +27,10 @@ v0.1.0 - work in progress
   The status of built-in VES of phorm is never changed.
   Files with the file extensions `.ves` and `.status` cannot be uploaded with the page "Upload".
 * Updated ph-scuba to 1.2.0.
+* Added the wizard "Publish XSD" (role `uploader`): upload an XML Schema (`.xsd`) or a ZIP with an XML Schema and everything it includes or imports, and the VES is generated and uploaded after the file.
+  A check shows what would be written, with a complete dry run of the VES checks of ph-scuba and the loader of phive, the SHA-256 of every artefact and the version suggestion (next major, minor and micro); nothing is written before "Publish".
+  The resource is written first and the VES last, always with the WORM policy, content checks, write lock and audit of the upload.
+  An artefact that already exists with identical content counts as done, so an interrupted run can be repeated with the same input.
+  The form can be prefilled from an existing VES of the repository.
+  References of the XML Schemas in a ZIP must be resolvable inside the ZIP.
+  The limits of a ZIP are configured with `phorm.uploader.upload.zip.max-unzipped-size` (default 50 MB) and `phorm.uploader.upload.zip.max-entry-count` (default 10000), as in phive.

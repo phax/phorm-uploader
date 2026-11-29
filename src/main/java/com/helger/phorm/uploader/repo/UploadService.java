@@ -389,7 +389,8 @@ public final class UploadService
     // The check for these extensions exists since the VES library is used, but a VES is not uploaded as
     // a raw file ("ves add FILE" is not offered) and a status is changed on its own page, where the
     // history is kept
-    if (VESLoader.FILE_EXT_VES.equals (sFileExt) || VESLoader.FILE_EXT_STATUS.equals (sFileExt))
+    if (VESLoader.FILE_EXT_STATUS.equals (sFileExt) ||
+        (VESLoader.FILE_EXT_VES.equals (sFileExt) && !aRequest.isAllowVESFile ()))
       return _result (EUploadOutcome.INVALID,
                       "Files with the file extension '" +
                                                        sFileExt +

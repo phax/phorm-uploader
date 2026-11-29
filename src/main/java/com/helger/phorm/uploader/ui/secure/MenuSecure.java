@@ -73,6 +73,8 @@ public final class MenuSecure
 
     // Writing needs the role "uploader", which the administrators also have
     aMenuTree.createRootItem (new PageSecureUpload (CMenuSecure.MENU_UPLOAD)).setDisplayFilter (aFilterUploader);
+    aMenuTree.createRootItem (new PageSecureXsdWizard (CMenuSecure.MENU_PUBLISH_XSD))
+             .setDisplayFilter (aFilterUploader);
 
     // The status of a VES can be read by every user, the changes inside the page need the role "uploader"
     aMenuTree.createRootItem (new PageSecureVesStatus (CMenuSecure.MENU_VES_STATUS));

@@ -39,6 +39,8 @@ import com.helger.diver.repo.config.ConfiguredRepoStorage;
 import com.helger.diver.repo.toc.IRepoStorageWithToc;
 import com.helger.diver.repo.toc.IRepoTopTocService;
 import com.helger.diver.repo.toc.RepoToc;
+import com.helger.phorm.uploader.text.EBrowseText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * Read-only access to the contents of an opened repository. The methods use exactly the same
@@ -66,7 +68,7 @@ public final class RepositoryBrowser
     ValueEnforcer.notNull (aEntry, "Entry");
     final ConfiguredRepoStorage ret = aEntry.getStorage ();
     if (ret == null)
-      throw new RepositoryBrowseException ("The repository '" + aEntry.getID () + "' is not available.");
+      throw new RepositoryBrowseException (LocalizedMessage.of (EBrowseText.ERR_NOT_AVAILABLE, aEntry.getID ()));
     return ret;
   }
 
@@ -76,7 +78,7 @@ public final class RepositoryBrowser
   {
     // Only the class name - the message may contain locations
     LOGGER.warn ("Failed to read from repository '" + aEntry.getID () + "': " + ex.getClass ().getSimpleName ());
-    return new RepositoryBrowseException ("Failed to read from the repository '" + aEntry.getID () + "'.");
+    return new RepositoryBrowseException (LocalizedMessage.of (EBrowseText.ERR_READ_FAILED, aEntry.getID ()));
   }
 
   /**
@@ -97,9 +99,7 @@ public final class RepositoryBrowser
   {
     final IRepoTopTocService ret = _getStorage (aEntry).getTopTocService ();
     if (ret == null)
-      throw new RepositoryBrowseException ("The repository '" +
-                                           aEntry.getID () +
-                                           "' has no top-level table of contents, so groups and artifacts cannot be listed.");
+      throw new RepositoryBrowseException (LocalizedMessage.of (EBrowseText.ERR_NO_TOC, aEntry.getID ()));
     return ret;
   }
 

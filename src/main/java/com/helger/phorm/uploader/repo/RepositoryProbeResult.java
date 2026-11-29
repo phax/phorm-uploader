@@ -17,12 +17,14 @@
 package com.helger.phorm.uploader.repo;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.base.enforce.ValueEnforcer;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of actively probing a repository. The message contains no secrets.
@@ -33,15 +35,15 @@ import com.helger.base.enforce.ValueEnforcer;
 public final class RepositoryProbeResult
 {
   private final ERepositoryAccess m_eReadable;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final LocalDateTime m_aProbeDT;
 
-  RepositoryProbeResult (@NonNull final ERepositoryAccess eReadable, @NonNull @Nonempty final String sMessage)
+  RepositoryProbeResult (@NonNull final ERepositoryAccess eReadable, @NonNull final LocalizedMessage aMessage)
   {
     ValueEnforcer.notNull (eReadable, "Readable");
-    ValueEnforcer.notEmpty (sMessage, "Message");
+    ValueEnforcer.notNull (aMessage, "Message");
     m_eReadable = eReadable;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_aProbeDT = LocalDateTime.now ();
   }
 
@@ -56,11 +58,26 @@ public final class RepositoryProbeResult
     return m_eReadable;
   }
 
+  /**
+   * @return The message in English. Never <code>null</code>.
+   */
   @NonNull
   @Nonempty
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The message in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @Nonempty
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 
   @NonNull

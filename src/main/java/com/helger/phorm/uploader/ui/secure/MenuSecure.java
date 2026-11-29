@@ -20,6 +20,7 @@ import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.EMenuText;
 import com.helger.photon.audit.IAuditManager;
 import com.helger.photon.bootstrap5.pages.BootstrapPagesMenuConfigurator;
 import com.helger.photon.bootstrap5.pages.security.BasePageSecurityChangePassword;
@@ -45,6 +46,8 @@ import com.helger.photon.mgrs.PhotonBasicManager;
 import com.helger.photon.security.mgr.PhotonSecurityManager;
 import com.helger.photon.uicore.page.EWebPageText;
 import com.helger.photon.uicore.page.system.BasePageShowChildren;
+import com.helger.text.IMultilingualText;
+import com.helger.text.util.TextHelper;
 
 /**
  * The menu of the secure application. The access to a menu item that has a display filter is
@@ -57,6 +60,12 @@ public final class MenuSecure
 {
   private MenuSecure ()
   {}
+
+  @NonNull
+  private static IMultilingualText _getMLT (@NonNull final EMenuText eText)
+  {
+    return TextHelper.create_DE_EN (eText.getDisplayText (TextHelper.DE), eText.getDisplayText (TextHelper.EN));
+  }
 
   public static void init (@NonNull final IMenuTree aMenuTree)
   {
@@ -87,7 +96,7 @@ public final class MenuSecure
     // Account of the current user
     {
       final IMenuItemPage aAccount = aMenuTree.createRootItem (new BasePageShowChildren <> (CMenuSecure.MENU_ACCOUNT,
-                                                                                            "Account",
+                                                                                            _getMLT (EMenuText.ACCOUNT),
                                                                                             aMenuTree));
       aMenuTree.createItem (aAccount,
                             new BasePageSecurityChangePassword <> (CMenuSecure.MENU_ACCOUNT_CHANGE_PASSWORD));
@@ -96,7 +105,7 @@ public final class MenuSecure
     // Administration
     {
       final IMenuItemPage aAdmin = aMenuTree.createRootItem (new BasePageShowChildren <> (CMenuSecure.MENU_ADMIN,
-                                                                                          "Administration",
+                                                                                          _getMLT (EMenuText.ADMINISTRATION),
                                                                                           aMenuTree))
                                             .setDisplayFilter (aFilterAdmin);
 

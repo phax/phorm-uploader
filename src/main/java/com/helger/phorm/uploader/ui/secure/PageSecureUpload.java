@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.ui.secure;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
@@ -41,6 +42,7 @@ import com.helger.phorm.uploader.repo.EUploadOutcome;
 import com.helger.phorm.uploader.repo.UploadResult;
 import com.helger.phorm.uploader.repo.UploadService;
 import com.helger.phorm.uploader.repo.WormPolicy;
+import com.helger.phorm.uploader.text.EUploadText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
@@ -78,7 +80,7 @@ public final class PageSecureUpload extends AbstractAppWebPage
 
   public PageSecureUpload (@NonNull @Nonempty final String sID)
   {
-    super (sID, "Upload");
+    super (sID, EUploadText.PAGE_NAME);
   }
 
   @NonNull
@@ -98,23 +100,30 @@ public final class PageSecureUpload extends AbstractAppWebPage
                             @NonNull final HCNodeList aNodeList,
                             @NonNull final UploadResult aResult)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final HCDiv aBox = new HCDiv ();
-    aBox.addChild (new HCDiv ().addChild (aResult.getOutcome ().getDisplayText () + ": " + aResult.getMessage ()));
+    aBox.addChild (new HCDiv ().addChild (aResult.getOutcome ().getDisplayText (aDisplayLocale) +
+                                          ": " +
+                                          aResult.getMessage (aDisplayLocale)));
     final HCUL aUL = new HCUL ();
     if (aResult.getRepositoryID () != null)
-      aUL.addItem (new HCDiv ().addChild ("Repository: ").addChild (new HCCode ().addChild (aResult.getRepositoryID ())));
+      aUL.addItem (new HCDiv ().addChild (EUploadText.RES_REPOSITORY.getDisplayText (aDisplayLocale))
+                               .addChild (new HCCode ().addChild (aResult.getRepositoryID ())));
     if (aResult.getCoordinate () != null)
-      aUL.addItem (new HCDiv ().addChild ("Coordinate: ").addChild (new HCCode ().addChild (aResult.getCoordinate ())));
+      aUL.addItem (new HCDiv ().addChild (EUploadText.RES_COORDINATE.getDisplayText (aDisplayLocale))
+                               .addChild (new HCCode ().addChild (aResult.getCoordinate ())));
     if (aResult.getFileExt () != null)
-      aUL.addItem (new HCDiv ().addChild ("File extension: ").addChild (new HCCode ().addChild (aResult.getFileExt ())));
-    aUL.addItem ("Size: " + aResult.getSize () + " bytes");
+      aUL.addItem (new HCDiv ().addChild (EUploadText.RES_FILE_EXT.getDisplayText (aDisplayLocale))
+                               .addChild (new HCCode ().addChild (aResult.getFileExt ())));
+    aUL.addItem (EUploadText.RES_SIZE.getDisplayTextWithArgs (aDisplayLocale, String.valueOf (aResult.getSize ())));
     if (aResult.getSha256 () != null)
-      aUL.addItem (new HCDiv ().addChild ("SHA-256: ").addChild (new HCCode ().addChild (aResult.getSha256 ())));
+      aUL.addItem (new HCDiv ().addChild (EUploadText.RES_SHA256.getDisplayText (aDisplayLocale))
+                               .addChild (new HCCode ().addChild (aResult.getSha256 ())));
     aBox.addChild (aUL);
     final ICommonsList <String> aDetails = aResult.getAllDetails ();
     if (aDetails.isNotEmpty ())
     {
-      aBox.addChild (new HCDiv ().addChild ("Findings of the check:"));
+      aBox.addChild (new HCDiv ().addChild (EUploadText.RES_FINDINGS.getDisplayText (aDisplayLocale)));
       final HCUL aFindings = new HCUL ();
       for (final String sDetail : aDetails)
         aFindings.addItem (sDetail);
@@ -135,11 +144,12 @@ public final class PageSecureUpload extends AbstractAppWebPage
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
 
     // Also checked here, in addition to the display filter of the menu item
     if (!SecurityHelper.hasCurrentUserRole (CApp.ROLE_UPLOADER_ID))
     {
-      aNodeList.addChild (error ("You need the role 'uploader' to upload files."));
+      aNodeList.addChild (error (EUploadText.ERR_NO_ROLE.getDisplayText (aDisplayLocale)));
       return;
     }
 
@@ -149,7 +159,7 @@ public final class PageSecureUpload extends AbstractAppWebPage
                                                                               x.getWritable () != ERepositoryAccess.NO);
     if (aWritable.isEmpty ())
     {
-      aNodeList.addChild (warn ("No writable repository is available. A repository must be configured with writable=\"true\" - see the page 'Repositories'."));
+      aNodeList.addChild (warn (EUploadText.WARN_NO_WRITABLE.getDisplayText (aDisplayLocale)));
       return;
     }
 
@@ -182,12 +192,11 @@ public final class PageSecureUpload extends AbstractAppWebPage
       }
 
       if (aFile == null || StringHelper.isEmpty (aFile.getNameSecure ()))
-        aNodeList.addChild (error ("No file was received. Select a file - it may also be larger than the allowed " +
-                                   aService.getMaxSize () +
-                                   " bytes."));
+        aNodeList.addChild (error (EUploadText.ERR_NO_FILE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                   String.valueOf (aService.getMaxSize ()))));
       else
         if (bUpload && bSnapshot && !aWPEC.params ().isCheckBoxChecked (PARAM_CONFIRM, false))
-          aNodeList.addChild (error ("The version is a SNAPSHOT: an existing artefact with this coordinate would be replaced. Tick the confirmation to upload, and select the file again."));
+          aNodeList.addChild (error (EUploadText.ERR_SNAPSHOT_CONFIRM.getDisplayText (aDisplayLocale)));
         else
         {
           final UploadRequest aRequest = new UploadRequest (sRepoID,
@@ -208,14 +217,9 @@ public final class PageSecureUpload extends AbstractAppWebPage
 
     final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
-    aForm.addChild (new HCDiv ().addChild ("Upload a file to a repository, or check it only (like ")
-                                .addChild (new HCCode ().addChild ("scuba upload"))
-                                .addChild (" with and without ")
-                                .addChild (new HCCode ().addChild ("--dry-run"))
-                                .addChild (")."));
-    aForm.addChild (info ("This is a write-once archive: nothing is ever deleted. An existing artefact can only be replaced if its version is a SNAPSHOT version (e.g. 1.0.0-SNAPSHOT); release versions can never be overwritten. The maximum file size is " +
-                          aService.getMaxSize () +
-                          " bytes."));
+    aForm.addChild (divWithCodes (aDisplayLocale, EUploadText.INTRO, "scuba upload", "--dry-run"));
+    aForm.addChild (info (EUploadText.INFO_WORM.getDisplayTextWithArgs (aDisplayLocale,
+                                                                        String.valueOf (aService.getMaxSize ()))));
 
     final HCExtSelect aRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO,
                                                                        StringHelper.isEmpty (sRepoID) ? aWritable.getFirstOrNull ()
@@ -223,31 +227,31 @@ public final class PageSecureUpload extends AbstractAppWebPage
                                                                                                       : sRepoID));
     for (final RepositoryEntry aOne : aWritable)
       aRepoSelect.addOption (aOne.getID (), aOne.getID () + " (" + aOne.getType () + ")");
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("Repository").setCtrl (aRepoSelect));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("Group ID")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale)).setCtrl (aRepoSelect));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_GROUP_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_GROUP, sGroup))));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("Artifact ID")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_ARTIFACT_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_ARTIFACT, sArtifact))));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("Version")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_VERSION.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_VERSION, sVersion)))
-                                                 .setHelpText ("A static version like 1.0.0 or 1.0.0-SNAPSHOT"));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Classifier")
+                                                 .setHelpText (EUploadText.HELP_VERSION.getDisplayText (aDisplayLocale)));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EUploadText.LABEL_CLASSIFIER.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_CLASSIFIER,
                                                                                           sClassifier)))
-                                                 .setHelpText ("Optional fourth part of the coordinate"));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("File")
+                                                 .setHelpText (EUploadText.HELP_CLASSIFIER.getDisplayText (aDisplayLocale)));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_FILE.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new BootstrapFileUpload (PARAM_FILE,
-                                                                                    aWPEC.getDisplayLocale ()).setCustomPlaceholder ("No file selected"))
-                                                 .setHelpText ("The file extension selects the check: .xsd, .sch, .xslt, .xsl or .zip"));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Expected SHA-256")
+                                                                                    aDisplayLocale).setCustomPlaceholder (EUploadText.NO_FILE_SELECTED.getDisplayText (aDisplayLocale)))
+                                                 .setHelpText (EUploadText.HELP_FILE.getDisplayText (aDisplayLocale)));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EUploadText.LABEL_SHA256.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_SHA256, sSha256)))
-                                                 .setHelpText ("Optional: the upload is refused if the file has a different hash value"));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("SNAPSHOT version")
+                                                 .setHelpText (EUploadText.HELP_SHA256.getDisplayText (aDisplayLocale)));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EUploadText.LABEL_SNAPSHOT.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCCheckBox (new RequestFieldBoolean (PARAM_CONFIRM,
                                                                                                      false)).setValue ("true"))
-                                                 .setHelpText ("Tick to confirm that an existing artefact with a SNAPSHOT version is replaced (needed for SNAPSHOT versions only)"));
-    aForm.addChild (new BootstrapSubmitButton ().addChild ("Check only").setName (PARAM_DO).setValue (DO_CHECK));
-    aForm.addChild (new BootstrapSubmitButton ().addChild ("Upload").setName (PARAM_DO).setValue (DO_UPLOAD));
+                                                 .setHelpText (EUploadText.HELP_SNAPSHOT.getDisplayText (aDisplayLocale)));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EUploadText.BUTTON_CHECK.getDisplayText (aDisplayLocale)).setName (PARAM_DO).setValue (DO_CHECK));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EUploadText.BUTTON_UPLOAD.getDisplayText (aDisplayLocale)).setName (PARAM_DO).setValue (DO_UPLOAD));
     aNodeList.addChild (aForm);
   }
 }

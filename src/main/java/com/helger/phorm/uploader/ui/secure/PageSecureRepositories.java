@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.ui.secure;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
@@ -26,7 +27,6 @@ import com.helger.html.hc.html.forms.HCHiddenField;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.html.tabular.HCRow;
-import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
@@ -34,6 +34,7 @@ import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryLoadResult;
 import com.helger.phorm.uploader.repo.RepositoryProbeResult;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
+import com.helger.phorm.uploader.text.ERepositoryText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
@@ -61,7 +62,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
 
   public PageSecureRepositories (@NonNull @Nonempty final String sID)
   {
-    super (sID, "Repositories");
+    super (sID, ERepositoryText.PAGE_NAME);
   }
 
   private static void _addTexts (@NonNull final HCDiv aTarget, @NonNull final ICommonsList <String> aTexts)
@@ -74,6 +75,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final RepositoryRegistry aRegistry = RepositoryRegistry.getInstance ();
     final boolean bIsAdmin = SecurityHelper.hasCurrentUserRole (CApp.ROLE_ADMIN_ID);
 
@@ -84,7 +86,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
       if (!bIsAdmin)
       {
         AuditHelper.onAuditExecuteFailure (AUDIT_RELOAD, "not-an-administrator");
-        aNodeList.addChild (error ("Only administrators can reload the repository configuration."));
+        aNodeList.addChild (error (ERepositoryText.ERR_ONLY_ADMIN.getDisplayText (aDisplayLocale)));
       }
       else
       {
@@ -94,16 +96,15 @@ public final class PageSecureRepositories extends AbstractAppWebPage
         if (aNewResult.getAllErrors ().isEmpty () && nOpen == nTotal)
         {
           AuditHelper.onAuditExecuteSuccess (AUDIT_RELOAD, Integer.valueOf (nTotal));
-          aNodeList.addChild (success ("The repository configuration was reloaded: " + nTotal + " repositories."));
+          aNodeList.addChild (success (ERepositoryText.OK_RELOADED.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                         String.valueOf (nTotal))));
         }
         else
         {
           AuditHelper.onAuditExecuteFailure (AUDIT_RELOAD, Integer.valueOf (nOpen), Integer.valueOf (nTotal));
-          aNodeList.addChild (warn ("The repository configuration was reloaded but not everything is available: " +
-                                    nOpen +
-                                    " of " +
-                                    nTotal +
-                                    " repositories are open."));
+          aNodeList.addChild (warn (ERepositoryText.WARN_RELOADED.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                          String.valueOf (nOpen),
+                                                                                          String.valueOf (nTotal))));
         }
       }
     }
@@ -114,37 +115,36 @@ public final class PageSecureRepositories extends AbstractAppWebPage
       final String sRepoID = aWPEC.params ().getAsStringTrimmed (PARAM_REPOSITORY);
       final RepositoryProbeResult aProbe = aRegistry.probe (sRepoID);
       if (aProbe == null)
-        aNodeList.addChild (error ("The repository to probe does not exist."));
+        aNodeList.addChild (error (ERepositoryText.ERR_PROBE_UNKNOWN.getDisplayText (aDisplayLocale)));
       else
-        aNodeList.addChild (aProbe.getReadable () == ERepositoryAccess.YES ? success ("Probe of repository '" +
-                                                                                      sRepoID +
-                                                                                      "': " +
-                                                                                      aProbe.getMessage ())
-                                                                           : warn ("Probe of repository '" +
-                                                                                   sRepoID +
-                                                                                   "': " +
-                                                                                   aProbe.getMessage ()));
+      {
+        final String sProbeText = ERepositoryText.PROBE_RESULT.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                       sRepoID,
+                                                                                       aProbe.getMessage (aDisplayLocale));
+        aNodeList.addChild (aProbe.getReadable () == ERepositoryAccess.YES ? success (sProbeText) : warn (sProbeText));
+      }
     }
 
     final RepositoryLoadResult aResult = aRegistry.getLoadResult ();
 
     if (!aResult.isConfigured ())
     {
-      aNodeList.addChild (warn ("No repository configured. Set the configuration property ").addChild (new HCCode ().addChild ("phorm.uploader.repository.config"))
-                                                                                          .addChild (" to the path of a ph-diver repository configuration file."));
+      aNodeList.addChild (warn (divWithCode (aDisplayLocale,
+                                             ERepositoryText.WARN_NOT_CONFIGURED,
+                                             "phorm.uploader.repository.config")));
     }
     else
     {
-      aNodeList.addChild (p ("Repository configuration file: ").addChild (new HCCode ().addChild (aResult.getConfigFile ())));
+      aNodeList.addChild (divWithCode (aDisplayLocale, ERepositoryText.CONFIG_FILE, aResult.getConfigFile ()));
       if (aResult.getAllErrors ().isNotEmpty ())
       {
         final HCDiv aErrors = new HCDiv ();
-        _addTexts (aErrors, aResult.getAllErrors ());
-        aNodeList.addChild (error ("The repository configuration could not be read.").addChild (aErrors));
+        _addTexts (aErrors, aResult.getAllErrors (aDisplayLocale));
+        aNodeList.addChild (error (ERepositoryText.ERR_CONFIG_UNREADABLE.getDisplayText (aDisplayLocale)).addChild (aErrors));
       }
       else
         if (aResult.getAllEntries ().isEmpty ())
-          aNodeList.addChild (warn ("The repository configuration file contains no repository."));
+          aNodeList.addChild (warn (ERepositoryText.WARN_NO_REPOSITORIES.getDisplayText (aDisplayLocale)));
     }
 
     if (aResult.getAllEntries ().isNotEmpty ())
@@ -155,7 +155,13 @@ public final class PageSecureRepositories extends AbstractAppWebPage
                                                         HCCol.star (),
                                                         HCCol.star (),
                                                         HCCol.star ());
-      aTable.addHeaderRow ().addCells ("ID", "Type", "Location", "Readable", "Writable", "Messages");
+      aTable.addHeaderRow ()
+            .addCells (ERepositoryText.TH_ID.getDisplayText (aDisplayLocale),
+                       ERepositoryText.TH_TYPE.getDisplayText (aDisplayLocale),
+                       ERepositoryText.TH_LOCATION.getDisplayText (aDisplayLocale),
+                       ERepositoryText.TH_READABLE.getDisplayText (aDisplayLocale),
+                       ERepositoryText.TH_WRITABLE.getDisplayText (aDisplayLocale),
+                       ERepositoryText.TH_MESSAGES.getDisplayText (aDisplayLocale));
       for (final RepositoryEntry aEntry : aResult.getAllEntries ())
       {
         final HCRow aRow = aTable.addBodyRow ();
@@ -167,52 +173,56 @@ public final class PageSecureRepositories extends AbstractAppWebPage
         {
           // Replace "Not verified" with the result of the probe
           final HCDiv aReadable = new HCDiv ();
-          aReadable.addChild (aProbeResult.getReadable ().getDisplayText () +
-                              (aProbeResult.getReadable () == ERepositoryAccess.UNKNOWN ? "" : " (probed)"));
+          aReadable.addChild (aProbeResult.getReadable ().getDisplayText (aDisplayLocale) +
+                              (aProbeResult.getReadable () == ERepositoryAccess.UNKNOWN ? ""
+                                                                                        : ERepositoryText.PROBED.getDisplayText (aDisplayLocale)));
           aRow.addCell (aReadable);
         }
         else
           if (aEntry.isOpen () && aEntry.getReadable () == ERepositoryAccess.UNKNOWN)
           {
             final BootstrapForm aProbeForm = createFormSelfWithNonce (aWPEC);
-            aProbeForm.addChild (new HCDiv ().addChild (aEntry.getReadable ().getDisplayText ()));
+            aProbeForm.addChild (new HCDiv ().addChild (aEntry.getReadable ().getDisplayText (aDisplayLocale)));
             aProbeForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION, ACTION_PROBE));
             aProbeForm.addChild (new HCHiddenField (PARAM_REPOSITORY, aEntry.getID ()));
-            aProbeForm.addChild (new BootstrapSubmitButton ().addChild ("Probe"));
+            aProbeForm.addChild (new BootstrapSubmitButton ().addChild (ERepositoryText.BUTTON_PROBE.getDisplayText (aDisplayLocale)));
             aRow.addCell (aProbeForm);
           }
           else
-            aRow.addCell (aEntry.getReadable ().getDisplayText ());
+            aRow.addCell (aEntry.getReadable ().getDisplayText (aDisplayLocale));
 
         // Writable: not configured is not an error
-        String sWritable = aEntry.getWritable ().getDisplayText ();
+        String sWritable = aEntry.getWritable ().getDisplayText (aDisplayLocale);
         if (!aEntry.isWritableConfigured ())
-          sWritable += " (read-only)";
+          sWritable += ERepositoryText.READ_ONLY.getDisplayText (aDisplayLocale);
         aRow.addCell (sWritable);
 
         final HCDiv aMessages = new HCDiv ();
         if (aEntry.getAllErrors ().isNotEmpty ())
         {
-          aMessages.addChild (new HCDiv ().addChild ("Not available:"));
-          _addTexts (aMessages, aEntry.getAllErrors ());
+          aMessages.addChild (new HCDiv ().addChild (ERepositoryText.NOT_AVAILABLE.getDisplayText (aDisplayLocale)));
+          _addTexts (aMessages, aEntry.getAllErrors (aDisplayLocale));
         }
-        _addTexts (aMessages, aEntry.getAllWarnings ());
+        _addTexts (aMessages, aEntry.getAllWarnings (aDisplayLocale));
         if (aProbeResult != null)
-          aMessages.addChild (new HCDiv ().addChild ("Probe: " + aProbeResult.getMessage ()));
+          aMessages.addChild (new HCDiv ().addChild (ERepositoryText.PROBE_LINE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                        aProbeResult.getMessage (aDisplayLocale))));
         aRow.addCell (aMessages);
       }
       aNodeList.addChild (aTable);
     }
 
     if (aResult.isConfigured ())
-      aNodeList.addChild (p ("Read at " + aResult.getLoadDateTime ().format (DateTimeFormatter.ISO_LOCAL_DATE_TIME)));
+      aNodeList.addChild (p (ERepositoryText.READ_AT.getDisplayTextWithArgs (aDisplayLocale,
+                                                                             aResult.getLoadDateTime ()
+                                                                                    .format (DateTimeFormatter.ISO_LOCAL_DATE_TIME))));
 
     if (bIsAdmin)
     {
       final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       final BootstrapButtonToolbar aToolbar = aForm.addAndReturnChild (new BootstrapButtonToolbar (aWPEC));
       aToolbar.addHiddenField (CPageParam.PARAM_ACTION, CPageParam.ACTION_PERFORM);
-      aToolbar.addSubmitButton ("Reload the repository configuration");
+      aToolbar.addSubmitButton (ERepositoryText.BUTTON_RELOAD.getDisplayText (aDisplayLocale));
       aNodeList.addChild (aForm);
     }
   }

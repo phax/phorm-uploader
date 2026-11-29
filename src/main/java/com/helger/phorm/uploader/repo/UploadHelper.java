@@ -29,6 +29,8 @@ import com.helger.base.string.StringHex;
 import com.helger.diver.api.DVRException;
 import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.io.file.FilenameHelper;
+import com.helger.phorm.uploader.text.EUploadText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.security.messagedigest.EMessageDigestAlgorithm;
 
 /**
@@ -103,14 +105,14 @@ public final class UploadHelper
    *        <code>null</code>.
    * @return The parsed coordinate. Never <code>null</code>.
    * @throws IllegalArgumentException
-   *         with a message that can be shown to the user, if the coordinate cannot be parsed or has
+   *         (a {@link LocalizedIllegalArgumentException}) with a message that can be shown to the user, if the coordinate cannot be parsed or has
    *         a pseudo version.
    */
   @NonNull
   public static DVRCoordinate parseStaticCoordinate (@Nullable final String sCoordinate)
   {
     if (StringHelper.isEmpty (sCoordinate) || sCoordinate.isBlank ())
-      throw new IllegalArgumentException ("No coordinate was provided");
+      throw new LocalizedIllegalArgumentException (LocalizedMessage.of (EUploadText.COORD_MISSING));
     final DVRCoordinate ret;
     try
     {
@@ -118,14 +120,11 @@ public final class UploadHelper
     }
     catch (final DVRException | RuntimeException ex)
     {
-      throw new IllegalArgumentException ("'" +
-                                          sCoordinate +
-                                          "' is not a valid coordinate - expected 'groupID:artifactID:version[:classifier]'");
+      throw new LocalizedIllegalArgumentException (LocalizedMessage.of (EUploadText.COORD_INVALID, sCoordinate));
     }
     if (!ret.getVersionObj ().isStaticVersion ())
-      throw new IllegalArgumentException ("The coordinate '" +
-                                          sCoordinate +
-                                          "' must use a static version, not a pseudo version");
+      throw new LocalizedIllegalArgumentException (LocalizedMessage.of (EUploadText.COORD_PSEUDO_VERSION,
+                                                                        sCoordinate));
     return ret;
   }
 }

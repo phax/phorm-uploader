@@ -34,6 +34,8 @@ import com.helger.annotation.concurrent.ThreadSafe;
 import com.helger.annotation.style.UsedViaReflection;
 import com.helger.annotation.style.VisibleForTesting;
 import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.phorm.uploader.text.ERepositoryText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.scope.IScope;
 import com.helger.scope.singleton.AbstractGlobalSingleton;
 
@@ -175,10 +177,10 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
     final RepositoryEntry aEntry = getLoadResult ().getEntryOfID (sID);
     if (aEntry == null)
       throw new RepositoryAccessException (RepositoryAccessException.EReason.UNKNOWN_REPOSITORY,
-                                           "There is no repository with the ID '" + sID + "'");
+                                           LocalizedMessage.of (ERepositoryText.ERR_NO_SUCH_REPOSITORY, sID));
     if (!aEntry.isOpen ())
       throw new RepositoryAccessException (RepositoryAccessException.EReason.NOT_OPEN,
-                                           "The repository '" + sID + "' could not be opened");
+                                           LocalizedMessage.of (ERepositoryText.ERR_REPOSITORY_NOT_OPEN, sID));
     return aEntry;
   }
 
@@ -247,9 +249,7 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
       }
       if (!bLocked)
         throw new RepositoryAccessException (RepositoryAccessException.EReason.BUSY,
-                                             "The repository '" +
-                                                                                     sID +
-                                                                                     "' is currently written by someone else");
+                                             LocalizedMessage.of (ERepositoryText.ERR_REPOSITORY_BUSY, sID));
       try
       {
         return aAction.execute (aEntry);

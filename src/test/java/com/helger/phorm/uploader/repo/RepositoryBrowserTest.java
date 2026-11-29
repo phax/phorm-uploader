@@ -51,8 +51,8 @@ import com.helger.security.messagedigest.EMessageDigestAlgorithm;
  * Test class for class {@link RepositoryBrowser}. The results are compared with what the ph-scuba
  * commands <code>versions</code> and <code>exists</code> do on the same repository: the CLI calls
  * <code>readTocModel</code> and <code>getAllVersionsOnly</code> and
- * <code>IRepoStorageWithToc.exists</code>, and the ph-scuba class {@link ScubaUploader} is used here
- * for the existence check.
+ * <code>IRepoStorageWithToc.exists</code>, and the ph-scuba class {@link ScubaUploader} is used
+ * here for the existence check.
  *
  * @author Philip Helger
  */
@@ -96,14 +96,21 @@ public final class RepositoryBrowserTest
     }
   }
 
-  private RepositoryLoadResult _load (final String sID, final boolean bWritable, final String sBaseDir) throws IOException
+  private RepositoryLoadResult _load (final String sID, final boolean bWritable, final String sBaseDir)
+                                                                                                        throws IOException
   {
     final Path aConfig = m_aTempDir.resolve ("repositories-" + sID + ".xml");
     Files.writeString (aConfig,
                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
                                 "<repositories xmlns=\"urn:fdc:com:helger:diver:repoconfig:v1.0\">\n" +
-                                "  <repository id=\"" + sID + "\" type=\"localfs\" toptoc=\"diver-xml\"" + (bWritable ? " writable=\"true\"" : "") + ">\n" +
-                                "    <property name=\"basedir\">" + sBaseDir + "</property>\n" +
+                                "  <repository id=\"" +
+                                sID +
+                                "\" type=\"localfs\" toptoc=\"diver-xml\"" +
+                                (bWritable ? " writable=\"true\"" : "") +
+                                ">\n" +
+                                "    <property name=\"basedir\">" +
+                                sBaseDir +
+                                "</property>\n" +
                                 "  </repository>\n" +
                                 "</repositories>\n",
                        StandardCharsets.UTF_8);
@@ -111,7 +118,9 @@ public final class RepositoryBrowserTest
   }
 
   /** The logic of <code>scuba versions</code> */
-  private static List <String> _scubaVersions (final RepositoryEntry aEntry, final String sGroup, final String sArtifact)
+  private static List <String> _scubaVersions (final RepositoryEntry aEntry,
+                                               final String sGroup,
+                                               final String sArtifact)
   {
     final RepoToc aToc = aEntry.getStorage ().getRepoStorage ().readTocModel (sGroup, sArtifact);
     final List <String> ret = new ArrayList <> ();
@@ -192,8 +201,8 @@ public final class RepositoryBrowserTest
       for (final String sExt : aExts)
       {
         final boolean bExpected = aScuba.existsResource (aCoord, sExt);
-        assertEquals (bExpected, RepositoryBrowser.exists (m_aEntry, aCoord, sExt), sCoord + sExt);
-        assertEquals (bExpected, RepositoryBrowser.lookup (m_aEntry, aCoord, sExt).isExisting (), sCoord + sExt);
+        assertTrue (bExpected == RepositoryBrowser.exists (m_aEntry, aCoord, sExt), sCoord + sExt);
+        assertTrue (bExpected == RepositoryBrowser.lookup (m_aEntry, aCoord, sExt).isExisting (), sCoord + sExt);
         if (bExpected)
           nExisting++;
       }
@@ -212,7 +221,8 @@ public final class RepositoryBrowserTest
     assertEquals (".ves", aInfo.getFileExt ());
 
     // The stored hash is the content of the .sha256 file ...
-    final Path aDir = new File (getClass ().getResource ("/example-repository/example-rules/com/example/order/1").toURI ()).toPath ();
+    final Path aDir = new File (getClass ().getResource ("/example-repository/example-rules/com/example/order/1")
+                                           .toURI ()).toPath ();
     assertEquals (Files.readString (aDir.resolve ("order-1.ves.sha256"), StandardCharsets.UTF_8).trim (),
                   aInfo.getSha256Hex ());
     // ... and equals the real SHA-256 of the payload

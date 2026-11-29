@@ -30,10 +30,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
-
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.ui.secure.CMenuSecure;
 import com.helger.photon.core.appid.CApplicationID;
@@ -42,6 +38,10 @@ import com.helger.photon.core.menu.IMenuItemPage;
 import com.helger.photon.security.mgr.PhotonSecurityManager;
 import com.helger.photon.security.user.IUser;
 import com.helger.photon.security.user.IUserManager;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Tests that the secure application is only accessible after login and that the administration
@@ -68,13 +68,29 @@ public final class SecureAccessTest extends AbstractWebAppTest
     final IUserManager aUserMgr = PhotonSecurityManager.getUserMgr ();
     if (aUserMgr.getUserOfLoginName (VIEWER_LOGIN) == null)
     {
-      final IUser aViewer = aUserMgr.createNewUser (VIEWER_LOGIN, VIEWER_LOGIN, PASSWORD, null, null, null, CApp.DEFAULT_LOCALE, null, false);
+      final IUser aViewer = aUserMgr.createNewUser (VIEWER_LOGIN,
+                                                    VIEWER_LOGIN,
+                                                    PASSWORD,
+                                                    null,
+                                                    null,
+                                                    null,
+                                                    CApp.DEFAULT_LOCALE,
+                                                    null,
+                                                    false);
       assertNotNull (aViewer);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_VIEWERS_ID, aViewer.getID ());
     }
     if (aUserMgr.getUserOfLoginName (UPLOADER_LOGIN) == null)
     {
-      final IUser aUploader = aUserMgr.createNewUser (UPLOADER_LOGIN, UPLOADER_LOGIN, PASSWORD, null, null, null, CApp.DEFAULT_LOCALE, null, false);
+      final IUser aUploader = aUserMgr.createNewUser (UPLOADER_LOGIN,
+                                                      UPLOADER_LOGIN,
+                                                      PASSWORD,
+                                                      null,
+                                                      null,
+                                                      null,
+                                                      CApp.DEFAULT_LOCALE,
+                                                      null,
+                                                      false);
       assertNotNull (aUploader);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploader.getID ());
     }
@@ -86,9 +102,9 @@ public final class SecureAccessTest extends AbstractWebAppTest
     final List <String> ret = new ArrayList <> ();
     PhotonGlobalState.state (CApplicationID.APP_ID_SECURE).getMenuTree ().iterateAllMenuObjects (aObj -> {
       if (aObj instanceof final IMenuItemPage aPage &&
-          !aObj.getID ().startsWith ("start") &&
-          !aObj.getID ().startsWith ("account") &&
-          !aObj.getID ().startsWith (CMenuSecure.MENU_REPOSITORIES))
+          !aPage.getID ().startsWith ("start") &&
+          !aPage.getID ().startsWith ("account") &&
+          !aPage.getID ().startsWith (CMenuSecure.MENU_REPOSITORIES))
         ret.add (aObj.getID ());
     });
     return ret;
@@ -162,7 +178,8 @@ public final class SecureAccessTest extends AbstractWebAppTest
       assertEquals (200, aAccount.statusCode ());
       assertFalse (aAccount.body ().contains (START_PAGE_TEXT), sLogin);
 
-      // All admin pages are not shown (ph-oton falls back to another page the user may see, e.g. the last selected one)
+      // All admin pages are not shown (ph-oton falls back to another page the user may see, e.g.
+      // the last selected one)
       for (final String sID : _getAdminPageIDs ())
       {
         final HttpResponse <String> aResp = get (aClient, _url (sID));
@@ -183,7 +200,8 @@ public final class SecureAccessTest extends AbstractWebAppTest
     // The default password is still in use in this test
     assertTrue (aStart.body ().contains ("default password"));
 
-    // A page that fails to render is answered with HTTP 200 and an internal error that is only logged
+    // A page that fails to render is answered with HTTP 200 and an internal error that is only
+    // logged
     final Logger aErrorLogger = (Logger) LoggerFactory.getLogger ("com.helger.photon.core.interror.InternalErrorHandler");
     final ListAppender <ILoggingEvent> aAppender = new ListAppender <> ();
     aAppender.start ();

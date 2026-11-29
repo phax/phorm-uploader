@@ -27,7 +27,6 @@ import org.slf4j.LoggerFactory;
 import com.helger.annotation.concurrent.GuardedBy;
 import com.helger.annotation.concurrent.ThreadSafe;
 import com.helger.annotation.style.UsedViaReflection;
-import com.helger.base.concurrent.SimpleReadWriteLock;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.scope.IScope;
 import com.helger.scope.singleton.AbstractGlobalSingleton;
@@ -43,7 +42,6 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
 {
   private static final Logger LOGGER = LoggerFactory.getLogger (RepositoryRegistry.class);
 
-  private final SimpleReadWriteLock m_aRWLock = new SimpleReadWriteLock ();
   @GuardedBy ("m_aRWLock")
   private RepositoryLoadResult m_aResult;
   @GuardedBy ("m_aRWLock")
@@ -68,13 +66,13 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
   {
     final RepositoryLoadResult aResult = RepositoryLoader.load (AppSettings.getRepositoryConfigFile (),
                                                                 AppSettings.getConfig ());
-    m_aRWLock.writeLocked ( () -> m_aResult = aResult);
+    m_aRWLock.writeLocked (() -> m_aResult = aResult);
   }
 
   @Override
   protected void onBeforeDestroy (@NonNull final IScope aScopeToBeDestroyed) throws Exception
   {
-    final RepositoryLoadResult aResult = m_aRWLock.writeLockedGet ( () -> {
+    final RepositoryLoadResult aResult = m_aRWLock.writeLockedGet (() -> {
       final RepositoryLoadResult ret = m_aResult;
       m_aResult = null;
       return ret;
@@ -90,7 +88,7 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
   @NonNull
   public RepositoryLoadResult getLoadResult ()
   {
-    return m_aRWLock.readLockedGet ( () -> m_aResult);
+    return m_aRWLock.readLockedGet (() -> m_aResult);
   }
 
   /**
@@ -105,7 +103,7 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
     LOGGER.info ("Reloading the repository configuration");
     final RepositoryLoadResult aNewResult = RepositoryLoader.load (AppSettings.getRepositoryConfigFile (),
                                                                    AppSettings.getConfig ());
-    final RepositoryLoadResult aOldResult = m_aRWLock.writeLockedGet ( () -> {
+    final RepositoryLoadResult aOldResult = m_aRWLock.writeLockedGet (() -> {
       final RepositoryLoadResult ret = m_aResult;
       m_aResult = aNewResult;
       // Probe results belong to the old storages
@@ -126,7 +124,7 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
   @Nullable
   public RepositoryProbeResult getProbeResult (@Nullable final String sID)
   {
-    return m_aRWLock.readLockedGet ( () -> m_aProbeResults.get (sID));
+    return m_aRWLock.readLockedGet (() -> m_aProbeResults.get (sID));
   }
 
   /**
@@ -145,7 +143,7 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
     if (aEntry == null)
       return null;
     final RepositoryProbeResult ret = RepositoryProber.probe (aEntry, AppSettings.getRepositoryProbeTimeoutMillis ());
-    m_aRWLock.writeLocked ( () -> {
+    m_aRWLock.writeLocked (() -> {
       // Ignore the result if the configuration was reloaded in the meantime
       if (m_aResult == aLoadResult)
         m_aProbeResults.put (sID, ret);

@@ -43,6 +43,8 @@ import com.helger.diver.repo.config.RepoStorageFactoryLocalFileSystem;
 import com.helger.diver.repo.config.RepoStorageFactoryRegistry;
 import com.helger.diver.repo.http.RepoStorageFactoryHttp;
 import com.helger.diver.repo.s3.RepoStorageFactoryS3;
+import com.helger.phorm.uploader.text.ERepositoryText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * Reads a ph-diver repository configuration file and opens all repositories in it. A repository
@@ -76,12 +78,14 @@ public final class RepositoryLoader
   }
 
   @NonNull
-  private static ICommonsList <String> _getTexts (@NonNull final ErrorList aErrorList, final boolean bErrors)
+  private static ICommonsList <LocalizedMessage> _getTexts (@NonNull final ErrorList aErrorList,
+                                                            final boolean bErrors)
   {
-    final ICommonsList <String> ret = new CommonsArrayList <> ();
+    // The texts of the libraries are not translated
+    final ICommonsList <LocalizedMessage> ret = new CommonsArrayList <> ();
     for (final IError aError : aErrorList)
       if (aError.isError () == bErrors)
-        ret.add (aError.getErrorText (Locale.ROOT));
+        ret.add (LocalizedMessage.plain (aError.getErrorText (Locale.ROOT)));
     return ret;
   }
 
@@ -143,8 +147,8 @@ public final class RepositoryLoader
   @NonNull
   private static RepositoryEntry _failed (@NonNull final RepoStorageDefinition aDefinition,
                                           @Nullable final String sLocation,
-                                          @NonNull final ICommonsList <String> aErrors,
-                                          @NonNull final ICommonsList <String> aWarnings)
+                                          @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                          @NonNull final ICommonsList <LocalizedMessage> aWarnings)
   {
     return new RepositoryEntry (aDefinition.getID (),
                                 aDefinition.getType (),
@@ -163,8 +167,8 @@ public final class RepositoryLoader
   {
     final String sRepoID = aSrcDefinition.getID ();
     final String sLocation = _getLocation (aSrcDefinition);
-    final ICommonsList <String> aErrors = new CommonsArrayList <> ();
-    final ICommonsList <String> aWarnings = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aErrors = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aWarnings = new CommonsArrayList <> ();
 
     // The uploader never deletes and always verifies the hash (as the ph-scuba CLI)
     final RepoStorageDefinition aDefinition = RepoStorageDefinition.builder (aSrcDefinition)
@@ -186,9 +190,7 @@ public final class RepositoryLoader
         aLocalDir = aDefinition.getResolvedFile (sBaseDir);
         if (!aLocalDir.exists ())
         {
-          aErrors.add ("The base directory '" +
-                       aLocalDir.getAbsolutePath () +
-                       "' does not exist. The uploader does not create repositories.");
+          aErrors.add (LocalizedMessage.of (ERepositoryText.ERR_BASE_DIR_MISSING, aLocalDir.getAbsolutePath ()));
           return _failed (aDefinition, sLocation, aErrors, aWarnings);
         }
       }
@@ -204,7 +206,7 @@ public final class RepositoryLoader
     catch (final Exception ex)
     {
       LOGGER.warn ("Failed to open repository '" + sRepoID + "': " + ex.getClass ().getName ());
-      aErrors.add ("Failed to open the repository: " + ex.getMessage ());
+      aErrors.add (LocalizedMessage.of (ERepositoryText.ERR_OPEN_FAILED, ex.getMessage ()));
     }
     aErrors.addAll (_getTexts (aErrorList, true));
     aWarnings.addAll (_getTexts (aErrorList, false));
@@ -214,7 +216,7 @@ public final class RepositoryLoader
       // Don't leak a storage that was created despite errors
       aStorages.forEach (ConfiguredRepoStorage::close);
       if (aErrors.isEmpty ())
-        aErrors.add ("The repository could not be opened");
+        aErrors.add (LocalizedMessage.of (ERepositoryText.ERR_NOT_OPENED));
       LOGGER.warn ("Repository '" + sRepoID + "' is not available");
       return _failed (aDefinition, sLocation, aErrors, aWarnings);
     }
@@ -234,7 +236,7 @@ public final class RepositoryLoader
         else
         {
           eWritable = ERepositoryAccess.NO;
-          aWarnings.add ("The repository is configured as writable but the directory is not writable");
+          aWarnings.add (LocalizedMessage.of (ERepositoryText.WARN_DIR_NOT_WRITABLE));
         }
     }
     else
@@ -270,7 +272,7 @@ public final class RepositoryLoader
   {
     final String sConfigFile = StringHelper.trim (sConfigFileRaw);
     final LocalDateTime aNow = LocalDateTime.now ();
-    final ICommonsList <String> aGlobalErrors = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aGlobalErrors = new CommonsArrayList <> ();
     final ICommonsList <RepositoryEntry> aEntries = new CommonsArrayList <> ();
 
     if (StringHelper.isEmpty (sConfigFile))
@@ -282,8 +284,8 @@ public final class RepositoryLoader
     final File aFile = new File (sConfigFile);
     if (!aFile.isFile ())
     {
-      aGlobalErrors.add ("The repository configuration file '" + sConfigFile + "' does not exist");
-      LOGGER.error (aGlobalErrors.getFirstOrNull ());
+      aGlobalErrors.add (LocalizedMessage.of (ERepositoryText.ERR_CONFIG_FILE_MISSING, sConfigFile));
+      LOGGER.error (aGlobalErrors.getFirstOrNull ().getEnglish ());
       return new RepositoryLoadResult (sConfigFile, aGlobalErrors, aEntries, aNow);
     }
 
@@ -295,13 +297,13 @@ public final class RepositoryLoader
     }
     catch (final Exception ex)
     {
-      aGlobalErrors.add ("Failed to read the repository configuration file: " + ex.getMessage ());
+      aGlobalErrors.add (LocalizedMessage.of (ERepositoryText.ERR_CONFIG_READ_FAILED, ex.getMessage ()));
     }
     aGlobalErrors.addAll (_getTexts (aReadErrors, true));
     if (aRepoConfig == null || aGlobalErrors.isNotEmpty ())
     {
       if (aGlobalErrors.isEmpty ())
-        aGlobalErrors.add ("Failed to read the repository configuration file '" + sConfigFile + "'");
+        aGlobalErrors.add (LocalizedMessage.of (ERepositoryText.ERR_CONFIG_FILE_READ_FAILED, sConfigFile));
       LOGGER.error ("Failed to read the repository configuration file '" + sConfigFile + "'");
       return new RepositoryLoadResult (sConfigFile, aGlobalErrors, aEntries, aNow);
     }

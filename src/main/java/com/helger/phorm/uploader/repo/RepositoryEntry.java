@@ -16,6 +16,8 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -26,6 +28,7 @@ import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 import com.helger.diver.repo.config.ConfiguredRepoStorage;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * A single repository of the repository configuration, together with the result of opening it. The
@@ -42,8 +45,8 @@ public final class RepositoryEntry
   private final boolean m_bWritableConfigured;
   private final ERepositoryAccess m_eReadable;
   private final ERepositoryAccess m_eWritable;
-  private final ICommonsList <String> m_aErrors;
-  private final ICommonsList <String> m_aWarnings;
+  private final ICommonsList <LocalizedMessage> m_aErrors;
+  private final ICommonsList <LocalizedMessage> m_aWarnings;
   private final ConfiguredRepoStorage m_aStorage;
 
   /**
@@ -76,8 +79,8 @@ public final class RepositoryEntry
                    final boolean bWritableConfigured,
                    @NonNull final ERepositoryAccess eReadable,
                    @NonNull final ERepositoryAccess eWritable,
-                   @NonNull final ICommonsList <String> aErrors,
-                   @NonNull final ICommonsList <String> aWarnings,
+                   @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                   @NonNull final ICommonsList <LocalizedMessage> aWarnings,
                    @Nullable final ConfiguredRepoStorage aStorage)
   {
     ValueEnforcer.notEmpty (sID, "ID");
@@ -147,18 +150,48 @@ public final class RepositoryEntry
     return m_eWritable;
   }
 
+  /**
+   * @return The error messages in English. Never <code>null</code>.
+   */
   @NonNull
   @ReturnsMutableCopy
   public ICommonsList <String> getAllErrors ()
   {
-    return m_aErrors.getClone ();
+    return m_aErrors.getAllMapped (LocalizedMessage::getEnglish);
   }
 
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the messages in. May not be <code>null</code>.
+   * @return The error messages in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @ReturnsMutableCopy
+  public ICommonsList <String> getAllErrors (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aErrors.getAllMapped (x -> x.getText (aDisplayLocale));
+  }
+
+  /**
+   * @return The warning messages in English. Never <code>null</code>.
+   */
   @NonNull
   @ReturnsMutableCopy
   public ICommonsList <String> getAllWarnings ()
   {
-    return m_aWarnings.getClone ();
+    return m_aWarnings.getAllMapped (LocalizedMessage::getEnglish);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the messages in. May not be <code>null</code>.
+   * @return The warning messages in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @ReturnsMutableCopy
+  public ICommonsList <String> getAllWarnings (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aWarnings.getAllMapped (x -> x.getText (aDisplayLocale));
   }
 
   /**

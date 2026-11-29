@@ -40,6 +40,10 @@ import com.helger.phive.ves.engine.load.VESLoader;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.phorm.uploader.phorm.PhormRequirementResolver;
 import com.helger.phorm.uploader.phorm.PhormService;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.EUploadText;
+import com.helger.phorm.uploader.text.EValidateText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scuba.api.repo.RepoKeyAlreadyInUseException;
 import com.helger.scuba.api.repo.ScubaException;
@@ -188,7 +192,7 @@ public final class UploadService
 
   @NonNull
   private static UploadResult _result (@NonNull final EUploadOutcome eOutcome,
-                                       @NonNull final String sMessage,
+                                       @NonNull final LocalizedMessage aMessage,
                                        @NonNull final UploadRequest aRequest,
                                        @Nullable final DVRCoordinate aCoordinate,
                                        @Nullable final String sFileExt,
@@ -197,7 +201,7 @@ public final class UploadService
                                        @NonNull final ICommonsList <String> aDetails)
   {
     return new UploadResult (eOutcome,
-                             sMessage,
+                             aMessage,
                              aRequest.getRepositoryID (),
                              aCoordinate == null ? null : aCoordinate.getAsSingleID (),
                              sFileExt,
@@ -273,12 +277,9 @@ public final class UploadService
 
     if (aEntry.getWritable () == ERepositoryAccess.NO || !aStorage.canWrite ())
       return _result (EUploadOutcome.NOT_WRITABLE,
-                      aEntry.isWritableConfigured () ? "The repository '" +
-                                                       sRepoID +
-                                                       "' cannot be written (see the repository page)"
-                                                     : "The repository '" +
-                                                       sRepoID +
-                                                       "' is read-only (it is not configured as writable)",
+                      LocalizedMessage.of (aEntry.isWritableConfigured () ? EUploadText.MSG_NOT_WRITABLE
+                                                                          : EUploadText.MSG_READ_ONLY,
+                                           sRepoID),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -289,7 +290,7 @@ public final class UploadService
     final UploadContentValidator aValidator = createContentValidator (aStorage);
     if (!aValidator.hasValidatorForExtension (sFileExt))
       return _result (EUploadOutcome.INVALID,
-                      "There is no check for the file extension '" + sFileExt + "' - it cannot be uploaded",
+                      LocalizedMessage.of (EUploadText.MSG_NO_CHECK, sFileExt),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -302,13 +303,10 @@ public final class UploadService
     final boolean bOverwriteAllowed = WormPolicy.isOverwriteAllowed (aCoordinate, sFileExt);
     if (bExists && !bOverwriteAllowed)
       return _result (EUploadOutcome.REFUSED_WORM,
-                      "The artefact '" +
-                                                   aCoordinate.getAsSingleID () +
-                                                   "' with file extension '" +
-                                                   sFileExt +
-                                                   "' already exists in the repository '" +
-                                                   sRepoID +
-                                                   "' and cannot be overwritten: only SNAPSHOT versions may be overwritten",
+                      LocalizedMessage.of (EUploadText.MSG_EXISTS_WORM,
+                                           aCoordinate.getAsSingleID (),
+                                           sFileExt,
+                                           sRepoID),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -320,7 +318,7 @@ public final class UploadService
     {
       if (!validateContent (aValidator, sFileExt, aContent, aDetails))
         return _result (EUploadOutcome.INVALID,
-                        "The file is not valid - nothing was uploaded",
+                        LocalizedMessage.of (EUploadText.MSG_NOT_VALID),
                         aRequest,
                         aCoordinate,
                         sFileExt,
@@ -337,7 +335,7 @@ public final class UploadService
                    " - " +
                    ex.getMessage ());
       return _result (EUploadOutcome.ERROR,
-                      "The file could not be checked: " + ex.getMessage (),
+                      LocalizedMessage.of (EValidateText.MSG_COULD_NOT_CHECK, ex.getMessage ()),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -348,8 +346,7 @@ public final class UploadService
 
     if (aRequest.isDryRun ())
       return _result (EUploadOutcome.WOULD_UPLOAD,
-                      bExists ? "Check only: all checks passed, the existing SNAPSHOT artefact would be overwritten"
-                              : "Check only: all checks passed, the artefact would be uploaded",
+                      LocalizedMessage.of (bExists ? EUploadText.MSG_WOULD_OVERWRITE : EUploadText.MSG_WOULD_UPLOAD),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -369,9 +366,7 @@ public final class UploadService
     {
       // Someone else (outside of this application) wrote it in the meantime
       return _result (EUploadOutcome.REFUSED_WORM,
-                      "The artefact '" +
-                                                   aCoordinate.getAsSingleID () +
-                                                   "' was created in the meantime and cannot be overwritten",
+                      LocalizedMessage.of (EUploadText.MSG_CREATED_MEANTIME, aCoordinate.getAsSingleID ()),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -382,7 +377,7 @@ public final class UploadService
     catch (final ScubaException ex)
     {
       return _result (EUploadOutcome.INVALID,
-                      "The file was refused: " + ex.getMessage (),
+                      LocalizedMessage.of (EUploadText.MSG_REFUSED, ex.getMessage ()),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -399,7 +394,7 @@ public final class UploadService
                     " - " +
                     ex.getMessage ());
       return _result (EUploadOutcome.ERROR,
-                      "Writing to the repository failed: " + ex.getMessage (),
+                      LocalizedMessage.of (EUploadText.MSG_WRITE_FAILED, ex.getMessage ()),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -417,7 +412,7 @@ public final class UploadService
                  sRepoID +
                  "'");
     return _result (EUploadOutcome.UPLOADED,
-                    bExists ? "The existing SNAPSHOT artefact was overwritten" : "The artefact was uploaded",
+                    LocalizedMessage.of (bExists ? EUploadText.MSG_OVERWRITTEN : EUploadText.MSG_UPLOADED),
                     aRequest,
                     aCoordinate,
                     sFileExt,
@@ -434,7 +429,7 @@ public final class UploadService
     // Size first, so that nothing of a too large file is read
     if (aRequest.getSize () > m_nMaxSize)
       return _result (EUploadOutcome.TOO_LARGE,
-                      "The file has " + aRequest.getSize () + " bytes but at most " + m_nMaxSize + " bytes are allowed",
+                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, aRequest.getSize (), m_nMaxSize),
                       aRequest,
                       null,
                       null,
@@ -449,13 +444,21 @@ public final class UploadService
     }
     catch (final IllegalArgumentException ex)
     {
-      return _result (EUploadOutcome.INVALID, ex.getMessage (), aRequest, null, null, null, false, aNoDetails);
+      return _result (EUploadOutcome.INVALID,
+                      ex instanceof final LocalizedIllegalArgumentException aLocalized ? aLocalized.getMessageObject ()
+                                                                                      : LocalizedMessage.plain (ex.getMessage ()),
+                      aRequest,
+                      null,
+                      null,
+                      null,
+                      false,
+                      aNoDetails);
     }
 
     final String sFileExt = UploadHelper.getFileExt (aRequest.getFileName ());
     if (sFileExt == null)
       return _result (EUploadOutcome.INVALID,
-                      "The file has no file extension - it selects the check and is part of the repository key",
+                      LocalizedMessage.of (EUploadText.MSG_NO_EXTENSION),
                       aRequest,
                       aCoordinate,
                       null,
@@ -469,9 +472,7 @@ public final class UploadService
     if (VESLoader.FILE_EXT_STATUS.equals (sFileExt) ||
         (VESLoader.FILE_EXT_VES.equals (sFileExt) && !aRequest.isAllowVESFile ()))
       return _result (EUploadOutcome.INVALID,
-                      "Files with the file extension '" +
-                                                       sFileExt +
-                                                       "' cannot be uploaded here. The status of a VES is changed on the page 'VES status'",
+                      LocalizedMessage.of (EUploadText.MSG_EXT_NOT_HERE, sFileExt),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -481,7 +482,7 @@ public final class UploadService
 
     if (aRequest.getRepositoryID () == null || aRequest.getRepositoryID ().isBlank ())
       return _result (EUploadOutcome.INVALID,
-                      "No repository was selected",
+                      LocalizedMessage.of (EUploadText.MSG_NO_REPOSITORY),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -498,7 +499,7 @@ public final class UploadService
     {
       LOGGER.warn ("Failed to read the file to upload: " + ex.getClass ().getName () + " - " + ex.getMessage ());
       return _result (EUploadOutcome.ERROR,
-                      "The file could not be read",
+                      LocalizedMessage.of (ECommonText.FILE_NOT_READ),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -509,7 +510,7 @@ public final class UploadService
     // Don't trust the announced size
     if (aContent.length > m_nMaxSize)
       return _result (EUploadOutcome.TOO_LARGE,
-                      "The file has " + aContent.length + " bytes but at most " + m_nMaxSize + " bytes are allowed",
+                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, aContent.length, m_nMaxSize),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -520,11 +521,9 @@ public final class UploadService
     final String sSha256 = UploadHelper.getSha256Hex (aContent);
     if (!UploadHelper.isSha256Matching (sSha256, aRequest.getExpectedSha256 ()))
       return _result (EUploadOutcome.HASH_MISMATCH,
-                      "The SHA-256 hash value of the file is " +
-                                                    sSha256 +
-                                                    " but " +
-                                                    aRequest.getExpectedSha256 ().trim () +
-                                                    " was expected",
+                      LocalizedMessage.of (EUploadText.MSG_HASH_MISMATCH,
+                                           sSha256,
+                                           aRequest.getExpectedSha256 ().trim ()),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -548,7 +547,7 @@ public final class UploadService
     {
       return _result (ex.getReason () == RepositoryAccessException.EReason.BUSY ? EUploadOutcome.BUSY
                                                                                 : EUploadOutcome.NOT_WRITABLE,
-                      ex.getMessage (),
+                      ex.getMessageObject (),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -580,7 +579,7 @@ public final class UploadService
     {
       LOGGER.error ("Unexpected error in the upload: " + ex.getClass ().getName () + " - " + ex.getMessage ());
       aResult = _result (EUploadOutcome.ERROR,
-                         "An unexpected error occurred",
+                         LocalizedMessage.of (EUploadText.MSG_UNEXPECTED),
                          aRequest,
                          null,
                          null,

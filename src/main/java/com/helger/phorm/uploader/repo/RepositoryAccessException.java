@@ -16,9 +16,12 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.base.enforce.ValueEnforcer;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The exception if a repository cannot be accessed for an action.
@@ -41,17 +44,39 @@ public class RepositoryAccessException extends Exception
   }
 
   private final EReason m_eReason;
+  private final LocalizedMessage m_aMessage;
 
-  public RepositoryAccessException (@NonNull final EReason eReason, @NonNull final String sMessage)
+  public RepositoryAccessException (@NonNull final EReason eReason, @NonNull final LocalizedMessage aMessage)
   {
-    super (sMessage);
+    super (ValueEnforcer.notNull (aMessage, "Message").getEnglish ());
     ValueEnforcer.notNull (eReason, "Reason");
     m_eReason = eReason;
+    m_aMessage = aMessage;
   }
 
   @NonNull
   public final EReason getReason ()
   {
     return m_eReason;
+  }
+
+  /**
+   * @return The localized message. Never <code>null</code>.
+   */
+  @NonNull
+  public final LocalizedMessage getMessageObject ()
+  {
+    return m_aMessage;
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The message in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  public final String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 }

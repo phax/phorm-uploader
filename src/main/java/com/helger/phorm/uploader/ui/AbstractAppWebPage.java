@@ -25,6 +25,7 @@ import com.helger.annotation.Nonempty;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.http.EHttpMethod;
+import com.helger.phorm.uploader.text.EAppPageText;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
 import com.helger.photon.bootstrap5.pages.AbstractBootstrapWebPage;
@@ -36,6 +37,8 @@ public abstract class AbstractAppWebPage extends AbstractBootstrapWebPage <WebPa
 {
   /** The marker of the position of the code part in a text, see {@link #divWithCode} */
   private static final String CODE_MARKER = "\uE000";
+  /** The end of the marker of a code part, see {@link #divWithCodes} */
+  private static final String CODE_MARKER_END = "\uE001";
 
   public AbstractAppWebPage (@NonNull @Nonempty final String sID, @NonNull final String sName)
   {
@@ -92,6 +95,43 @@ public abstract class AbstractAppWebPage extends AbstractBootstrapWebPage <WebPa
   }
 
   /**
+   * Create a div with a text of a text enum, in which each of the arguments <code>{0}</code>,
+   * <code>{1}</code> and so on is shown as code (for example a command of the CLI or a path).
+   *
+   * @param aDisplayLocale
+   *        The locale to resolve the text in. May not be <code>null</code>.
+   * @param aText
+   *        The text, that contains <code>{0}</code> and so on. May not be <code>null</code>.
+   * @param aCodes
+   *        The codes to show as <code>{0}</code>, <code>{1}</code> and so on. May not be
+   *        <code>null</code>.
+   * @return The new div. Never <code>null</code>.
+   */
+  @NonNull
+  protected static HCDiv divWithCodes (@NonNull final Locale aDisplayLocale,
+                                       @NonNull final IHasDisplayTextWithArgs aText,
+                                       @NonNull final String... aCodes)
+  {
+    final Object [] aArgs = new Object [aCodes.length];
+    for (int i = 0; i < aCodes.length; ++i)
+      aArgs[i] = CODE_MARKER + i + CODE_MARKER_END;
+    final String sResolved = aText.getDisplayTextWithArgs (aDisplayLocale, aArgs);
+    final HCDiv ret = new HCDiv ();
+    int nStart = 0;
+    while (true)
+    {
+      final int nBegin = sResolved.indexOf (CODE_MARKER, nStart);
+      if (nBegin < 0)
+        break;
+      final int nEnd = sResolved.indexOf (CODE_MARKER_END, nBegin);
+      final int nIndex = Integer.parseInt (sResolved.substring (nBegin + CODE_MARKER.length (), nEnd));
+      ret.addChild (sResolved.substring (nStart, nBegin)).addChild (new HCCode ().addChild (aCodes[nIndex]));
+      nStart = nEnd + CODE_MARKER_END.length ();
+    }
+    return ret.addChild (sResolved.substring (nStart));
+  }
+
+  /**
    * Create a form that posts to this page and contains the CSRF nonce of the session. Use this for
    * every form that triggers an action, and check the nonce on the receiving side with
    * {@link #isPostWithValidNonce(WebPageExecutionContext)}.
@@ -127,7 +167,7 @@ public abstract class AbstractAppWebPage extends AbstractBootstrapWebPage <WebPa
     {
       AuditHelper.onAuditExecuteFailure ("csrf-check", getID ());
       aWPEC.getNodeList ()
-           .addChild (error ("The security token of the request is missing, invalid or expired. The request was not executed. Please try again."));
+           .addChild (error (EAppPageText.ERR_CSRF.getDisplayText (aWPEC.getDisplayLocale ())));
       return false;
     }
     return true;

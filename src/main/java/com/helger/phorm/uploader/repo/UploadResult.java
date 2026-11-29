@@ -16,6 +16,8 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -24,6 +26,7 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of an upload or of a check without upload. The texts contain no secrets and no file
@@ -35,7 +38,7 @@ import com.helger.collection.commons.ICommonsList;
 public final class UploadResult
 {
   private final EUploadOutcome m_eOutcome;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final String m_sRepositoryID;
   private final String m_sCoordinate;
   private final String m_sFileExt;
@@ -45,7 +48,7 @@ public final class UploadResult
   private final ICommonsList <String> m_aDetails;
 
   UploadResult (@NonNull final EUploadOutcome eOutcome,
-                @NonNull final String sMessage,
+                @NonNull final LocalizedMessage aMessage,
                 @Nullable final String sRepositoryID,
                 @Nullable final String sCoordinate,
                 @Nullable final String sFileExt,
@@ -55,10 +58,10 @@ public final class UploadResult
                 @NonNull final ICommonsList <String> aDetails)
   {
     ValueEnforcer.notNull (eOutcome, "Outcome");
-    ValueEnforcer.notNull (sMessage, "Message");
+    ValueEnforcer.notNull (aMessage, "Message");
     ValueEnforcer.notNull (aDetails, "Details");
     m_eOutcome = eOutcome;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_sRepositoryID = sRepositoryID;
     m_sCoordinate = sCoordinate;
     m_sFileExt = sFileExt;
@@ -80,12 +83,24 @@ public final class UploadResult
   }
 
   /**
-   * @return A human readable explanation of the outcome. Never <code>null</code>.
+   * @return A human readable explanation of the outcome in English, as used in the log. Never
+   *         <code>null</code>.
    */
   @NonNull
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return A human readable explanation of the outcome in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 
   @Nullable

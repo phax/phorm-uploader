@@ -16,11 +16,14 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.base.enforce.ValueEnforcer;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of one step (resource or VES) of the commit of a wizard.
@@ -32,17 +35,17 @@ public final class WizardStepResult
 {
   private final WizardPlanItem m_aItem;
   private final EWizardStepState m_eState;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
 
   WizardStepResult (@NonNull final WizardPlanItem aItem,
                        @NonNull final EWizardStepState eState,
-                       @Nullable final String sMessage)
+                       @Nullable final LocalizedMessage aMessage)
   {
     ValueEnforcer.notNull (aItem, "Item");
     ValueEnforcer.notNull (eState, "State");
     m_aItem = aItem;
     m_eState = eState;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
   }
 
   @NonNull
@@ -57,9 +60,23 @@ public final class WizardStepResult
     return m_eState;
   }
 
+  /**
+   * @return The message in English, as used in the log. <code>null</code> if there is none.
+   */
   @Nullable
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage == null ? null : m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The message in the locale. <code>null</code> if there is none.
+   */
+  @Nullable
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage == null ? null : m_aMessage.getText (aDisplayLocale);
   }
 }

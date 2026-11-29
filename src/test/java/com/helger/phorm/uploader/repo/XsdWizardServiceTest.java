@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -52,6 +53,7 @@ import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.audit.IAuditItem;
 import com.helger.photon.audit.IAuditor;
 import com.helger.scuba.validator.UploadContentValidator;
+import com.helger.text.util.TextHelper;
 
 /**
  * Test class for class {@link XsdWizardService} on a temporary copy of the example repository.
@@ -945,5 +947,33 @@ public final class XsdWizardServiceTest
   private static byte [] _validXsdBytes ()
   {
     return _schema ("<xs:element name=\"root\" type=\"xs:string\"/>\n").getBytes (StandardCharsets.UTF_8);
+  }
+
+  @Test
+  public void testMessagesAreAvailableInGerman ()
+  {
+    final byte [] aXsd = _schema ("<xs:include schemaLocation=\"other.xsd\"/>\n").getBytes (StandardCharsets.UTF_8);
+    final WizardPlan aPlan = m_aService.plan (_request ("invoice", "1.0.0", "a.xsd", aXsd));
+    assertFalse (aPlan.isOK ());
+    // English is the default and is used in the log
+    assertTrue (aPlan.getAllErrors ().toString ().contains ("upload a ZIP"), _errors (aPlan));
+    assertEquals (aPlan.getAllErrors (), aPlan.getAllErrors (Locale.UK));
+    assertTrue (aPlan.getAllErrors (TextHelper.DE).toString ().contains ("laden Sie stattdessen eine ZIP-Datei hoch"),
+                aPlan.getAllErrors (TextHelper.DE).toString ());
+
+    // The result of a commit that is refused
+    final WizardResult aResult = m_aService.commit (_request ("invoice", "1.0.0", "a.xsd", aXsd), false);
+    assertEquals (EWizardOutcome.REFUSED, aResult.getOutcome ());
+    assertEquals ("The checks failed - nothing was written", aResult.getMessage ());
+    assertEquals ("Die Prüfungen sind fehlgeschlagen - es wurde nichts geschrieben", aResult.getMessage (TextHelper.DE));
+    assertEquals ("Refused - nothing was written", aResult.getOutcome ().getDisplayText ());
+    assertEquals ("Abgelehnt - es wurde nichts geschrieben", aResult.getOutcome ().getDisplayText (TextHelper.DE));
+
+    // The prefill
+    final WizardPrefill aPrefill = m_aService.loadPrefill (REPO, "com.example:missing:1.0.0");
+    assertFalse (aPrefill.isSuccess ());
+    assertTrue (aPrefill.getError ().contains ("contains no VES 'com.example:missing:1'"), aPrefill.getError ());
+    assertTrue (aPrefill.getError (TextHelper.DE).contains ("enthält kein VES 'com.example:missing:1'"),
+                aPrefill.getError (TextHelper.DE));
   }
 }

@@ -16,9 +16,15 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
+import com.helger.base.enforce.ValueEnforcer;
+import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.EWizardStateText;
+import com.helger.text.display.IHasDisplayTextWithArgs;
 
 /**
  * The state of one step of the commit of a wizard.
@@ -28,28 +34,45 @@ import com.helger.annotation.Nonempty;
 public enum EWizardStepState
 {
   /** The artefact was written */
-  DONE ("Written", true),
+  DONE (EWizardStateText.STEP_DONE, true),
   /** The artefact was already present with identical content - nothing to do */
-  ALREADY_PRESENT ("Already present, identical", true),
+  ALREADY_PRESENT (EWizardStateText.STEP_ALREADY_PRESENT, true),
   /** The artefact could not be written */
-  FAILED ("Failed", false),
+  FAILED (EWizardStateText.STEP_FAILED, false),
   /** Not tried, because a previous step failed */
-  SKIPPED ("Skipped", false);
+  SKIPPED (EWizardStateText.STEP_SKIPPED, false);
 
-  private final String m_sDisplayText;
+  private final IHasDisplayTextWithArgs m_aDisplayText;
   private final boolean m_bSuccess;
 
-  EWizardStepState (@NonNull @Nonempty final String sDisplayText, final boolean bSuccess)
+  EWizardStepState (@NonNull final IHasDisplayTextWithArgs aDisplayText, final boolean bSuccess)
   {
-    m_sDisplayText = sDisplayText;
+    m_aDisplayText = aDisplayText;
     m_bSuccess = bSuccess;
   }
 
+  /**
+   * @return The English display text, as used in the log and the audit trail.
+   */
   @NonNull
   @Nonempty
   public String getDisplayText ()
   {
-    return m_sDisplayText;
+    return getDisplayText (CApp.DEFAULT_LOCALE);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the text in. May not be <code>null</code>.
+   * @return The display text in the locale, the English text if there is none in that locale.
+   */
+  @NonNull
+  @Nonempty
+  public String getDisplayText (@NonNull final Locale aDisplayLocale)
+  {
+    ValueEnforcer.notNull (aDisplayLocale, "DisplayLocale");
+    final String ret = m_aDisplayText.getDisplayText (aDisplayLocale);
+    return ret != null ? ret : m_aDisplayText.getDisplayText (CApp.DEFAULT_LOCALE);
   }
 
   public boolean isSuccess ()

@@ -43,7 +43,6 @@ import com.helger.base.string.StringHex;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 import com.helger.diagnostics.error.IError;
-import com.helger.diagnostics.error.SingleError;
 import com.helger.diagnostics.error.level.EErrorLevel;
 import com.helger.diagnostics.error.list.ErrorList;
 import com.helger.diver.api.coord.DVRCoordinate;
@@ -66,6 +65,10 @@ import com.helger.schematron.errorhandler.WrappedCollectingPSErrorHandler;
 import com.helger.schematron.exchange.PSReader;
 import com.helger.schematron.model.PSSchema;
 import com.helger.scuba.validator.UploadContentValidator;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.EWizardMessageText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
+import com.helger.text.display.IHasDisplayTextWithArgs;
 
 /**
  * The service behind the wizard "Publish Schematron / XSLT": a Schematron (a single
@@ -159,14 +162,14 @@ public final class SchematronWizardService
   }
 
   private static void _addErrors (@NonNull final ErrorList aErrorList,
-                                  @NonNull final ICommonsList <String> aErrors,
-                                  @NonNull final ICommonsList <String> aWarnings)
+                                  @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                  @NonNull final ICommonsList <LocalizedMessage> aWarnings)
   {
     for (final IError aError : aErrorList)
       if (aError.getErrorLevel ().isGE (EErrorLevel.ERROR))
-        aErrors.add (aError.getAsStringLocaleIndepdent ());
+        aErrors.add (LocalizedMessage.plain (aError.getAsStringLocaleIndepdent ()));
       else
-        aWarnings.add (aError.getAsStringLocaleIndepdent ());
+        aWarnings.add (LocalizedMessage.plain (aError.getAsStringLocaleIndepdent ()));
   }
 
   /**
@@ -177,20 +180,21 @@ public final class SchematronWizardService
   private static boolean _validateContent (@NonNull final UploadContentValidator aValidator,
                                            @NonNull final String sFileExt,
                                            @NonNull final byte [] aContent,
-                                           @NonNull final String sLabel,
-                                           @NonNull final ICommonsList <String> aErrors,
-                                           @NonNull final ICommonsList <String> aWarnings)
+                                           @NonNull final IHasDisplayTextWithArgs aNotValidText,
+                                           @NonNull final IHasDisplayTextWithArgs aNotCheckedText,
+                                           @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                           @NonNull final ICommonsList <LocalizedMessage> aWarnings)
   {
     final ICommonsList <String> aDetails = new CommonsArrayList <> ();
     try
     {
       if (!UploadService.validateContent (aValidator, sFileExt, aContent, aDetails))
       {
-        aErrors.add ("The " + sLabel + " is not valid:");
-        aErrors.addAll (aDetails);
+        aErrors.add (LocalizedMessage.of (aNotValidText));
+        WizardSupport.addAllPlain (aErrors, aDetails);
         return false;
       }
-      aWarnings.addAll (aDetails);
+      WizardSupport.addAllPlain (aWarnings, aDetails);
       return true;
     }
     catch (final IOException | RuntimeException ex)
@@ -199,7 +203,7 @@ public final class SchematronWizardService
                    ex.getClass ().getName () +
                    " - " +
                    ex.getMessage ());
-      aErrors.add ("The " + sLabel + " could not be checked");
+      aErrors.add (LocalizedMessage.of (aNotCheckedText));
       return false;
     }
   }
@@ -209,11 +213,12 @@ public final class SchematronWizardService
    * not resolve them for a stored Schematron.
    */
   private static boolean _checkSingleSch (@NonNull final byte [] aContent,
-                                          @NonNull final ICommonsList <String> aErrors,
-                                          @NonNull final ICommonsList <String> aWarnings)
+                                          @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                          @NonNull final ICommonsList <LocalizedMessage> aWarnings)
   {
     final ErrorList aErrorList = new ErrorList ();
     final ICommonsList <String> aIncludes = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aReadErrors = new CommonsArrayList <> ();
     try
     {
       final PSReader aReader = new PSReader (new ReadableResourceByteArray ("upload.sch", aContent),
@@ -230,13 +235,12 @@ public final class SchematronWizardService
     catch (final Exception ex)
     {
       if (aIncludes.isEmpty ())
-        aErrorList.add (SingleError.builderError ().errorText ("The Schematron could not be read: " + ex.getMessage ()).build ());
+        aReadErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_NOT_READ, ex.getMessage ()));
     }
     for (final String sHref : aIncludes)
-      aErrors.add ("The Schematron includes '" +
-                   sHref +
-                   "'. A single Schematron cannot include other files - upload a ZIP that contains the Schematron and all the files it includes instead");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_INCLUDES, sHref));
     _addErrors (aErrorList, aErrors, aWarnings);
+    aErrors.addAll (aReadErrors);
     return aErrors.isEmpty ();
   }
 
@@ -245,10 +249,10 @@ public final class SchematronWizardService
    * file system or the network.
    */
   private static void _compileXslt (@NonNull final byte [] aContent,
-                                    @NonNull final ICommonsList <String> aErrors,
-                                    @NonNull final ICommonsList <String> aWarnings)
+                                    @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                    @NonNull final ICommonsList <LocalizedMessage> aWarnings)
   {
-    final ICommonsList <String> aCompileErrors = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aCompileErrors = new CommonsArrayList <> ();
     try
     {
       final TransformerFactory aTF = TransformerFactory.newInstance (SAXON_TRANSFORMER_FACTORY, null);
@@ -262,17 +266,17 @@ public final class SchematronWizardService
       {
         public void warning (final TransformerException ex)
         {
-          aWarnings.add ("XSLT: " + ex.getMessageAndLocation ());
+          aWarnings.add (LocalizedMessage.of (EWizardMessageText.XSLT_MESSAGE, ex.getMessageAndLocation ()));
         }
 
         public void error (final TransformerException ex)
         {
-          aCompileErrors.add ("XSLT: " + ex.getMessageAndLocation ());
+          aCompileErrors.add (LocalizedMessage.of (EWizardMessageText.XSLT_MESSAGE, ex.getMessageAndLocation ()));
         }
 
         public void fatalError (final TransformerException ex)
         {
-          aCompileErrors.add ("XSLT: " + ex.getMessageAndLocation ());
+          aCompileErrors.add (LocalizedMessage.of (EWizardMessageText.XSLT_MESSAGE, ex.getMessageAndLocation ()));
         }
       });
       try (final InputStream aIS = new NonBlockingByteArrayInputStream (aContent))
@@ -283,7 +287,7 @@ public final class SchematronWizardService
     catch (final TransformerException | IOException | RuntimeException ex)
     {
       if (aCompileErrors.isEmpty ())
-        aCompileErrors.add ("The XSLT could not be compiled: " + ex.getMessage ());
+        aCompileErrors.add (LocalizedMessage.of (EWizardMessageText.XSLT_NOT_COMPILED, ex.getMessage ()));
     }
     aErrors.addAll (aCompileErrors);
   }
@@ -291,7 +295,8 @@ public final class SchematronWizardService
   /**
    * An XSLT must be a single file: no <code>xsl:include</code> and no <code>xsl:import</code>.
    */
-  private static void _checkSingleXslt (@NonNull final byte [] aContent, @NonNull final ICommonsList <String> aErrors)
+  private static void _checkSingleXslt (@NonNull final byte [] aContent,
+                                        @NonNull final ICommonsList <LocalizedMessage> aErrors)
   {
     try (final InputStream aIS = new NonBlockingByteArrayInputStream (aContent))
     {
@@ -307,18 +312,14 @@ public final class SchematronWizardService
                                                                                          : aChild.getAttributes ()
                                                                                                  .getNamedItem ("href")
                                                                                                  .getNodeValue ();
-              aErrors.add ("The XSLT uses xsl:" +
-                           sName +
-                           " of '" +
-                           sHref +
-                           "'. Only a single XSLT file is supported, without xsl:include or xsl:import");
+              aErrors.add (LocalizedMessage.of (EWizardMessageText.XSLT_USES_INCLUDE, sName, sHref));
             }
           }
     }
     catch (final IOException ex)
     {
       // Cannot happen for a byte array
-      aErrors.add ("The XSLT could not be read");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.XSLT_NOT_READ));
     }
   }
 
@@ -329,9 +330,9 @@ public final class SchematronWizardService
    */
   @Nullable
   private byte [] _resolveZip (@NonNull final SchematronWizardRequest aRequest,
-                               @NonNull final ICommonsList <String> aErrors,
-                               @NonNull final ICommonsList <String> aWarnings,
-                               @NonNull final ICommonsList <String> aInfos,
+                               @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                               @NonNull final ICommonsList <LocalizedMessage> aWarnings,
+                               @NonNull final ICommonsList <LocalizedMessage> aInfos,
                                @NonNull final ICommonsList <String> aCandidates,
                                @NonNull final String [] aMainOut)
   {
@@ -343,14 +344,14 @@ public final class SchematronWizardService
     }
     catch (final IOException | RuntimeException ex)
     {
-      aErrors.add ("The ZIP could not be read");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.ZIP_NOT_READ));
       return null;
     }
     if (aZip == null)
     {
       _addErrors (aZipErrors, aErrors, aWarnings);
       if (aErrors.isEmpty ())
-        aErrors.add ("The ZIP could not be read");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.ZIP_NOT_READ));
       return null;
     }
 
@@ -359,7 +360,7 @@ public final class SchematronWizardService
         aCandidates.add (sPath.startsWith ("/") ? sPath.substring (1) : sPath);
     if (aCandidates.isEmpty ())
     {
-      aErrors.add ("The ZIP contains no Schematron (file extension .sch)");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_NONE));
       return null;
     }
 
@@ -369,26 +370,22 @@ public final class SchematronWizardService
       if (aCandidates.size () == 1)
       {
         sMain = InMemoryZipContent.getUnifiedPath (aCandidates.getFirstOrNull ());
-        aInfos.add ("The ZIP contains exactly one Schematron, '" +
-                    aCandidates.getFirstOrNull () +
-                    "' is used as main Schematron");
+        aInfos.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_ONE, aCandidates.getFirstOrNull ()));
       }
       else
       {
-        aErrors.add ("The ZIP contains " +
-                     aCandidates.size () +
-                     " Schematrons: select the main Schematron, the one that includes the others");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_MANY, aCandidates.size ()));
         return null;
       }
     }
     if (!aZip.containsEntry (sMain))
     {
-      aErrors.add ("The ZIP does not contain the main Schematron '" + sMain + "'");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_NO_MAIN, sMain));
       return null;
     }
     if (!sMain.toLowerCase (Locale.ROOT).endsWith (".sch"))
     {
-      aErrors.add ("The main Schematron '" + sMain + "' must have the file extension .sch");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_MAIN_WRONG_EXT, sMain));
       return null;
     }
 
@@ -400,18 +397,15 @@ public final class SchematronWizardService
     if (aSchema == null)
     {
       if (aErrors.isEmpty ())
-        aErrors.add ("The Schematron of the ZIP could not be resolved");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_NOT_RESOLVED));
       return null;
     }
 
     aMainOut[0] = sMain.startsWith ("/") ? sMain.substring (1) : sMain;
-    aInfos.add ("The ZIP has " +
-                aZip.getEntryCount () +
-                " entries, " +
-                aZip.getTotalUncompressedBytes () +
-                " bytes unzipped; the includes and abstract patterns of '" +
-                aMainOut[0] +
-                "' were resolved in memory into one Schematron. The stored file is therefore not identical to the main file of the ZIP");
+    aInfos.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_INFO_RESOLVED,
+                                     aZip.getEntryCount (),
+                                     aZip.getTotalUncompressedBytes (),
+                                     aMainOut[0]));
     return SchematronZipResolver.getSchematronAsBytes (aSchema);
   }
 
@@ -442,27 +436,27 @@ public final class SchematronWizardService
   @Nullable
   private static byte [] _transpile (final byte @NonNull [] aSchBytes,
                                      @NonNull final ESchematronWizardEngine eEngine,
-                                     @NonNull final ICommonsList <String> aErrors,
-                                     @NonNull final ICommonsList <String> aWarnings,
-                                     @NonNull final ICommonsList <String> aInfos,
+                                     @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                     @NonNull final ICommonsList <LocalizedMessage> aWarnings,
+                                     @NonNull final ICommonsList <LocalizedMessage> aInfos,
                                      @NonNull final String [] aHeaderOut)
   {
-    final ICommonsList <String> aConversionErrors = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aConversionErrors = new CommonsArrayList <> ();
     final ErrorListener aListener = new ErrorListener ()
     {
       public void warning (final TransformerException ex)
       {
-        aWarnings.add ("Conversion: " + ex.getMessageAndLocation ());
+        aWarnings.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_MESSAGE, ex.getMessageAndLocation ()));
       }
 
       public void error (final TransformerException ex)
       {
-        aConversionErrors.add ("Conversion: " + ex.getMessageAndLocation ());
+        aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_MESSAGE, ex.getMessageAndLocation ()));
       }
 
       public void fatalError (final TransformerException ex)
       {
-        aConversionErrors.add ("Conversion: " + ex.getMessageAndLocation ());
+        aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_MESSAGE, ex.getMessageAndLocation ()));
       }
     };
 
@@ -481,23 +475,20 @@ public final class SchematronWizardService
       if (aConversionErrors.isEmpty ())
       {
         final byte [] ret = sXslt.getBytes (StandardCharsets.UTF_8);
-        aInfos.add ("The Schematron was converted to an XSLT of " +
-                    ret.length +
-                    " bytes (SHA-256 " +
-                    UploadHelper.getSha256Hex (ret) +
-                    ") with the engine " +
-                    eEngine.getDisplayText () +
-                    " of ph-schematron " +
-                    getSchematronVersion ());
+        aInfos.add (LocalizedMessage.of (EWizardMessageText.SCH_CONVERTED,
+                                         ret.length,
+                                         UploadHelper.getSha256Hex (ret),
+                                         eEngine.getDisplayText (),
+                                         getSchematronVersion ()));
         return ret;
       }
     }
     catch (final Exception ex)
     {
       LOGGER.warn ("Failed to convert a Schematron to XSLT: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-      aConversionErrors.add ("The Schematron could not be converted to XSLT: " + ex.getMessage ());
+      aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_NOT_CONVERTED, ex.getMessage ()));
       if (ex.getCause () != null && ex.getCause ().getMessage () != null)
-        aConversionErrors.add ("Cause: " + ex.getCause ().getMessage ());
+        aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_CAUSE, ex.getCause ().getMessage ()));
     }
     aErrors.addAll (aConversionErrors);
     return null;
@@ -511,9 +502,9 @@ public final class SchematronWizardService
   @Nullable
   private byte [] _prepareResource (@NonNull final UploadContentValidator aValidator,
                                     @NonNull final SchematronWizardRequest aRequest,
-                                    @NonNull final ICommonsList <String> aErrors,
-                                    @NonNull final ICommonsList <String> aWarnings,
-                                    @NonNull final ICommonsList <String> aInfos,
+                                    @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                                    @NonNull final ICommonsList <LocalizedMessage> aWarnings,
+                                    @NonNull final ICommonsList <LocalizedMessage> aInfos,
                                     @NonNull final ICommonsList <String> aCandidates,
                                     @NonNull final String [] aMainOut,
                                     @NonNull final String [] aHeaderOut)
@@ -524,7 +515,13 @@ public final class SchematronWizardService
     if (aRequest.isXsltInput ())
     {
       final byte [] aContent = aRequest.getContent ();
-      if (!_validateContent (aValidator, ".xslt", aContent, "XSLT", aErrors, aWarnings))
+      if (!_validateContent (aValidator,
+                             ".xslt",
+                             aContent,
+                             EWizardMessageText.XSLT_NOT_VALID,
+                             EWizardMessageText.XSLT_NOT_CHECKED,
+                             aErrors,
+                             aWarnings))
         return null;
       _checkSingleXslt (aContent, aErrors);
       if (aErrors.size () > nStartErrors)
@@ -540,7 +537,13 @@ public final class SchematronWizardService
       aSchBytes = _resolveZip (aRequest, aErrors, aWarnings, aInfos, aCandidates, aMainOut);
       if (aSchBytes == null)
         return null;
-      if (!_validateContent (aValidator, ".sch", aSchBytes, "resolved Schematron", aErrors, aWarnings))
+      if (!_validateContent (aValidator,
+                             ".sch",
+                             aSchBytes,
+                             EWizardMessageText.RESOLVED_SCH_NOT_VALID,
+                             EWizardMessageText.RESOLVED_SCH_NOT_CHECKED,
+                             aErrors,
+                             aWarnings))
         return null;
     }
     else
@@ -548,7 +551,13 @@ public final class SchematronWizardService
       aSchBytes = aRequest.getContent ();
       if (!_checkSingleSch (aSchBytes, aErrors, aWarnings))
         return null;
-      if (!_validateContent (aValidator, ".sch", aSchBytes, "Schematron", aErrors, aWarnings))
+      if (!_validateContent (aValidator,
+                             ".sch",
+                             aSchBytes,
+                             EWizardMessageText.SCH_NOT_VALID,
+                             EWizardMessageText.SCH_NOT_CHECKED,
+                             aErrors,
+                             aWarnings))
         return null;
     }
 
@@ -559,7 +568,13 @@ public final class SchematronWizardService
     final byte [] aXslt = _transpile (aSchBytes, aRequest.getEngine (), aErrors, aWarnings, aInfos, aHeaderOut);
     if (aXslt == null)
       return null;
-    if (!_validateContent (aValidator, ".xslt", aXslt, "created XSLT", aErrors, aWarnings))
+    if (!_validateContent (aValidator,
+                           ".xslt",
+                           aXslt,
+                           EWizardMessageText.CREATED_XSLT_NOT_VALID,
+                           EWizardMessageText.CREATED_XSLT_NOT_CHECKED,
+                           aErrors,
+                           aWarnings))
       return null;
     _compileXslt (aXslt, aErrors, aWarnings);
     return aErrors.size () > nStartErrors ? null : aXslt;
@@ -577,7 +592,7 @@ public final class SchematronWizardService
                                                         @NonNull final DVRCoordinate aResCoord,
                                                         final byte @NonNull [] aNewXslt,
                                                         @NonNull final String sHeader,
-                                                        @NonNull final ICommonsList <String> aInfos)
+                                                        @NonNull final ICommonsList <LocalizedMessage> aInfos)
   {
     final RepoStorageKeyOfArtefact aKey = RepoStorageKeyOfArtefact.of (aResCoord, ESchematronWizardMode.TRANSPILE.getResourceFileExt ());
     final IRepoStorageReadItem aItem = aStorage.exists (aKey) ? aStorage.read (aKey) : null;
@@ -589,7 +604,7 @@ public final class SchematronWizardService
       if (!Arrays.equals (aExisting, aNewXslt) &&
           new String (aExisting, StandardCharsets.UTF_8).contains ("<!--" + sHeader + "-->"))
       {
-        aInfos.add ("The XSLT in the repository was created from the same Schematron with the same engine and the same version of ph-schematron. The names inside an XSLT of SchXslt and SchXslt2 differ from run to run, so the XSLT of the repository is kept");
+        aInfos.add (LocalizedMessage.of (EWizardMessageText.XSLT_KEPT));
         return aExisting;
       }
     }
@@ -605,7 +620,7 @@ public final class SchematronWizardService
                                      @NonNull final DVRCoordinate aVesCoord,
                                      @NonNull final DVRCoordinate aResCoord,
                                      @Nullable final DVRCoordinate aRequires,
-                                     @NonNull final ICommonsList <String> aErrors)
+                                     @NonNull final ICommonsList <LocalizedMessage> aErrors)
   {
     final VesType ret = WizardSupport.createVesBase (aRequest, aVesCoord, aRequires, aErrors);
 
@@ -627,9 +642,9 @@ public final class SchematronWizardService
   @NonNull
   private WizardPlan _plan (@NonNull final RepositoryEntry aEntry, @NonNull final SchematronWizardRequest aRequest)
   {
-    final ICommonsList <String> aErrors = new CommonsArrayList <> ();
-    final ICommonsList <String> aWarnings = new CommonsArrayList <> ();
-    final ICommonsList <String> aInfos = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aErrors = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aWarnings = new CommonsArrayList <> ();
+    final ICommonsList <LocalizedMessage> aInfos = new CommonsArrayList <> ();
     final ICommonsList <String> aCandidates = new CommonsArrayList <> ();
     final ICommonsList <WizardPlanItem> aItems = new CommonsArrayList <> ();
     final IRepoStorageWithToc aStorage = aEntry.getStorage ().getRepoStorage ();
@@ -637,7 +652,7 @@ public final class SchematronWizardService
     final ESchematronWizardMode eMode = aRequest.getMode ();
 
     if (aEntry.getWritable () == ERepositoryAccess.NO || !aStorage.canWrite ())
-      aErrors.add ("The repository '" + sRepoID + "' is not writable (see the page 'Repositories')");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.REPOSITORY_NOT_WRITABLE, sRepoID));
 
     // The version suggestion is also useful if the input is not yet complete
     final VersionSuggestion aSuggestion = WizardSupport.createSuggestion (aEntry,
@@ -645,49 +660,43 @@ public final class SchematronWizardService
                                                                          aRequest.getArtifactID ());
 
     // Coordinates
-    final DVRCoordinate aVesCoord = WizardSupport.parseCoordinate ("VES",
+    final DVRCoordinate aVesCoord = WizardSupport.parseCoordinate (true,
                                                                    aRequest.getGroupID (),
                                                                    aRequest.getArtifactID (),
                                                                    aRequest.getVersion (),
                                                                    aErrors);
-    final DVRCoordinate aResCoord = WizardSupport.parseCoordinate ("resource",
+    final DVRCoordinate aResCoord = WizardSupport.parseCoordinate (false,
                                                                    aRequest.getGroupID (),
                                                                    aRequest.getResourceArtifactID (),
                                                                    aRequest.getResourceVersion (),
                                                                    aErrors);
     if (aRequest.getName () == null)
-      aErrors.add ("The name of the VES is missing");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.NAME_MISSING));
     if (aVesCoord != null &&
         aResCoord != null &&
         aVesCoord.getArtifactID ().equals (aResCoord.getArtifactID ()))
-      aErrors.add ("The artifact ID of the resource must differ from the artifact ID of the VES");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.RES_ARTIFACT_SAME));
 
     // File and mode
     if (aRequest.getFileName () == null)
-      aErrors.add ("No file was selected");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.NO_FILE_SELECTED));
     else
       if (!aRequest.isSupportedInput ())
-        aErrors.add ("The file extension must be .sch (a Schematron), .zip (a Schematron with all the files it includes) or .xslt / .xsl (a single XSLT)");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_FILE_EXT));
       else
         if (aRequest.getContent ().length == 0)
-          aErrors.add ("The file is empty");
+          aErrors.add (LocalizedMessage.of (EWizardMessageText.FILE_EMPTY));
         else
           if (aRequest.getContent ().length > m_aUploadService.getMaxSize ())
-            aErrors.add ("The file has " +
-                         aRequest.getContent ().length +
-                         " bytes but at most " +
-                         m_aUploadService.getMaxSize () +
-                         " bytes are allowed");
+            aErrors.add (LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                              aRequest.getContent ().length,
+                                              m_aUploadService.getMaxSize ()));
           else
             if (aRequest.isXsltInput () && eMode != ESchematronWizardMode.XSLT)
-              aErrors.add ("An XSLT file can only be uploaded in the mode '" +
-                           ESchematronWizardMode.XSLT.getDisplayText () +
-                           "'");
+              aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_XSLT_ONLY_IN_MODE_XSLT));
             else
               if (!aRequest.isXsltInput () && eMode == ESchematronWizardMode.XSLT)
-                aErrors.add ("The mode '" +
-                             ESchematronWizardMode.XSLT.getDisplayText () +
-                             "' needs an XSLT file (.xslt or .xsl)");
+                aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_MODE_XSLT_NEEDS_XSLT));
 
     // Requires: a VES of the same repository or a rule set built into phorm
     final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest,
@@ -717,7 +726,7 @@ public final class SchematronWizardService
       {
         final byte [] aVesBytes = WizardSupport.marshalVES (aVes);
         if (aVesBytes == null)
-          aErrors.add ("The VES could not be generated");
+          aErrors.add (LocalizedMessage.of (EWizardMessageText.VES_NOT_GENERATED));
         else
         {
           sVesXml = new String (aVesBytes, StandardCharsets.UTF_8);
@@ -734,7 +743,8 @@ public final class SchematronWizardService
           _validateContent (m_aUploadService.createContentValidator (aOverlay),
                             VESLoader.FILE_EXT_VES,
                             aVesBytes,
-                            "generated VES",
+                            EWizardMessageText.GENERATED_VES_NOT_VALID,
+                            EWizardMessageText.GENERATED_VES_NOT_CHECKED,
                             aErrors,
                             aWarnings);
 
@@ -761,11 +771,9 @@ public final class SchematronWizardService
                                                                     StringHex.getHexEncoded (aVesSha256))));
             for (final WizardPlanItem aItem : aItems)
               if (aItem.getState () == EWizardItemState.CONFLICT)
-                aErrors.add ("'" +
-                             aItem.getCoordinate () +
-                             "' (" +
-                             aItem.getFileExt () +
-                             ") already exists in the repository with different content and cannot be overwritten: only SNAPSHOT versions may be overwritten. Choose a new version.");
+                aErrors.add (LocalizedMessage.of (EWizardMessageText.COORDINATE_CONFLICT,
+                                                  aItem.getCoordinate (),
+                                                  aItem.getFileExt ()));
           }
         }
       }
@@ -800,7 +808,7 @@ public final class SchematronWizardService
     }
     catch (final RepositoryAccessException ex)
     {
-      return WizardSupport.createErrorPlan (ex.getMessage ());
+      return WizardSupport.createErrorPlan (LocalizedMessage.plain (ex.getMessage ()));
     }
     catch (final RuntimeException ex)
     {
@@ -808,7 +816,7 @@ public final class SchematronWizardService
                     ex.getClass ().getName () +
                     " - " +
                     ex.getMessage ());
-      return WizardSupport.createErrorPlan ("An unexpected error occurred");
+      return WizardSupport.createErrorPlan (LocalizedMessage.of (EWizardMessageText.UNEXPECTED_ERROR));
     }
   }
 
@@ -838,13 +846,13 @@ public final class SchematronWizardService
                                                                                  aEntry,
                                                                                  _plan (aEntry, aRequest),
                                                                                  bConfirmOverwrite,
-                                                                                 "The resource and the VES are in the repository"));
+                                                                                 LocalizedMessage.of (EWizardMessageText.COMMIT_DONE_SCHEMATRON)));
     }
     catch (final RepositoryAccessException ex)
     {
       aResult = new WizardResult (EWizardOutcome.REFUSED,
-                                  ex.getMessage () + " - nothing was written",
-                                  WizardSupport.createErrorPlan (ex.getMessage ()),
+                                  LocalizedMessage.of (EWizardMessageText.COMMIT_REFUSED, ex.getMessage ()),
+                                  WizardSupport.createErrorPlan (LocalizedMessage.plain (ex.getMessage ())),
                                   new CommonsArrayList <> ());
     }
     catch (final RuntimeException ex)
@@ -854,8 +862,8 @@ public final class SchematronWizardService
                     " - " +
                     ex.getMessage ());
       aResult = new WizardResult (EWizardOutcome.FAILED,
-                                  "An unexpected error occurred",
-                                  WizardSupport.createErrorPlan ("An unexpected error occurred"),
+                                  LocalizedMessage.of (EWizardMessageText.UNEXPECTED_ERROR),
+                                  WizardSupport.createErrorPlan (LocalizedMessage.of (EWizardMessageText.UNEXPECTED_ERROR)),
                                   new CommonsArrayList <> ());
     }
     WizardSupport.audit (AUDIT_ACTION,
@@ -907,7 +915,8 @@ public final class SchematronWizardService
     }
     catch (final IllegalArgumentException ex)
     {
-      return WizardPrefill.createError ("The VES coordinate is invalid: " + ex.getMessage ());
+      return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_COORDINATE_INVALID,
+                                                             ex.getMessage ()));
     }
 
     try
@@ -918,11 +927,9 @@ public final class SchematronWizardService
                                                  .read (RepoStorageKeyOfArtefact.of (aCoord,
                                                                                      VESLoader.FILE_EXT_VES));
         if (aItem == null)
-          return WizardPrefill.createError ("The repository '" +
-                                            aEntry.getID () +
-                                            "' contains no VES '" +
-                                            aCoord.getAsSingleID () +
-                                            "'");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NO_VES,
+                                                                 aEntry.getID (),
+                                                                 aCoord.getAsSingleID ()));
         final VesType aVes;
         final ErrorList aReadErrors = new ErrorList ();
         try (final InputStream aIS = aItem.getContent ().getBufferedInputStream ())
@@ -933,22 +940,20 @@ public final class SchematronWizardService
         }
         catch (final IOException ex)
         {
-          return WizardPrefill.createError ("The VES could not be read");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NOT_READ));
         }
         if (aVes == null)
-          return WizardPrefill.createError ("The VES '" + aCoord.getAsSingleID () + "' is not a valid VES");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NOT_VALID,
+                                                                 aCoord.getAsSingleID ()));
         if (aVes.getSchematronCount () != 1)
-          return WizardPrefill.createError ("The VES '" +
-                                            aCoord.getAsSingleID () +
-                                            "' has " +
-                                            aVes.getSchematronCount () +
-                                            " Schematron sections - only a VES with exactly one Schematron section can be used for this wizard");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_SCHEMATRON_COUNT,
+                                                                 aCoord.getAsSingleID (),
+                                                                 aVes.getSchematronCount ()));
         final VesSchematronType aSch = aVes.getSchematronAtIndex (0);
         final VesResourceType aRes = aSch.getResource ();
         if (!aVes.getGroupId ().equals (aRes.getGroupId ()))
-          return WizardPrefill.createError ("The resource of the VES '" +
-                                            aCoord.getAsSingleID () +
-                                            "' is in a different group - the wizard needs the VES and the resource in the same group");
+          return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_OTHER_GROUP,
+                                                                 aCoord.getAsSingleID ()));
 
         String sRequires = null;
         if (aVes.getRequires () != null)
@@ -975,12 +980,12 @@ public final class SchematronWizardService
     }
     catch (final RepositoryAccessException ex)
     {
-      return WizardPrefill.createError (ex.getMessage ());
+      return WizardPrefill.createError (LocalizedMessage.plain (ex.getMessage ()));
     }
     catch (final RuntimeException ex)
     {
       LOGGER.warn ("Failed to read the VES for the prefill: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-      return WizardPrefill.createError ("The VES could not be read");
+      return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NOT_READ));
     }
   }
 }

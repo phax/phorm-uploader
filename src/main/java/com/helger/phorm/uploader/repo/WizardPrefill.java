@@ -16,10 +16,13 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.Immutable;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The values of an existing VES, to prefill the form of the wizard "Publish XSD" ("form prefill").
@@ -30,7 +33,7 @@ import com.helger.annotation.concurrent.Immutable;
 @Immutable
 public final class WizardPrefill
 {
-  private final String m_sError;
+  private final LocalizedMessage m_aError;
   private final String m_sGroupID;
   private final String m_sArtifactID;
   private final String m_sVersion;
@@ -44,7 +47,7 @@ public final class WizardPrefill
   private final String m_sResourceType;
   private final String m_sEngine;
 
-  WizardPrefill (@Nullable final String sError,
+  WizardPrefill (@Nullable final LocalizedMessage aError,
                     @Nullable final String sGroupID,
                     @Nullable final String sArtifactID,
                     @Nullable final String sVersion,
@@ -58,7 +61,7 @@ public final class WizardPrefill
                     @Nullable final String sResourceType,
                     @Nullable final String sEngine)
   {
-    m_sError = sError;
+    m_aError = aError;
     m_sGroupID = sGroupID;
     m_sArtifactID = sArtifactID;
     m_sVersion = sVersion;
@@ -74,23 +77,36 @@ public final class WizardPrefill
   }
 
   @NonNull
-  static WizardPrefill createError (@NonNull final String sError)
+  static WizardPrefill createError (@NonNull final LocalizedMessage aError)
   {
-    return new WizardPrefill (sError, null, null, null, null, null, null, null, null, null, null, null, null);
+    return new WizardPrefill (aError, null, null, null, null, null, null, null, null, null, null, null, null);
   }
 
   /**
-   * @return The reason why the prefill is not possible. <code>null</code> if it worked.
+   * @return The reason why the prefill is not possible, in English as used in the log.
+   *         <code>null</code> if it worked.
    */
   @Nullable
   public String getError ()
   {
-    return m_sError;
+    return m_aError == null ? null : m_aError.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the reason in. May not be <code>null</code>.
+   * @return The reason why the prefill is not possible, in the locale. <code>null</code> if it
+   *         worked.
+   */
+  @Nullable
+  public String getError (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aError == null ? null : m_aError.getText (aDisplayLocale);
   }
 
   public boolean isSuccess ()
   {
-    return m_sError == null;
+    return m_aError == null;
   }
 
   @Nullable

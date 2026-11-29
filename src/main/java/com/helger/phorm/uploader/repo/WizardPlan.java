@@ -16,6 +16,8 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -24,6 +26,8 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of the check of a publishing wizard (the dry run): what would be written, the
@@ -34,9 +38,9 @@ import com.helger.collection.commons.ICommonsList;
 @Immutable
 public final class WizardPlan
 {
-  private final ICommonsList <String> m_aErrors;
-  private final ICommonsList <String> m_aWarnings;
-  private final ICommonsList <String> m_aInfos;
+  private final ICommonsList <LocalizedMessage> m_aErrors;
+  private final ICommonsList <LocalizedMessage> m_aWarnings;
+  private final ICommonsList <LocalizedMessage> m_aInfos;
   private final ICommonsList <WizardPlanItem> m_aItems;
   private final String m_sVesXml;
   private final byte [] m_aResourceBytes;
@@ -44,9 +48,9 @@ public final class WizardPlan
   private final ICommonsList <String> m_aMainCandidates;
   private final VersionSuggestion m_aVersionSuggestion;
 
-  WizardPlan (@NonNull final ICommonsList <String> aErrors,
-                 @NonNull final ICommonsList <String> aWarnings,
-                 @NonNull final ICommonsList <String> aInfos,
+  WizardPlan (@NonNull final ICommonsList <LocalizedMessage> aErrors,
+                 @NonNull final ICommonsList <LocalizedMessage> aWarnings,
+                 @NonNull final ICommonsList <LocalizedMessage> aInfos,
                  @NonNull final ICommonsList <WizardPlanItem> aItems,
                  @Nullable final String sVesXml,
                  final byte @Nullable [] aResourceBytes,
@@ -97,24 +101,79 @@ public final class WizardPlan
   }
 
   @NonNull
+  private static ICommonsList <String> _getAll (@NonNull final ICommonsList <LocalizedMessage> aMessages,
+                                                @NonNull final Locale aDisplayLocale)
+  {
+    final ICommonsList <String> ret = new CommonsArrayList <> ();
+    for (final LocalizedMessage aMessage : aMessages)
+      ret.add (aMessage.getText (aDisplayLocale));
+    return ret;
+  }
+
+  /**
+   * @return The errors in English, as used in the log. Never <code>null</code>.
+   */
+  @NonNull
   @ReturnsMutableCopy
   public ICommonsList <String> getAllErrors ()
   {
-    return m_aErrors.getClone ();
+    return _getAll (m_aErrors, CApp.DEFAULT_LOCALE);
   }
 
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the texts in. May not be <code>null</code>.
+   * @return The errors in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @ReturnsMutableCopy
+  public ICommonsList <String> getAllErrors (@NonNull final Locale aDisplayLocale)
+  {
+    return _getAll (m_aErrors, aDisplayLocale);
+  }
+
+  /**
+   * @return The warnings in English, as used in the log. Never <code>null</code>.
+   */
   @NonNull
   @ReturnsMutableCopy
   public ICommonsList <String> getAllWarnings ()
   {
-    return m_aWarnings.getClone ();
+    return _getAll (m_aWarnings, CApp.DEFAULT_LOCALE);
   }
 
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the texts in. May not be <code>null</code>.
+   * @return The warnings in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @ReturnsMutableCopy
+  public ICommonsList <String> getAllWarnings (@NonNull final Locale aDisplayLocale)
+  {
+    return _getAll (m_aWarnings, aDisplayLocale);
+  }
+
+  /**
+   * @return The infos in English, as used in the log. Never <code>null</code>.
+   */
   @NonNull
   @ReturnsMutableCopy
   public ICommonsList <String> getAllInfos ()
   {
-    return m_aInfos.getClone ();
+    return _getAll (m_aInfos, CApp.DEFAULT_LOCALE);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the texts in. May not be <code>null</code>.
+   * @return The infos in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @ReturnsMutableCopy
+  public ICommonsList <String> getAllInfos (@NonNull final Locale aDisplayLocale)
+  {
+    return _getAll (m_aInfos, aDisplayLocale);
   }
 
   /**

@@ -689,11 +689,17 @@ public final class SchematronWizardService
                              ESchematronWizardMode.XSLT.getDisplayText () +
                              "' needs an XSLT file (.xslt or .xsl)");
 
-    // Requires: only a VES of the same repository for now
-    final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest, aVesCoord, aStorage, sRepoID, aErrors);
+    // Requires: a VES of the same repository or a rule set built into phorm
+    final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest,
+                                                                  aVesCoord,
+                                                                  aStorage,
+                                                                  sRepoID,
+                                                                  m_aUploadService.getBuiltInResolver (),
+                                                                  aErrors,
+                                                                  aInfos);
 
     // Content of the file
-    final UploadContentValidator aValidator = new UploadContentValidator (aStorage);
+    final UploadContentValidator aValidator = m_aUploadService.createContentValidator (aStorage);
     final String [] aMainOut = new String [1];
     final String [] aHeaderOut = new String [1];
     byte [] aResBytes = null;
@@ -725,7 +731,7 @@ public final class SchematronWizardService
                                                                                                                                               sResExt),
                                                                                                                     aResBytes,
                                                                                                                     aResSha256);
-          _validateContent (new UploadContentValidator (aOverlay),
+          _validateContent (m_aUploadService.createContentValidator (aOverlay),
                             VESLoader.FILE_EXT_VES,
                             aVesBytes,
                             "generated VES",

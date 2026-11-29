@@ -41,3 +41,12 @@ v0.1.0 - work in progress
   An XSLT must be a single file without `xsl:include` and `xsl:import`; a single `.sch` must not include other files.
   The names inside an XSLT transpiled with SchXslt or SchXslt2 differ from run to run; a repeated run with the same input, engine and ph-schematron version keeps the XSLT that is already in the repository.
 * Updated ph-schematron to 11.1.0-SNAPSHOT (for the in-memory conversion of a Schematron to an XSLT).
+* Added the connection to phorm (`phorm.uploader.phorm.url`, optional): the page "phorm status" shows the version, whether phorm is ready or still loading its rules, the number of VESIDs, the repositories as phorm sees them and the last reload; the start page shows a short phorm line.
+  The admin API of phorm is used to reload it (`phorm.uploader.phorm.admin-token`, matching `phorm.api.admin.token` of phorm); the token is a secret and never shown or logged.
+  The repositories that phorm reads are listed in `phorm.uploader.phorm.repositories` (comma separated repository IDs).
+  After every successful upload, wizard commit or status change in such a repository the result page offers "Reload phorm now", or - with `phorm.uploader.phorm.auto-reload=true` (default `false`) - reloads phorm and shows the `added` and `removed` VESIDs.
+  Further properties: `phorm.uploader.phorm.token` (X-Token for the validation APIs), `phorm.uploader.phorm.max-response-size` (default 10 MB), `phorm.uploader.phorm.timeout-ms` (default 10000) and `phorm.uploader.phorm.cache-ms` (default 30000, cache of the VESID list and of the readiness on the start page).
+* The wizards "Publish XSD" and "Publish Schematron / XSLT" can use a rule set that is built into phorm as base VES (`requires`).
+  The text field of the base VES suggests the VES of the selected repository and the built-in rule sets of phorm (not the deprecated ones and not those loaded from an external repository); the plan refuses a base VES that is in neither place.
+  The content check of ph-scuba and phive uses a requirement resolver that only confirms the VESID against the list of phorm, because the uploader never executes a validation.
+  Updated phorm-client to 1.1.0-SNAPSHOT, ph-commons to 12.9.0 and ph-web to 11.5.2.

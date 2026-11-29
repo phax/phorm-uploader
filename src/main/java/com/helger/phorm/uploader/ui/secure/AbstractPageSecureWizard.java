@@ -25,12 +25,20 @@ import org.jspecify.annotations.Nullable;
 import com.helger.annotation.Nonempty;
 import com.helger.base.string.StringHelper;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.html.hc.html.forms.HCDataList;
+import com.helger.html.hc.html.forms.HCEdit;
+import com.helger.html.hc.html.forms.HCOption;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.grouping.HCPre;
 import com.helger.html.hc.html.grouping.HCUL;
 import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.impl.HCNodeList;
+import com.helger.phorm.client.PhormVESID;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.phorm.PhormService;
+import com.helger.phorm.uploader.phorm.PhormVESIDList;
+import com.helger.phorm.uploader.repo.BaseVESCandidates;
+import com.helger.phorm.uploader.repo.RepositoryAccessException;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
@@ -40,6 +48,8 @@ import com.helger.phorm.uploader.repo.WizardPlanItem;
 import com.helger.phorm.uploader.repo.WizardResult;
 import com.helger.phorm.uploader.repo.WizardStepResult;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
+import com.helger.photon.bootstrap5.form.BootstrapFormGroup;
+import com.helger.photon.core.form.RequestField;
 import com.helger.photon.bootstrap5.table.BootstrapTable;
 import com.helger.photon.security.login.LoggedInUserManager;
 import com.helger.photon.security.util.SecurityHelper;
@@ -47,6 +57,7 @@ import com.helger.photon.uicore.page.WebPageExecutionContext;
 import com.helger.web.fileupload.IFileItem;
 import com.helger.web.scope.ISessionWebScope;
 import com.helger.web.scope.mgr.WebScopeManager;
+import com.helger.xml.microdom.MicroQName;
 
 /**
  * The shared parts of the publishing wizards (XSD and Schematron/XSLT): the file that is kept in the
@@ -229,7 +240,9 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     }
   }
 
-  protected final void showResult (@NonNull final HCNodeList aNodeList, @NonNull final WizardResult aResult)
+  protected final void showResult (@NonNull final WebPageExecutionContext aWPEC,
+                                   @NonNull final HCNodeList aNodeList,
+                                   @NonNull final WizardResult aResult)
   {
     final HCDiv aBox = new HCDiv ().addChild (aResult.getOutcome ().getDisplayText () + ": " + aResult.getMessage ());
     if (aResult.getAllSteps ().isNotEmpty ())
@@ -246,7 +259,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     if (aResult.getOutcome ().isSuccess ())
     {
       aNodeList.addChild (success (aBox));
-      aNodeList.addChild (info ("phorm only sees the new VES after it reloaded its repositories."));
+      PhormUI.addReloadPart (aNodeList, aWPEC, aWPEC.params ().getAsStringTrimmed (PARAM_REPO));
     }
     else
     {
@@ -355,7 +368,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     final WizardResult aResult = aCommitFunction.apply (Boolean.valueOf (aWPEC.params ()
                                                                                .isCheckBoxChecked (PARAM_CONFIRM,
                                                                                                    false)));
-    showResult (aActionNodes, aResult);
+    showResult (aWPEC, aActionNodes, aResult);
     if (aResult.getOutcome ().isSuccess ())
       clearDraft ();
     else
@@ -364,6 +377,76 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
       aDraft.m_sCheckedFingerprint = null;
     }
     return aResult.getPlan ();
+  }
+
+  /**
+   * Create the form group of the base VES. The text field offers the VES of the selected repository
+   * and the rule sets built into phorm (if phorm is connected) as suggestions; any other value can
+   * still be typed.
+   *
+   * @param sRequires
+   *        The current value. May be <code>null</code>.
+   * @param sRepoID
+   *        The ID of the selected repository. May be <code>null</code>.
+   * @return The form group. Never <code>null</code>.
+   */
+  @NonNull
+  protected static final BootstrapFormGroup createBaseVESFormGroup (@Nullable final String sRequires,
+                                                                    @Nullable final String sRepoID)
+  {
+    final HCDataList aDataList = new HCDataList ();
+    aDataList.setID ("requires-suggestions");
+    int nSuggestions = 0;
+
+    // VES of the same repository
+    if (StringHelper.isNotEmpty (sRepoID))
+    {
+      try
+      {
+        for (final String sVESID : RepositoryRegistry.getInstance ()
+                                                     .withReadAccess (sRepoID, BaseVESCandidates::getVESIDs))
+        {
+          aDataList.addChild (new HCOption ().setValue (sVESID).setLabel ("this repository"));
+          ++nSuggestions;
+        }
+      }
+      catch (final RepositoryAccessException | RuntimeException ex)
+      {
+        // Only suggestions
+      }
+    }
+
+    // Rule sets built into phorm
+    final PhormService aPhorm = PhormService.getInstance ();
+    String sHelp = "Optional: a VES that is executed first (groupID:artifactID:version).";
+    if (aPhorm.isConfigured ())
+    {
+      final PhormVESIDList aList = aPhorm.getVESIDs ();
+      if (aList.isAvailable ())
+      {
+        for (final PhormVESID aVESID : aList.getAllBuiltIn ())
+          if (!aVESID.isDeprecated ())
+          {
+            aDataList.addChild (new HCOption ().setValue (aVESID.getVESID ().getAsSingleID ())
+                                               .setLabel ("built into phorm"));
+            ++nSuggestions;
+          }
+        sHelp += " A VES of this repository or a rule set built into phorm.";
+      }
+      else
+        sHelp += " A VES of this repository. The rule sets built into phorm are not available right now: " +
+                 aList.getMessage ();
+    }
+    else
+      sHelp += " A VES of this repository. Rule sets built into phorm need the configuration property 'phorm.uploader.phorm.url'.";
+    if (nSuggestions > 0)
+      sHelp += " Start typing to see the suggestions.";
+
+    final HCEdit aEdit = new HCEdit (new RequestField (PARAM_REQUIRES, sRequires));
+    aEdit.customAttrs ().put (new MicroQName ("list"), "requires-suggestions");
+    return new BootstrapFormGroup ().setLabel ("Base VES")
+                                    .setCtrl (new HCNodeList ().addChild (aEdit).addChild (aDataList))
+                                    .setHelpText (sHelp);
   }
 
   @Nullable

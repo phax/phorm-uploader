@@ -216,9 +216,7 @@ public final class PageSecureXsdWizard extends AbstractPageSecureWizard
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_LICENSE_NAME,
                                                                                           sLicenseName)))
                                                  .setHelpText ("Optional, only needed without an SPDX ID"));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Base VES")
-                                                 .setCtrl (new HCEdit (new RequestField (PARAM_REQUIRES, sRequires)))
-                                                 .setHelpText ("Optional: a VES of this repository that is executed first (groupID:artifactID:version). Rule sets built into phorm are not supported yet."));
+    aForm.addFormGroup (createBaseVESFormGroup (sRequires, sRepoID));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Resource artifact ID")
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_RES_ARTIFACT,
                                                                                           sResArtifact)))

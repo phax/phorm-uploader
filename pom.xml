@@ -67,12 +67,13 @@
     <spring-boot.version>4.2.0</spring-boot.version>
     <jaxb-impl.version>4.0.9</jaxb-impl.version>
 
-    <ph-commons.version>12.8.0</ph-commons.version>
-    <ph-web.version>11.5.1</ph-web.version>
+    <ph-commons.version>12.9.0</ph-commons.version>
+    <ph-web.version>11.5.2</ph-web.version>
     <ph-oton.version>10.9.0</ph-oton.version>
     <ph-oton-bootstrap5.version>1.0.3</ph-oton-bootstrap5.version>
     <ph-diver.version>4.5.0</ph-diver.version>
     <ph-scuba.version>1.2.0</ph-scuba.version>
+    <phorm-client.version>1.1.0-SNAPSHOT</phorm-client.version>
     <!-- 11.1.0 contains the in-memory conversion of Schematron to XSLT (ph-schematron#205); overrides the 10.3.5 of ph-scuba and phive -->
     <ph-schematron.version>11.1.0-SNAPSHOT</ph-schematron.version>
   </properties>
@@ -148,6 +149,11 @@
     <dependency>
       <groupId>com.helger.scuba</groupId>
       <artifactId>ph-scuba-phive</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.helger</groupId>
+      <artifactId>phorm-client</artifactId>
+      <version>${phorm-client.version}</version>
     </dependency>
     <dependency>
       <groupId>com.helger.schematron</groupId>

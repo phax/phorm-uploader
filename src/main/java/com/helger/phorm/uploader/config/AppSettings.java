@@ -16,6 +16,9 @@
  */
 package com.helger.phorm.uploader.config;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -147,5 +150,98 @@ public final class AppSettings
   {
     final int ret = getConfig ().getAsInt ("phorm.uploader.upload.zip.max-entry-count", DEFAULT_ZIP_MAX_ENTRY_COUNT);
     return ret > 0 ? ret : DEFAULT_ZIP_MAX_ENTRY_COUNT;
+  }
+
+  /** The default maximum size of a phorm response in bytes: 10 MB */
+  public static final long DEFAULT_PHORM_MAX_RESPONSE_SIZE = 10L * CGlobal.BYTES_PER_MEGABYTE;
+
+  /**
+   * @return The base URL of the phorm instance, e.g. <code>http://localhost:8080</code>. May be
+   *         <code>null</code> or empty if the connection to phorm is not configured.
+   */
+  @Nullable
+  public static String getPhormBaseURL ()
+  {
+    return getConfig ().getAsString ("phorm.uploader.phorm.url");
+  }
+
+  /**
+   * @return The value of the <code>X-Token</code> header for the validation APIs of phorm (secret).
+   *         May be <code>null</code> if phorm requires no token for them.
+   */
+  @Nullable
+  public static String getPhormToken ()
+  {
+    return getConfig ().getAsString ("phorm.uploader.phorm.token");
+  }
+
+  /**
+   * @return The value of the <code>X-Token</code> header for the admin APIs of phorm (secret),
+   *         matching <code>phorm.api.admin.token</code> on the phorm side. May be <code>null</code>
+   *         if not configured - then the reload cannot be called.
+   */
+  @Nullable
+  public static String getPhormAdminToken ()
+  {
+    return getConfig ().getAsString ("phorm.uploader.phorm.admin-token");
+  }
+
+  /**
+   * @return The maximum size in bytes of a response of phorm that is read into memory. Defaults to
+   *         10 MB (the default of the phorm client). Values &le; 0 are ignored.
+   */
+  public static long getPhormMaxResponseSize ()
+  {
+    final long ret = getConfig ().getAsLong ("phorm.uploader.phorm.max-response-size", DEFAULT_PHORM_MAX_RESPONSE_SIZE);
+    return ret > 0 ? ret : DEFAULT_PHORM_MAX_RESPONSE_SIZE;
+  }
+
+  /**
+   * @return The connect and response timeout in milliseconds for calls to phorm. Defaults to 10000.
+   *         Values &le; 0 are ignored.
+   */
+  public static long getPhormTimeoutMillis ()
+  {
+    final long ret = getConfig ().getAsLong ("phorm.uploader.phorm.timeout-ms", 10_000L);
+    return ret > 0 ? ret : 10_000L;
+  }
+
+  /**
+   * @return The duration in milliseconds the list of VESIDs of phorm is cached. Defaults to 30000.
+   *         A value &le; 0 disables the cache.
+   */
+  public static long getPhormCacheMillis ()
+  {
+    return getConfig ().getAsLong ("phorm.uploader.phorm.cache-ms", 30_000L);
+  }
+
+  /**
+   * @return <code>true</code> to reload phorm automatically after every successful commit to a
+   *         repository that phorm reads. Defaults to <code>false</code>.
+   */
+  public static boolean isPhormAutoReload ()
+  {
+    return getConfig ().getAsBoolean ("phorm.uploader.phorm.auto-reload", false);
+  }
+
+  /**
+   * @return The IDs of the uploader repositories that phorm reads, from the comma separated
+   *         configuration property <code>phorm.uploader.phorm.repositories</code>. A commit to one
+   *         of them can trigger a reload of phorm. Never <code>null</code>, empty if none is
+   *         configured.
+   */
+  @NonNull
+  public static Set <String> getPhormBackedRepositoryIDs ()
+  {
+    final Set <String> ret = new LinkedHashSet <> ();
+    final String sValue = getConfig ().getAsString ("phorm.uploader.phorm.repositories");
+    if (sValue != null)
+      for (final String sPart : sValue.split (","))
+      {
+        final String sID = sPart.trim ();
+        if (!sID.isEmpty ())
+          ret.add (sID);
+      }
+    return ret;
   }
 }

@@ -35,13 +35,17 @@ import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.diver.repo.RepoStorageContentByteArray;
 import com.helger.diver.repo.RepoStorageKeyOfArtefact;
 import com.helger.diver.repo.toc.IRepoStorageWithToc;
+import com.helger.phive.ves.engine.load.IVESRequirementResolver;
 import com.helger.phive.ves.engine.load.VESLoader;
 import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.phorm.uploader.phorm.PhormRequirementResolver;
+import com.helger.phorm.uploader.phorm.PhormService;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scuba.api.repo.RepoKeyAlreadyInUseException;
 import com.helger.scuba.api.repo.ScubaException;
 import com.helger.scuba.upload.ScubaUploader;
 import com.helger.scuba.upload.ScubaUploaderSettings;
+import com.helger.scuba.phive.validator.VesContentValidatorSPI;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -73,6 +77,7 @@ public final class UploadService
   private final RepositoryRegistry m_aRegistry;
   private final long m_nMaxSize;
   private final long m_nLockTimeoutMillis;
+  private volatile IVESRequirementResolver m_aRequirementResolver;
 
   /**
    * Constructor
@@ -100,9 +105,80 @@ public final class UploadService
   @NonNull
   public static UploadService createDefault ()
   {
-    return new UploadService (RepositoryRegistry.getInstance (),
-                              AppSettings.getUploadMaxSize (),
-                              AppSettings.getUploadLockTimeoutMillis ());
+    final UploadService ret = new UploadService (RepositoryRegistry.getInstance (),
+                                                 AppSettings.getUploadMaxSize (),
+                                                 AppSettings.getUploadLockTimeoutMillis ());
+    ret.setRequirementResolver (PhormService.getInstance ().getRequirementResolver ());
+    return ret;
+  }
+
+  /**
+   * @return The resolver for requirements of a VES that are not contained in the repository (the
+   *         rule sets built into phorm) or <code>null</code> if requirements are resolved from the
+   *         repository only (the default).
+   */
+  @Nullable
+  public IVESRequirementResolver getRequirementResolver ()
+  {
+    return m_aRequirementResolver;
+  }
+
+  /**
+   * @return The requirement resolver if it is the one backed by phorm, so that the wizards can tell
+   *         whether a base VES is built into phorm. <code>null</code> if phorm is not used.
+   */
+  @Nullable
+  public PhormRequirementResolver getBuiltInResolver ()
+  {
+    return m_aRequirementResolver instanceof final PhormRequirementResolver aResolver ? aResolver : null;
+  }
+
+  /**
+   * Set the resolver that is used by the content check of a VES. It applies to every check and
+   * upload of this service.
+   *
+   * @param aRequirementResolver
+   *        The resolver. May be <code>null</code>.
+   * @return this for chaining
+   */
+  @NonNull
+  public UploadService setRequirementResolver (@Nullable final IVESRequirementResolver aRequirementResolver)
+  {
+    m_aRequirementResolver = aRequirementResolver;
+    return this;
+  }
+
+  /**
+   * Set the resolver on the VES content check of the passed validator, if it has one.
+   *
+   * @param aValidator
+   *        The validator to configure. May not be <code>null</code>.
+   * @param aRequirementResolver
+   *        The resolver. May be <code>null</code>.
+   * @return The passed validator.
+   */
+  @NonNull
+  static UploadContentValidator applyRequirementResolver (@NonNull final UploadContentValidator aValidator,
+                                                          @Nullable final IVESRequirementResolver aRequirementResolver)
+  {
+    final VesContentValidatorSPI aVesValidator = aValidator.getValidatorOfClass (VesContentValidatorSPI.class);
+    if (aVesValidator != null)
+      aVesValidator.setRequirementResolver (aRequirementResolver);
+    return aValidator;
+  }
+
+  /**
+   * Create the content validator for a repository, configured with the requirement resolver of this
+   * service. Use this instead of creating the validator directly.
+   *
+   * @param aStorage
+   *        The repository (or an overlay on it) to check against. May not be <code>null</code>.
+   * @return A new validator. Never <code>null</code>.
+   */
+  @NonNull
+  public UploadContentValidator createContentValidator (@NonNull final IRepoStorageWithToc aStorage)
+  {
+    return applyRequirementResolver (new UploadContentValidator (aStorage), m_aRequirementResolver);
   }
 
   public long getMaxSize ()
@@ -210,7 +286,7 @@ public final class UploadService
                       false,
                       aDetails);
 
-    final UploadContentValidator aValidator = new UploadContentValidator (aStorage);
+    final UploadContentValidator aValidator = createContentValidator (aStorage);
     if (!aValidator.hasValidatorForExtension (sFileExt))
       return _result (EUploadOutcome.INVALID,
                       "There is no check for the file extension '" + sFileExt + "' - it cannot be uploaded",
@@ -284,6 +360,7 @@ public final class UploadService
     // The overwrite flag is derived from the policy and never from the user
     final ScubaUploader aUploader = new ScubaUploader (aStorage,
                                                        new ScubaUploaderSettings ().setAllowOverwriteExisting (bOverwriteAllowed));
+    applyRequirementResolver (aUploader.getContentValidator (), m_aRequirementResolver);
     try
     {
       aUploader.uploadResource (aCoordinate, RepoStorageContentByteArray.of (aContent), sFileExt);

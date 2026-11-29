@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.diver.repo.RepoStorageKeyOfArtefact;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.phorm.PhormService;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.phorm.uploader.repo.TestRepositories;
 import com.helger.photon.audit.IAuditItem;
@@ -250,6 +251,37 @@ public final class UploadPagesTest extends AbstractWebAppTest
   }
 
   @Test
+  public void testAutoReloadAfterUpload () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    PhormService.getInstance ().setAutoReload (true);
+    try
+    {
+      final int nBefore = FAKE_PHORM.getReloadRequestCount ();
+      final HttpResponse <String> aResp = _upload (aClient, WRITABLE_REPOSITORY_ID, "80", "upload", false, m_aXSD);
+      assertTrue (aResp.body ().contains ("The artefact was uploaded"));
+      assertEquals (nBefore + 1, FAKE_PHORM.getReloadRequestCount ());
+      assertTrue (aResp.body ().contains ("Added VESIDs"));
+      assertTrue (aResp.body ().contains ("com.example:order:1"));
+      assertFalse (aResp.body ().contains ("Reload phorm now"));
+
+      // A refused upload does not reload
+      final HttpResponse <String> aRefused = _upload (aClient, WRITABLE_REPOSITORY_ID, "80", "upload", false, m_aXSD);
+      assertTrue (aRefused.body ().contains ("cannot be overwritten"));
+      assertEquals (nBefore + 1, FAKE_PHORM.getReloadRequestCount ());
+
+      // Neither does a check only
+      final HttpResponse <String> aCheck = _upload (aClient, WRITABLE_REPOSITORY_ID, "81", "check", false, m_aXSD);
+      assertTrue (aCheck.body ().contains ("Would be uploaded"));
+      assertEquals (nBefore + 1, FAKE_PHORM.getReloadRequestCount ());
+    }
+    finally
+    {
+      PhormService.getInstance ().setAutoReload (false);
+    }
+  }
+
+  @Test
   public void testUploaderRoundTrip () throws Exception
   {
     final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
@@ -267,9 +299,13 @@ public final class UploadPagesTest extends AbstractWebAppTest
     assertFalse (_exists ("60"));
 
     // Upload
+    final int nReloads = FAKE_PHORM.getReloadRequestCount ();
     aResp = _upload (aClient, WRITABLE_REPOSITORY_ID, "60", "upload", false, m_aXSD);
     assertTrue (aResp.body ().contains ("The artefact was uploaded"));
     assertTrue (_exists ("60"));
+    // The repository is read by phorm and the reload is manual: a button is offered, nothing is reloaded
+    assertTrue (aResp.body ().contains ("Reload phorm now"));
+    assertEquals (nReloads, FAKE_PHORM.getReloadRequestCount ());
 
     // A release is never overwritten
     aResp = _upload (aClient, WRITABLE_REPOSITORY_ID, "60", "upload", false, m_aXSD);

@@ -34,6 +34,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 import com.helger.phorm.uploader.PhormUploaderApplication;
+import com.helger.phorm.uploader.phorm.FakePhorm;
 import com.helger.phorm.uploader.repo.TestRepositories;
 
 /**
@@ -47,6 +48,9 @@ public abstract class AbstractWebAppTest
 {
   /** The ID of the writable repository of the web tests; a copy of the example repository */
   protected static final String WRITABLE_REPOSITORY_ID = "upload-rules";
+
+  /** The fake phorm that the application of the web tests is connected to */
+  protected static final FakePhorm FAKE_PHORM;
 
   static
   {
@@ -62,6 +66,13 @@ public abstract class AbstractWebAppTest
       final Path aConfig = aTempDir.resolve ("repositories.xml");
       TestRepositories.writeWebConfig (aConfig, aWritable);
       System.setProperty ("phorm.uploader.repository.config", aConfig.toString ());
+
+      // A fake phorm, which reads the writable repository
+      FAKE_PHORM = new FakePhorm ();
+      System.setProperty ("phorm.uploader.phorm.url", FAKE_PHORM.getBaseURL ());
+      System.setProperty ("phorm.uploader.phorm.admin-token", FakePhorm.ADMIN_TOKEN);
+      System.setProperty ("phorm.uploader.phorm.repositories", WRITABLE_REPOSITORY_ID);
+      System.setProperty ("phorm.uploader.phorm.cache-ms", "0");
     }
     catch (final IOException ex)
     {

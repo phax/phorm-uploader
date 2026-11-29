@@ -305,6 +305,8 @@ public final class VesStatusPageTest extends AbstractWebAppTest
                        Map.of ("do", "deprecate", "confirm", "true", "reason", "No longer needed"));
     assertEquals (200, aResp.statusCode ());
     assertTrue (aResp.body ().contains ("The VES was marked as deprecated"));
+    // The repository is read by phorm: the reload is offered
+    assertTrue (aResp.body ().contains ("Reload phorm now"));
     assertTrue (_hasStatus ("order", "1"));
     // The page shows the new state and offers the revert
     assertTrue (aResp.body ().contains ("No longer needed"));

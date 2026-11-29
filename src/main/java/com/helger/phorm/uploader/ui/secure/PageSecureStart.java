@@ -21,7 +21,11 @@ import org.jspecify.annotations.NonNull;
 import com.helger.annotation.Nonempty;
 import com.helger.html.hc.html.textlevel.HCA;
 import com.helger.html.hc.impl.HCNodeList;
+import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.phorm.EPhormState;
+import com.helger.phorm.uploader.phorm.PhormService;
+import com.helger.phorm.uploader.phorm.PhormStatus;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.security.mgr.PhotonSecurityManager;
 import com.helger.photon.security.user.IUser;
@@ -55,5 +59,17 @@ public final class PageSecureStart extends AbstractAppWebPage
                                                                                                     .addChild (" now."));
     }
     aNodeList.addChild (p ("Welcome to the phorm-uploader. This is the start page of the secure application."));
+
+    // The state of phorm, if connected
+    final PhormService aPhorm = PhormService.getInstance ();
+    if (aPhorm.isConfigured ())
+    {
+      final PhormStatus aState = aPhorm.getCachedState ();
+      final HCDiv aText = new HCDiv ().addChild ("phorm: " + aState.getState ().getDisplayText () + " - ")
+                                      .addChild (new HCA (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_PHORM)).addChild ("details"));
+      aNodeList.addChild (aState.getState ().isReady () ? success (aText)
+                                                        : aState.getState () == EPhormState.STARTING ? warn (aText)
+                                                                                                     : error (aText));
+    }
   }
 }

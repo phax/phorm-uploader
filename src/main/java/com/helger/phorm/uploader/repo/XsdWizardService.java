@@ -322,11 +322,17 @@ public final class XsdWizardService
                          m_aUploadService.getMaxSize () +
                          " bytes are allowed");
 
-    // Requires: only a VES of the same repository for now
-    final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest, aVesCoord, aStorage, sRepoID, aErrors);
+    // Requires: a VES of the same repository or a rule set built into phorm
+    final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest,
+                                                                  aVesCoord,
+                                                                  aStorage,
+                                                                  sRepoID,
+                                                                  m_aUploadService.getBuiltInResolver (),
+                                                                  aErrors,
+                                                                  aInfos);
 
     // Content of the file
-    final UploadContentValidator aValidator = new UploadContentValidator (aStorage);
+    final UploadContentValidator aValidator = m_aUploadService.createContentValidator (aStorage);
     String sMain = null;
     if (aErrors.isEmpty ())
       sMain = _checkContent (aValidator, aRequest, sResourceType, aErrors, aWarnings, aInfos, aXsdEntries);
@@ -358,7 +364,7 @@ public final class XsdWizardService
           final ICommonsList <String> aDetails = new CommonsArrayList <> ();
           try
           {
-            if (!UploadService.validateContent (new UploadContentValidator (aOverlay),
+            if (!UploadService.validateContent (m_aUploadService.createContentValidator (aOverlay),
                                                 VESLoader.FILE_EXT_VES,
                                                 aVesBytes,
                                                 aDetails))

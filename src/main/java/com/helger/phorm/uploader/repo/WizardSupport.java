@@ -36,6 +36,8 @@ import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.diver.repo.IRepoStorageReadItem;
 import com.helger.diver.repo.RepoStorageKeyOfArtefact;
 import com.helger.phive.ves.engine.load.VESLoader;
+import com.helger.phorm.uploader.phorm.EBuiltInVESCheck;
+import com.helger.phorm.uploader.phorm.PhormRequirementResolver;
 import com.helger.diver.repo.toc.IRepoStorageWithToc;
 import com.helger.phive.ves.model.v1.VES1Marshaller;
 import com.helger.phive.ves.v10.VesLicenseType;
@@ -152,7 +154,8 @@ final class WizardSupport
   }
 
   /**
-   * Check the optional base VES: it must be a static coordinate and exist in the target repository.
+   * Check the optional base VES: it must be a static coordinate and exist either in the target
+   * repository or - if phorm is connected - as a rule set built into phorm.
    *
    * @return The coordinate of the base VES or <code>null</code> if there is none or on error (then
    *         the error list contains the reason).
@@ -162,7 +165,9 @@ final class WizardSupport
                                       @Nullable final DVRCoordinate aVesCoord,
                                       @NonNull final IRepoStorageWithToc aStorage,
                                       @NonNull final String sRepoID,
-                                      @NonNull final ICommonsList <String> aErrors)
+                                      @Nullable final PhormRequirementResolver aBuiltInResolver,
+                                      @NonNull final ICommonsList <String> aErrors,
+                                      @NonNull final ICommonsList <String> aInfos)
   {
     if (aRequest.getRequires () == null)
       return null;
@@ -185,12 +190,31 @@ final class WizardSupport
       if (aVesCoord != null && aRequires.getAsSingleID ().equals (aVesCoord.getAsSingleID ()))
         aErrors.add ("A VES cannot require itself");
       else
-        if (!aStorage.exists (RepoStorageKeyOfArtefact.of (aRequires, VESLoader.FILE_EXT_VES)))
-          aErrors.add ("The base VES '" +
-                       aRequires.getAsSingleID () +
-                       "' does not exist in the repository '" +
-                       sRepoID +
-                       "'. Only VES of the selected repository can be used as base (rules built into phorm are not supported yet)");
+        if (aStorage.exists (RepoStorageKeyOfArtefact.of (aRequires, VESLoader.FILE_EXT_VES)))
+          aInfos.add ("The base VES '" + aRequires.getAsSingleID () + "' is contained in the repository '" + sRepoID + "'");
+        else
+        {
+          // Not in the repository: maybe a rule set built into phorm
+          final EBuiltInVESCheck eBuiltIn = aBuiltInResolver == null ? null : aBuiltInResolver.check (aRequires);
+          if (eBuiltIn == EBuiltInVESCheck.FOUND)
+            aInfos.add ("The base VES '" + aRequires.getAsSingleID () + "' is a rule set built into phorm");
+          else
+            if (eBuiltIn == EBuiltInVESCheck.NOT_FOUND)
+              aErrors.add ("The base VES '" +
+                           aRequires.getAsSingleID () +
+                           "' exists neither in the repository '" +
+                           sRepoID +
+                           "' nor as a rule set built into phorm");
+            else
+              aErrors.add ("The base VES '" +
+                           aRequires.getAsSingleID () +
+                           "' does not exist in the repository '" +
+                           sRepoID +
+                           "'. " +
+                           (eBuiltIn == null ? "The connection to phorm is not configured, so the rule sets built into phorm cannot be used as base."
+                                             : "The rule sets built into phorm cannot be checked right now: " +
+                                               aBuiltInResolver.getUnavailableMessage ()));
+        }
     }
     return aRequires;
   }

@@ -32,7 +32,9 @@ import com.helger.diver.repo.ERepoDeletable;
 import com.helger.diver.repo.ERepoWritable;
 import com.helger.diver.repo.impl.RepoStorageInMemory;
 import com.helger.diver.repo.toc.IRepoStorageWithToc;
+import com.helger.phive.ves.engine.load.IVESRequirementResolver;
 import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.phorm.uploader.phorm.PhormService;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -48,6 +50,7 @@ public final class ValidateService
 
   private final RepositoryRegistry m_aRegistry;
   private final long m_nMaxSize;
+  private volatile IVESRequirementResolver m_aRequirementResolver;
 
   /**
    * Constructor
@@ -70,7 +73,24 @@ public final class ValidateService
   @NonNull
   public static ValidateService createDefault ()
   {
-    return new ValidateService (RepositoryRegistry.getInstance (), AppSettings.getUploadMaxSize ());
+    return new ValidateService (RepositoryRegistry.getInstance (),
+                                AppSettings.getUploadMaxSize ()).setRequirementResolver (PhormService.getInstance ()
+                                                                                                    .getRequirementResolver ());
+  }
+
+  /**
+   * Set the resolver that is used when a VES is checked, so that the rule sets built into phorm
+   * can be required.
+   *
+   * @param aRequirementResolver
+   *        The resolver. May be <code>null</code>.
+   * @return this for chaining
+   */
+  @NonNull
+  public ValidateService setRequirementResolver (@Nullable final IVESRequirementResolver aRequirementResolver)
+  {
+    m_aRequirementResolver = aRequirementResolver;
+    return this;
   }
 
   public long getMaxSize ()
@@ -88,13 +108,14 @@ public final class ValidateService
   }
 
   @NonNull
-  private static ValidationResult _check (@NonNull final IRepoStorageWithToc aRepo,
+  private ValidationResult _check (@NonNull final IRepoStorageWithToc aRepo,
                                           @Nullable final String sFileName,
                                           @NonNull final String sFileExt,
                                           @NonNull final byte [] aContent,
                                           @NonNull final String sSha256)
   {
-    final UploadContentValidator aValidator = new UploadContentValidator (aRepo);
+    final UploadContentValidator aValidator = UploadService.applyRequirementResolver (new UploadContentValidator (aRepo),
+                                                                                       m_aRequirementResolver);
     if (!aValidator.hasValidatorForExtension (sFileExt))
       return _invalid (sFileName, sFileExt, "There is no check for the file extension '" + sFileExt + "'", sSha256);
 

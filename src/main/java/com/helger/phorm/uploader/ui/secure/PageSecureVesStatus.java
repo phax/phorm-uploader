@@ -40,6 +40,7 @@ import com.helger.html.hc.impl.HCNodeList;
 import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
+import com.helger.phorm.uploader.repo.EVesStatusOutcome;
 import com.helger.phorm.uploader.repo.RepositoryAccessException;
 import com.helger.phorm.uploader.repo.RepositoryBrowseException;
 import com.helger.phorm.uploader.repo.RepositoryBrowser;
@@ -147,7 +148,9 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     }
   }
 
-  private void _showResult (@NonNull final HCNodeList aNodeList, @NonNull final VesStatusResult aResult)
+  private void _showResult (@NonNull final WebPageExecutionContext aWPEC,
+                            @NonNull final HCNodeList aNodeList,
+                            @NonNull final VesStatusResult aResult)
   {
     final HCDiv aBox = new HCDiv ();
     aBox.addChild (new HCDiv ().addChild (aResult.getOperation ().getDisplayText () +
@@ -165,6 +168,8 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
       aBox.addChild (aFindings);
     }
     aNodeList.addChild (aResult.isSuccess () ? success (aBox) : error (aBox));
+    if (aResult.getOutcome () == EVesStatusOutcome.CHANGED)
+      PhormUI.addReloadPart (aNodeList, aWPEC, aResult.getRepositoryID ());
   }
 
   private static void _addHidden (@NonNull final BootstrapForm aForm,
@@ -574,7 +579,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
         aNodeList.addChild (error ("Unknown operation."));
         return;
     }
-    _showResult (aNodeList, aResult);
+    _showResult (aWPEC, aNodeList, aResult);
   }
 
   // ---------------------------------------------------------------------------------------------

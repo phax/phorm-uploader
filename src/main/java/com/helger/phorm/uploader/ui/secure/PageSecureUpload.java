@@ -38,6 +38,7 @@ import com.helger.phorm.uploader.repo.RepositoryLoadResult;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.phorm.uploader.repo.UploadHelper;
 import com.helger.phorm.uploader.repo.UploadRequest;
+import com.helger.phorm.uploader.repo.EUploadOutcome;
 import com.helger.phorm.uploader.repo.UploadResult;
 import com.helger.phorm.uploader.repo.UploadService;
 import com.helger.phorm.uploader.repo.WormPolicy;
@@ -94,7 +95,9 @@ public final class PageSecureUpload extends AbstractAppWebPage
     return aSB.toString ();
   }
 
-  private void _showResult (@NonNull final HCNodeList aNodeList, @NonNull final UploadResult aResult)
+  private void _showResult (@NonNull final WebPageExecutionContext aWPEC,
+                            @NonNull final HCNodeList aNodeList,
+                            @NonNull final UploadResult aResult)
   {
     final HCDiv aBox = new HCDiv ();
     aBox.addChild (new HCDiv ().addChild (aResult.getOutcome ().getDisplayText () + ": " + aResult.getMessage ()));
@@ -120,7 +123,11 @@ public final class PageSecureUpload extends AbstractAppWebPage
     }
 
     if (aResult.getOutcome ().isSuccess ())
+    {
       aNodeList.addChild (success (aBox));
+      if (aResult.getOutcome () == EUploadOutcome.UPLOADED)
+        PhormUI.addReloadPart (aNodeList, aWPEC, aResult.getRepositoryID ());
+    }
     else
       aNodeList.addChild (error (aBox));
   }
@@ -196,7 +203,7 @@ public final class PageSecureUpload extends AbstractAppWebPage
                                                             },
                                                             sSha256,
                                                             !bUpload);
-          _showResult (aNodeList, aService.upload (aRequest));
+          _showResult (aWPEC, aNodeList, aService.upload (aRequest));
         }
     }
 

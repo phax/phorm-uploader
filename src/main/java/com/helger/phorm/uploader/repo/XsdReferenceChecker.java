@@ -64,14 +64,14 @@ final class XsdReferenceChecker
   {}
 
   /**
-   * Parse an XML Schema safely: no external entities and no external DTD are loaded.
+   * Parse an XML document (XML Schema, XSLT) safely: no external entities and no external DTD are loaded.
    *
    * @param aIS
    *        The XML to parse. May not be <code>null</code>.
    * @return <code>null</code> if it is not well-formed.
    */
   @Nullable
-  private static Document _parse (@NonNull final InputStream aIS)
+  static Document parseXML (@NonNull final InputStream aIS)
   {
     final DOMReaderSettings aDRS = new DOMReaderSettings ();
     aDRS.setFeatureValue (EXMLParserFeature.SECURE_PROCESSING, true)
@@ -118,7 +118,7 @@ final class XsdReferenceChecker
   {
     try (final InputStream aIS = new NonBlockingByteArrayInputStream (aContent))
     {
-      for (final String sLocation : _getSchemaLocations (_parse (aIS)))
+      for (final String sLocation : _getSchemaLocations (parseXML (aIS)))
         aErrors.add ("The XML Schema references '" +
                      sLocation +
                      "' (include, import, redefine or override). phive does not resolve references for a single XSD - upload a ZIP that contains all XML Schemas instead");
@@ -180,7 +180,7 @@ final class XsdReferenceChecker
           aErrors.add ("The ZIP contains no entry '" + sPath + "'");
           continue;
         }
-        aDoc = _parse (aIS);
+        aDoc = parseXML (aIS);
       }
       catch (final IOException ex)
       {

@@ -16,16 +16,10 @@
  */
 package com.helger.phorm.uploader.repo;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
-
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.concurrent.Immutable;
-import com.helger.annotation.style.ReturnsMutableObject;
-import com.helger.base.enforce.ValueEnforcer;
-import com.helger.base.string.StringHelper;
 
 /**
  * The input of the wizard "Publish XSD": an XML Schema (single <code>.xsd</code>) or a ZIP with the
@@ -37,30 +31,8 @@ import com.helger.base.string.StringHelper;
  * @author Philip Helger
  */
 @Immutable
-public final class XsdWizardRequest
+public final class XsdWizardRequest extends AbstractWizardRequest
 {
-  private final String m_sRepositoryID;
-  private final String m_sGroupID;
-  private final String m_sArtifactID;
-  private final String m_sVersion;
-  private final String m_sName;
-  private final String m_sReleased;
-  private final String m_sLicenseSpdxID;
-  private final String m_sLicenseName;
-  private final String m_sRequires;
-  private final String m_sResourceArtifactID;
-  private final String m_sResourceVersion;
-  private final String m_sMain;
-  private final String m_sFileName;
-  private final byte [] m_aContent;
-
-  @Nullable
-  private static String _trim (@Nullable final String s)
-  {
-    final String ret = StringHelper.trim (s);
-    return StringHelper.isEmpty (ret) ? null : ret;
-  }
-
   /**
    * Constructor
    *
@@ -116,122 +88,32 @@ public final class XsdWizardRequest
                            @Nullable final String sFileName,
                            @NonNull final byte [] aContent)
   {
-    ValueEnforcer.notNull (aContent, "Content");
-    m_sRepositoryID = _trim (sRepositoryID);
-    m_sGroupID = _trim (sGroupID);
-    m_sArtifactID = _trim (sArtifactID);
-    m_sVersion = _trim (sVersion);
-    m_sName = _trim (sName);
-    m_sReleased = _trim (sReleased);
-    m_sLicenseSpdxID = _trim (sLicenseSpdxID);
-    m_sLicenseName = _trim (sLicenseName);
-    m_sRequires = _trim (sRequires);
-    m_sResourceArtifactID = _trim (sResourceArtifactID);
-    m_sResourceVersion = _trim (sResourceVersion);
-    m_sMain = _trim (sMain);
-    m_sFileName = _trim (sFileName);
-    m_aContent = aContent;
+    super (sRepositoryID,
+           sGroupID,
+           sArtifactID,
+           sVersion,
+           sName,
+           sReleased,
+           sLicenseSpdxID,
+           sLicenseName,
+           sRequires,
+           sResourceArtifactID,
+           sResourceVersion,
+           sMain,
+           sFileName,
+           aContent);
   }
 
-  @Nullable
-  public String getRepositoryID ()
+  @Override
+  @NonNull
+  protected String getDefaultResourceSuffix ()
   {
-    return m_sRepositoryID;
-  }
-
-  @Nullable
-  public String getGroupID ()
-  {
-    return m_sGroupID;
-  }
-
-  @Nullable
-  public String getArtifactID ()
-  {
-    return m_sArtifactID;
-  }
-
-  @Nullable
-  public String getVersion ()
-  {
-    return m_sVersion;
-  }
-
-  @Nullable
-  public String getName ()
-  {
-    return m_sName;
-  }
-
-  @Nullable
-  public String getReleased ()
-  {
-    return m_sReleased;
-  }
-
-  @Nullable
-  public String getLicenseSpdxID ()
-  {
-    return m_sLicenseSpdxID;
-  }
-
-  @Nullable
-  public String getLicenseName ()
-  {
-    return m_sLicenseName;
-  }
-
-  @Nullable
-  public String getRequires ()
-  {
-    return m_sRequires;
+    return "-xsd";
   }
 
   /**
-   * @return The artifact ID of the resource, never empty if the artifact ID of the VES is set.
-   */
-  @Nullable
-  public String getResourceArtifactID ()
-  {
-    if (m_sResourceArtifactID != null)
-      return m_sResourceArtifactID;
-    return m_sArtifactID == null ? null : m_sArtifactID + "-xsd";
-  }
-
-  /**
-   * @return The version of the resource, defaults to the version of the VES.
-   */
-  @Nullable
-  public String getResourceVersion ()
-  {
-    return m_sResourceVersion != null ? m_sResourceVersion : m_sVersion;
-  }
-
-  @Nullable
-  public String getMain ()
-  {
-    return m_sMain;
-  }
-
-  @Nullable
-  public String getFileName ()
-  {
-    return m_sFileName;
-  }
-
-  /**
-   * @return The file extension with a leading dot in lower case, e.g. <code>.zip</code>.
-   *         <code>null</code> if the file has none.
-   */
-  @Nullable
-  public String getFileExt ()
-  {
-    return UploadHelper.getFileExt (m_sFileName);
-  }
-
-  /**
-   * @return The resource type of the VES (<code>xsd</code> or <code>zip</code>) or
-   *         <code>null</code> if the file extension is not supported.
+   * @return <code>xsd</code> for a single XML Schema, <code>zip</code> for a ZIP, <code>null</code>
+   *         for any other file extension or if there is no file name.
    */
   @Nullable
   public String getResourceType ()
@@ -242,41 +124,5 @@ public final class XsdWizardRequest
     if (".zip".equals (sExt))
       return "zip";
     return null;
-  }
-
-  /**
-   * @return The content of the file. This is the internal array, it must not be modified.
-   */
-  @NonNull
-  @ReturnsMutableObject
-  public byte [] getContent ()
-  {
-    return m_aContent;
-  }
-
-  /**
-   * @return A fingerprint of all inputs including the content. It is used to find out if a check
-   *         result is still valid.
-   */
-  @NonNull
-  public String getFingerprint ()
-  {
-    final StringBuilder aSB = new StringBuilder ();
-    for (final String s : new String [] { m_sRepositoryID,
-                                          m_sGroupID,
-                                          m_sArtifactID,
-                                          m_sVersion,
-                                          m_sName,
-                                          m_sReleased,
-                                          m_sLicenseSpdxID,
-                                          m_sLicenseName,
-                                          m_sRequires,
-                                          getResourceArtifactID (),
-                                          getResourceVersion (),
-                                          m_sMain,
-                                          m_sFileName == null ? null : m_sFileName.toLowerCase (Locale.ROOT) })
-      aSB.append (s == null ? "" : s).append ('\u0001');
-    aSB.append (UploadHelper.getSha256Hex (m_aContent));
-    return UploadHelper.getSha256Hex (aSB.toString ().getBytes (StandardCharsets.UTF_8));
   }
 }

@@ -26,44 +26,47 @@ import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 
 /**
- * The result of the check of the wizard "Publish XSD" (the dry run): what would be written, the
+ * The result of the check of a publishing wizard (the dry run): what would be written, the
  * generated VES, and all findings. Nothing was written when this object was created.
  *
  * @author Philip Helger
  */
 @Immutable
-public final class XsdWizardPlan
+public final class WizardPlan
 {
   private final ICommonsList <String> m_aErrors;
   private final ICommonsList <String> m_aWarnings;
   private final ICommonsList <String> m_aInfos;
-  private final ICommonsList <XsdWizardPlanItem> m_aItems;
+  private final ICommonsList <WizardPlanItem> m_aItems;
   private final String m_sVesXml;
+  private final byte [] m_aResourceBytes;
   private final String m_sMain;
-  private final ICommonsList <String> m_aXsdEntries;
+  private final ICommonsList <String> m_aMainCandidates;
   private final VersionSuggestion m_aVersionSuggestion;
 
-  XsdWizardPlan (@NonNull final ICommonsList <String> aErrors,
+  WizardPlan (@NonNull final ICommonsList <String> aErrors,
                  @NonNull final ICommonsList <String> aWarnings,
                  @NonNull final ICommonsList <String> aInfos,
-                 @NonNull final ICommonsList <XsdWizardPlanItem> aItems,
+                 @NonNull final ICommonsList <WizardPlanItem> aItems,
                  @Nullable final String sVesXml,
+                 final byte @Nullable [] aResourceBytes,
                  @Nullable final String sMain,
-                 @NonNull final ICommonsList <String> aXsdEntries,
+                 @NonNull final ICommonsList <String> aMainCandidates,
                  @Nullable final VersionSuggestion aVersionSuggestion)
   {
     ValueEnforcer.notNull (aErrors, "Errors");
     ValueEnforcer.notNull (aWarnings, "Warnings");
     ValueEnforcer.notNull (aInfos, "Infos");
     ValueEnforcer.notNull (aItems, "Items");
-    ValueEnforcer.notNull (aXsdEntries, "XsdEntries");
+    ValueEnforcer.notNull (aMainCandidates, "MainCandidates");
     m_aErrors = new CommonsArrayList <> (aErrors);
     m_aWarnings = new CommonsArrayList <> (aWarnings);
     m_aInfos = new CommonsArrayList <> (aInfos);
     m_aItems = new CommonsArrayList <> (aItems);
     m_sVesXml = sVesXml;
+    m_aResourceBytes = aResourceBytes;
     m_sMain = sMain;
-    m_aXsdEntries = new CommonsArrayList <> (aXsdEntries);
+    m_aMainCandidates = new CommonsArrayList <> (aMainCandidates);
     m_aVersionSuggestion = aVersionSuggestion;
   }
 
@@ -120,7 +123,7 @@ public final class XsdWizardPlan
    */
   @NonNull
   @ReturnsMutableCopy
-  public ICommonsList <XsdWizardPlanItem> getAllItems ()
+  public ICommonsList <WizardPlanItem> getAllItems ()
   {
     return m_aItems.getClone ();
   }
@@ -135,8 +138,17 @@ public final class XsdWizardPlan
   }
 
   /**
-   * @return The path of the main XML Schema inside the ZIP that is used. <code>null</code> for a
-   *         single XSD or if it is not known.
+   * @return The bytes of the resource that are written before the VES. For a wizard that converts
+   *         the input this is not the uploaded file. <code>null</code> if the check failed.
+   */
+  byte @Nullable [] getResourceBytes ()
+  {
+    return m_aResourceBytes;
+  }
+
+  /**
+   * @return The path of the main file (XML Schema or Schematron) inside the ZIP that is used. <code>null</code> for a
+   *         single file or if it is not known.
    */
   @Nullable
   public String getMain ()
@@ -145,14 +157,14 @@ public final class XsdWizardPlan
   }
 
   /**
-   * @return The paths of all XML Schemas inside the uploaded ZIP, to select the main one from.
-   *         Empty for a single XSD.
+   * @return The paths of all candidates for the main file inside the uploaded ZIP (XML Schemas or Schematrons), to select the main one from.
+   *         Empty for a single file.
    */
   @NonNull
   @ReturnsMutableCopy
-  public ICommonsList <String> getAllXsdEntries ()
+  public ICommonsList <String> getAllMainCandidates ()
   {
-    return m_aXsdEntries.getClone ();
+    return m_aMainCandidates.getClone ();
   }
 
   /**

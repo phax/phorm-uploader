@@ -32,6 +32,7 @@ public final class CMenuSecure
   public static final String MENU_VALIDATE = "validate";
   public static final String MENU_UPLOAD = "upload";
   public static final String MENU_PUBLISH_XSD = "publish_xsd";
+  public static final String MENU_PUBLISH_SCHEMATRON = "publish_schematron";
   public static final String MENU_VES_STATUS = "ves_status";
 
   public static final String MENU_ACCOUNT = "account";

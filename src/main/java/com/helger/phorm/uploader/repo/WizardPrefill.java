@@ -28,7 +28,7 @@ import com.helger.annotation.concurrent.Immutable;
  * @author Philip Helger
  */
 @Immutable
-public final class XsdWizardPrefill
+public final class WizardPrefill
 {
   private final String m_sError;
   private final String m_sGroupID;
@@ -41,8 +41,10 @@ public final class XsdWizardPrefill
   private final String m_sRequires;
   private final String m_sResourceArtifactID;
   private final String m_sMain;
+  private final String m_sResourceType;
+  private final String m_sEngine;
 
-  XsdWizardPrefill (@Nullable final String sError,
+  WizardPrefill (@Nullable final String sError,
                     @Nullable final String sGroupID,
                     @Nullable final String sArtifactID,
                     @Nullable final String sVersion,
@@ -52,7 +54,9 @@ public final class XsdWizardPrefill
                     @Nullable final String sLicenseName,
                     @Nullable final String sRequires,
                     @Nullable final String sResourceArtifactID,
-                    @Nullable final String sMain)
+                    @Nullable final String sMain,
+                    @Nullable final String sResourceType,
+                    @Nullable final String sEngine)
   {
     m_sError = sError;
     m_sGroupID = sGroupID;
@@ -65,12 +69,14 @@ public final class XsdWizardPrefill
     m_sRequires = sRequires;
     m_sResourceArtifactID = sResourceArtifactID;
     m_sMain = sMain;
+    m_sResourceType = sResourceType;
+    m_sEngine = sEngine;
   }
 
   @NonNull
-  static XsdWizardPrefill createError (@NonNull final String sError)
+  static WizardPrefill createError (@NonNull final String sError)
   {
-    return new XsdWizardPrefill (sError, null, null, null, null, null, null, null, null, null, null);
+    return new WizardPrefill (sError, null, null, null, null, null, null, null, null, null, null, null, null);
   }
 
   /**
@@ -148,5 +154,25 @@ public final class XsdWizardPrefill
   public String getMain ()
   {
     return m_sMain;
+  }
+
+  /**
+   * @return The resource type of the Schematron section (<code>sch</code> or <code>xslt</code>).
+   *         <code>null</code> for an XSD.
+   */
+  @Nullable
+  public String getResourceType ()
+  {
+    return m_sResourceType;
+  }
+
+  /**
+   * @return The engine ID of the Schematron section. <code>null</code> for an XSD or if none is
+   *         set.
+   */
+  @Nullable
+  public String getEngine ()
+  {
+    return m_sEngine;
   }
 }

@@ -28,7 +28,7 @@ import com.helger.base.enforce.ValueEnforcer;
  * @author Philip Helger
  */
 @Immutable
-public final class XsdWizardPlanItem
+public final class WizardPlanItem
 {
   private final boolean m_bVES;
   private final String m_sCoordinate;
@@ -37,7 +37,7 @@ public final class XsdWizardPlanItem
   private final String m_sSha256;
   private final EWizardItemState m_eState;
 
-  XsdWizardPlanItem (final boolean bVES,
+  WizardPlanItem (final boolean bVES,
                      @NonNull @Nonempty final String sCoordinate,
                      @NonNull @Nonempty final String sFileExt,
                      final long nSize,

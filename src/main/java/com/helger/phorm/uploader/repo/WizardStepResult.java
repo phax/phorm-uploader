@@ -28,13 +28,13 @@ import com.helger.base.enforce.ValueEnforcer;
  * @author Philip Helger
  */
 @Immutable
-public final class XsdWizardStepResult
+public final class WizardStepResult
 {
-  private final XsdWizardPlanItem m_aItem;
+  private final WizardPlanItem m_aItem;
   private final EWizardStepState m_eState;
   private final String m_sMessage;
 
-  XsdWizardStepResult (@NonNull final XsdWizardPlanItem aItem,
+  WizardStepResult (@NonNull final WizardPlanItem aItem,
                        @NonNull final EWizardStepState eState,
                        @Nullable final String sMessage)
   {
@@ -46,7 +46,7 @@ public final class XsdWizardStepResult
   }
 
   @NonNull
-  public XsdWizardPlanItem getItem ()
+  public WizardPlanItem getItem ()
   {
     return m_aItem;
   }

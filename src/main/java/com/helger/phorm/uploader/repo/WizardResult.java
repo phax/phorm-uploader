@@ -25,22 +25,22 @@ import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 
 /**
- * The result of the commit of the wizard "Publish XSD".
+ * The result of the commit of a publishing wizard.
  *
  * @author Philip Helger
  */
 @Immutable
-public final class XsdWizardResult
+public final class WizardResult
 {
   private final EWizardOutcome m_eOutcome;
   private final String m_sMessage;
-  private final XsdWizardPlan m_aPlan;
-  private final ICommonsList <XsdWizardStepResult> m_aSteps;
+  private final WizardPlan m_aPlan;
+  private final ICommonsList <WizardStepResult> m_aSteps;
 
-  XsdWizardResult (@NonNull final EWizardOutcome eOutcome,
+  WizardResult (@NonNull final EWizardOutcome eOutcome,
                    @NonNull final String sMessage,
-                   @NonNull final XsdWizardPlan aPlan,
-                   @NonNull final ICommonsList <XsdWizardStepResult> aSteps)
+                   @NonNull final WizardPlan aPlan,
+                   @NonNull final ICommonsList <WizardStepResult> aSteps)
   {
     ValueEnforcer.notNull (eOutcome, "Outcome");
     ValueEnforcer.notNull (sMessage, "Message");
@@ -68,14 +68,14 @@ public final class XsdWizardResult
    * @return The plan that was checked inside the commit, under the write lock of the repository.
    */
   @NonNull
-  public XsdWizardPlan getPlan ()
+  public WizardPlan getPlan ()
   {
     return m_aPlan;
   }
 
   @NonNull
   @ReturnsMutableCopy
-  public ICommonsList <XsdWizardStepResult> getAllSteps ()
+  public ICommonsList <WizardStepResult> getAllSteps ()
   {
     return m_aSteps.getClone ();
   }

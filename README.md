@@ -34,3 +34,10 @@ v0.1.0 - work in progress
   The form can be prefilled from an existing VES of the repository.
   References of the XML Schemas in a ZIP must be resolvable inside the ZIP.
   The limits of a ZIP are configured with `phorm.uploader.upload.zip.max-unzipped-size` (default 50 MB) and `phorm.uploader.upload.zip.max-entry-count` (default 10000), as in phive.
+* Added the wizard "Publish Schematron / XSLT" (role `uploader`): upload a Schematron (`.sch`), a ZIP with a Schematron and the files it includes, or a single XSLT (`.xslt`, `.xsl`), and the VES is generated and uploaded after the file.
+  Modes: the Schematron as is (resource type `sch` with the engine ISO Schematron, SchXslt or SchXslt2 in the VES, default SchXslt2), the Schematron transpiled to an XSLT in memory before the upload (same three transpilers; only the XSLT is uploaded, as resource type `xslt` without an engine), or an XSLT as is.
+  The check, the publishing order, the WORM policy, the version suggestion and the form prefill are the same as for "Publish XSD".
+  The includes and abstract patterns of a ZIP are resolved in memory (`SchematronZipResolver` of phive), so the stored Schematron or XSLT is not identical to the main file of the ZIP; the SHA-256 of the uploaded file, the mode, the engine and the version of ph-schematron are part of the audit record.
+  An XSLT must be a single file without `xsl:include` and `xsl:import`; a single `.sch` must not include other files.
+  The names inside an XSLT transpiled with SchXslt or SchXslt2 differ from run to run; a repeated run with the same input, engine and ph-schematron version keeps the XSLT that is already in the repository.
+* Updated ph-schematron to 11.1.0-SNAPSHOT (for the in-memory conversion of a Schematron to an XSLT).

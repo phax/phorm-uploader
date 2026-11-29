@@ -16,3 +16,5 @@ v0.1.0 - work in progress
 * The initial password of the predefined administrator can be configured with `phorm.uploader.admin.initial-password`.
   If it is not configured, the default password is used, a warning is logged and a notice is shown on the start page until the password was changed.
 * Added the repository registry: the ph-diver repository configuration file (`phorm.uploader.repository.config`, types `localfs`, `http` and `aws-s3`) is read on startup and on demand, and the new page "Repositories" shows the state of every repository.
+* Added the page "Browse": groups and artifacts (if the repository has a top-level table of contents), the versions of an artefact with SNAPSHOT/release marking, and the lookup of an artefact with its existence and stored SHA-256, like `scuba versions` and `scuba exists`.
+* Added an optional "Probe" for repositories whose readability is "Not verified" (`http`, `aws-s3`); the time limit is configured with `phorm.uploader.repository.probe-timeout-ms`.

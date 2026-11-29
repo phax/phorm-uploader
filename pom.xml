@@ -71,7 +71,7 @@
     <ph-web.version>11.5.1</ph-web.version>
     <ph-oton.version>10.9.0</ph-oton.version>
     <ph-oton-bootstrap5.version>1.0.3</ph-oton-bootstrap5.version>
-    <ph-diver.version>4.4.0</ph-diver.version>
+    <ph-diver.version>4.5.0</ph-diver.version>
     <ph-scuba.version>1.2.0-SNAPSHOT</ph-scuba.version>
   </properties>
 
@@ -131,6 +131,11 @@
   </dependencyManagement>
 
   <dependencies>
+    <dependency>
+      <groupId>com.helger.scuba</groupId>
+      <artifactId>ph-scuba-core</artifactId>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>com.helger.diver</groupId>
       <artifactId>ph-diver-repo-config</artifactId>

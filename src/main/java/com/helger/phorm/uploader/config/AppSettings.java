@@ -89,4 +89,12 @@ public final class AppSettings
   {
     return getConfig ().getAsString ("phorm.uploader.repository.config");
   }
+
+  /**
+   * @return The maximum duration in milliseconds of probing a repository. Defaults to 10000.
+   */
+  public static long getRepositoryProbeTimeoutMillis ()
+  {
+    return getConfig ().getAsLong ("phorm.uploader.repository.probe-timeout-ms", 10_000L);
+  }
 }

@@ -16,7 +16,11 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,6 +46,8 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
   private final SimpleReadWriteLock m_aRWLock = new SimpleReadWriteLock ();
   @GuardedBy ("m_aRWLock")
   private RepositoryLoadResult m_aResult;
+  @GuardedBy ("m_aRWLock")
+  private final Map <String, RepositoryProbeResult> m_aProbeResults = new HashMap <> ();
 
   /**
    * @deprecated Only called via reflection
@@ -102,10 +108,48 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
     final RepositoryLoadResult aOldResult = m_aRWLock.writeLockedGet ( () -> {
       final RepositoryLoadResult ret = m_aResult;
       m_aResult = aNewResult;
+      // Probe results belong to the old storages
+      m_aProbeResults.clear ();
       return ret;
     });
     if (aOldResult != null)
       aOldResult.close ();
     return aNewResult;
+  }
+
+  /**
+   * @param sID
+   *        The repository ID. May be <code>null</code>.
+   * @return The result of the last probe of the repository since the last (re)load or
+   *         <code>null</code> if it was not probed.
+   */
+  @Nullable
+  public RepositoryProbeResult getProbeResult (@Nullable final String sID)
+  {
+    return m_aRWLock.readLockedGet ( () -> m_aProbeResults.get (sID));
+  }
+
+  /**
+   * Actively probe the repository with the provided ID, see {@link RepositoryProber}. The result is
+   * kept until the next reload.
+   *
+   * @param sID
+   *        The repository ID. May be <code>null</code>.
+   * @return <code>null</code> if there is no such repository.
+   */
+  @Nullable
+  public RepositoryProbeResult probe (@Nullable final String sID)
+  {
+    final RepositoryLoadResult aLoadResult = getLoadResult ();
+    final RepositoryEntry aEntry = aLoadResult.getEntryOfID (sID);
+    if (aEntry == null)
+      return null;
+    final RepositoryProbeResult ret = RepositoryProber.probe (aEntry, AppSettings.getRepositoryProbeTimeoutMillis ());
+    m_aRWLock.writeLocked ( () -> {
+      // Ignore the result if the configuration was reloaded in the meantime
+      if (m_aResult == aLoadResult)
+        m_aProbeResults.put (sID, ret);
+    });
+    return ret;
   }
 }

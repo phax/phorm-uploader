@@ -67,6 +67,7 @@ public final class MenuSecure
 
     // Visible for every user that can log in, see AppLoginManager
     aMenuTree.createRootItem (new PageSecureRepositories (CMenuSecure.MENU_REPOSITORIES));
+    aMenuTree.createRootItem (new PageSecureBrowse (CMenuSecure.MENU_BROWSE));
 
     // Account of the current user
     {

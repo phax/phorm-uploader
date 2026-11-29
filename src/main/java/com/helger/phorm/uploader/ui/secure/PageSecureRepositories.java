@@ -22,6 +22,7 @@ import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.html.hc.html.forms.HCHiddenField;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.html.tabular.HCRow;
@@ -29,11 +30,14 @@ import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.repo.ERepositoryAccess;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryLoadResult;
+import com.helger.phorm.uploader.repo.RepositoryProbeResult;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.audit.AuditHelper;
+import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
 import com.helger.photon.bootstrap5.buttongroup.BootstrapButtonToolbar;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
 import com.helger.photon.bootstrap5.table.BootstrapTable;
@@ -51,6 +55,10 @@ public final class PageSecureRepositories extends AbstractAppWebPage
 {
   /** The audit action of reloading the repository configuration */
   private static final String AUDIT_RELOAD = "repositories-reload";
+  /** The action of probing a repository */
+  static final String ACTION_PROBE = "probe";
+  /** The request parameter with the ID of the repository to probe */
+  static final String PARAM_REPOSITORY = "repo";
 
   public PageSecureRepositories (@NonNull @Nonempty final String sID)
   {
@@ -101,6 +109,24 @@ public final class PageSecureRepositories extends AbstractAppWebPage
       }
     }
 
+    // Probing only reads and is time limited - allowed for every user that can open this page
+    if (aWPEC.hasAction (ACTION_PROBE) && aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST)
+    {
+      final String sRepoID = aWPEC.params ().getAsStringTrimmed (PARAM_REPOSITORY);
+      final RepositoryProbeResult aProbe = aRegistry.probe (sRepoID);
+      if (aProbe == null)
+        aNodeList.addChild (error ("The repository to probe does not exist."));
+      else
+        aNodeList.addChild (aProbe.getReadable () == ERepositoryAccess.YES ? success ("Probe of repository '" +
+                                                                                      sRepoID +
+                                                                                      "': " +
+                                                                                      aProbe.getMessage ())
+                                                                           : warn ("Probe of repository '" +
+                                                                                   sRepoID +
+                                                                                   "': " +
+                                                                                   aProbe.getMessage ()));
+    }
+
     final RepositoryLoadResult aResult = aRegistry.getLoadResult ();
 
     if (!aResult.isConfigured ())
@@ -137,7 +163,27 @@ public final class PageSecureRepositories extends AbstractAppWebPage
         aRow.addCell (aEntry.getID ());
         aRow.addCell (aEntry.getType ());
         aRow.addCell (aEntry.getLocation () == null ? "" : aEntry.getLocation ());
-        aRow.addCell (aEntry.getReadable ().getDisplayText ());
+        final RepositoryProbeResult aProbeResult = aRegistry.getProbeResult (aEntry.getID ());
+        if (aProbeResult != null && aEntry.isOpen () && aEntry.getReadable () == ERepositoryAccess.UNKNOWN)
+        {
+          // Replace "Not verified" with the result of the probe
+          final HCDiv aReadable = new HCDiv ();
+          aReadable.addChild (aProbeResult.getReadable ().getDisplayText () +
+                              (aProbeResult.getReadable () == ERepositoryAccess.UNKNOWN ? "" : " (probed)"));
+          aRow.addCell (aReadable);
+        }
+        else
+          if (aEntry.isOpen () && aEntry.getReadable () == ERepositoryAccess.UNKNOWN)
+          {
+            final BootstrapForm aProbeForm = getUIHandler ().createFormSelf (aWPEC);
+            aProbeForm.addChild (new HCDiv ().addChild (aEntry.getReadable ().getDisplayText ()));
+            aProbeForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION, ACTION_PROBE));
+            aProbeForm.addChild (new HCHiddenField (PARAM_REPOSITORY, aEntry.getID ()));
+            aProbeForm.addChild (new BootstrapSubmitButton ().addChild ("Probe"));
+            aRow.addCell (aProbeForm);
+          }
+          else
+            aRow.addCell (aEntry.getReadable ().getDisplayText ());
 
         // Writable: not configured is not an error
         String sWritable = aEntry.getWritable ().getDisplayText ();
@@ -152,6 +198,8 @@ public final class PageSecureRepositories extends AbstractAppWebPage
           _addTexts (aMessages, aEntry.getAllErrors ());
         }
         _addTexts (aMessages, aEntry.getAllWarnings ());
+        if (aProbeResult != null)
+          aMessages.addChild (new HCDiv ().addChild ("Probe: " + aProbeResult.getMessage ()));
         aRow.addCell (aMessages);
       }
       aNodeList.addChild (aTable);

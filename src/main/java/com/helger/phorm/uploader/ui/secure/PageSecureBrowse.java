@@ -32,6 +32,8 @@ import com.helger.html.hc.html.tabular.HCRow;
 import com.helger.html.hc.html.textlevel.HCA;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
+import com.helger.phorm.uploader.repo.IRepositoryAction;
+import com.helger.phorm.uploader.repo.RepositoryAccessException;
 import com.helger.phorm.uploader.repo.RepositoryArtefactInfo;
 import com.helger.phorm.uploader.repo.RepositoryBrowseException;
 import com.helger.phorm.uploader.repo.RepositoryBrowser;
@@ -82,6 +84,22 @@ public final class PageSecureBrowse extends AbstractAppWebPage
     return aWPEC.getSelfHref ().add (PARAM_REPO, aEntry.getID ());
   }
 
+  /**
+   * Run a read on the storage of a repository while holding the registry lock, so that a reload of
+   * the repository configuration cannot close the storage in the meantime.
+   */
+  private static <T> T _read (@NonNull final RepositoryEntry aEntry, @NonNull final IRepositoryAction <T> aAction)
+  {
+    try
+    {
+      return RepositoryRegistry.getInstance ().withReadAccess (aEntry.getID (), aAction);
+    }
+    catch (final RepositoryAccessException ex)
+    {
+      throw new RepositoryBrowseException (ex.getMessage ());
+    }
+  }
+
   private void _showGroups (@NonNull final WebPageExecutionContext aWPEC,
                             @NonNull final HCNodeList aNodeList,
                             @NonNull final RepositoryEntry aEntry,
@@ -93,14 +111,14 @@ public final class PageSecureBrowse extends AbstractAppWebPage
     if (StringHelper.isEmpty (sGroup))
     {
       aDiv.addChild (new HCDiv ().addChild ("Top level groups:"));
-      aGroups = RepositoryBrowser.getTopLevelGroups (aEntry);
+      aGroups = _read (aEntry, RepositoryBrowser::getTopLevelGroups);
       aArtifacts = null;
     }
     else
     {
       aDiv.addChild (new HCDiv ().addChild ("Group ").addChild (new HCCode ().addChild (sGroup)).addChild (":"));
-      aGroups = RepositoryBrowser.getSubGroups (aEntry, sGroup);
-      aArtifacts = RepositoryBrowser.getArtifacts (aEntry, sGroup);
+      aGroups = _read (aEntry, e -> RepositoryBrowser.getSubGroups (e, sGroup));
+      aArtifacts = _read (aEntry, e -> RepositoryBrowser.getArtifacts (e, sGroup));
     }
     if (aGroups.isEmpty () && (aArtifacts == null || aArtifacts.isEmpty ()))
       aDiv.addChild (new HCDiv ().addChild ("Nothing found."));
@@ -128,7 +146,7 @@ public final class PageSecureBrowse extends AbstractAppWebPage
                                     .addChild (" in repository ")
                                     .addChild (new HCCode ().addChild (aEntry.getID ()))
                                     .addChild (":"));
-    final ICommonsList <RepositoryVersionInfo> aVersions = RepositoryBrowser.getVersions (aEntry, sGroup, sArtifact);
+    final ICommonsList <RepositoryVersionInfo> aVersions = _read (aEntry, e -> RepositoryBrowser.getVersions (e, sGroup, sArtifact));
     if (aVersions.isEmpty ())
     {
       aNodeList.addChild (warn ("The repository contains no version of '" + sGroup + ":" + sArtifact + "'."));
@@ -184,7 +202,7 @@ public final class PageSecureBrowse extends AbstractAppWebPage
       return;
     }
 
-    final RepositoryArtefactInfo aInfo = RepositoryBrowser.lookup (aEntry, aCoord, sFileExt);
+    final RepositoryArtefactInfo aInfo = _read (aEntry, e -> RepositoryBrowser.lookup (e, aCoord, sFileExt));
     final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star ());
     aTable.addBodyRow ().addCells ("Repository", aEntry.getID ());
     aTable.addBodyRow ().addCells ("Coordinate", aInfo.getCoordinate ());
@@ -243,7 +261,7 @@ public final class PageSecureBrowse extends AbstractAppWebPage
     try
     {
       // Drill down only if the repository can list its groups
-      if (RepositoryBrowser.canEnumerate (aEntry))
+      if (_read (aEntry, RepositoryBrowser::canEnumerate).booleanValue ())
       {
         aNodeList.addChild (new HCDiv ().addChild (new HCCode ().addChild (aEntry.getID ()))
                                         .addChild (" - groups and artifacts as of the time the repository was read"));

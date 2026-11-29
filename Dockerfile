@@ -44,6 +44,12 @@ COPY --chmod=0444 target/phorm-uploader-*-SNAPSHOT.jar /app.jar
 
 EXPOSE 8080
 
+# Liveness: "/ping" only tells that the process answers. The readiness ("/ready") must not be used here:
+# a container that is merely not ready (e.g. broken repository configuration) must not be restarted in a loop.
+# The alpine image provides wget via BusyBox. The port is the default of the application.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD wget -q -O /dev/null http://localhost:8080/ping || exit 1
+
 # Disable the HotSpot Base64 intrinsic as mitigation for CVE-2026-114938 ("Java2Shell")
 ENTRYPOINT ["java", \
             "-XX:-UseBASE64Intrinsics", \

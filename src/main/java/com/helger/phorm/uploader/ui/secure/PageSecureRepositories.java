@@ -28,7 +28,6 @@ import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.html.tabular.HCRow;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
-import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
@@ -80,7 +79,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
 
     // Reloading is only possible by POST and only for administrators
     if (aWPEC.hasAction (CPageParam.ACTION_PERFORM) &&
-        aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST)
+        isPostWithValidNonce (aWPEC))
     {
       if (!bIsAdmin)
       {
@@ -110,7 +109,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
     }
 
     // Probing only reads and is time limited - allowed for every user that can open this page
-    if (aWPEC.hasAction (ACTION_PROBE) && aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST)
+    if (aWPEC.hasAction (ACTION_PROBE) && isPostWithValidNonce (aWPEC))
     {
       final String sRepoID = aWPEC.params ().getAsStringTrimmed (PARAM_REPOSITORY);
       final RepositoryProbeResult aProbe = aRegistry.probe (sRepoID);
@@ -175,7 +174,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
         else
           if (aEntry.isOpen () && aEntry.getReadable () == ERepositoryAccess.UNKNOWN)
           {
-            final BootstrapForm aProbeForm = getUIHandler ().createFormSelf (aWPEC);
+            final BootstrapForm aProbeForm = createFormSelfWithNonce (aWPEC);
             aProbeForm.addChild (new HCDiv ().addChild (aEntry.getReadable ().getDisplayText ()));
             aProbeForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION, ACTION_PROBE));
             aProbeForm.addChild (new HCHiddenField (PARAM_REPOSITORY, aEntry.getID ()));
@@ -210,7 +209,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
 
     if (bIsAdmin)
     {
-      final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+      final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       final BootstrapButtonToolbar aToolbar = aForm.addAndReturnChild (new BootstrapButtonToolbar (aWPEC));
       aToolbar.addHiddenField (CPageParam.PARAM_ACTION, CPageParam.ACTION_PERFORM);
       aToolbar.addSubmitButton ("Reload the repository configuration");

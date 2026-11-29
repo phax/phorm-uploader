@@ -50,3 +50,15 @@ v0.1.0 - work in progress
   The text field of the base VES suggests the VES of the selected repository and the built-in rule sets of phorm (not the deprecated ones and not those loaded from an external repository); the plan refuses a base VES that is in neither place.
   The content check of ph-scuba and phive uses a requirement resolver that only confirms the VESID against the list of phorm, because the uploader never executes a validation.
   Updated phorm-client to 1.1.0-SNAPSHOT, ph-commons to 12.9.0 and ph-web to 11.5.2.
+* Added the health check `/ping` (answers `pong`, no dependency on repositories or phorm) and the readiness check `/ready` (HTTP 200 and `{"ready":true}`, or HTTP 503 and `{"ready":false}`, without a reason).
+  The application is ready if the repository configuration was read, at least one repository is open and the user and audit data of ph-oton is usable; phorm and the writability of a single repository are not part of it.
+  Neither needs a login.
+  The time limit of the readiness check is configured with `phorm.uploader.ready.timeout` (default `2s`).
+  The Docker image uses `/ping` for its `HEALTHCHECK`.
+* Added the CSRF protection of all state changing forms of this application (upload, wizards, VES status, reload of the repository configuration and of phorm, probe): a POST request needs the nonce of the session, the pages of ph-oton were already protected.
+* Added the security headers `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` to every response, and the CSP directives `frame-ancestors`, `form-action` and `base-uri` to the application pages.
+  The header `Strict-Transport-Security` is only sent for HTTPS requests (also behind a proxy with `X-Forwarded-Proto: https`) and only if `phorm.uploader.security.hsts.enabled` is `true` (default `false`); the `max-age` is configured with `phorm.uploader.security.hsts.max-age-seconds` (default one year).
+* The page "Browse" now reads the repositories while holding the registry lock, so that a reload of the repository configuration cannot close a storage in use.
+* The application refuses to start in production mode (`global.production=true`) as long as the predefined administrator still has the default password.
+  This can be disabled with `phorm.uploader.admin.refuse-default-password-in-production=false`.
+* Added a GitHub Actions workflow that builds the project with Java 21.

@@ -27,7 +27,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,6 +42,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import com.helger.phorm.uploader.PhormUploaderApplication;
 import com.helger.phorm.uploader.phorm.FakePhorm;
 import com.helger.phorm.uploader.repo.TestRepositories;
+import com.helger.photon.uicore.css.CPageParam;
 
 /**
  * Base class for tests that run against the complete web application on a random port. All
@@ -83,7 +90,13 @@ public abstract class AbstractWebAppTest
   @LocalServerPort
   private int m_nPort;
 
+  /** The name of the form field with the CSRF nonce of the session */
+  protected static final String NONCE_FIELD = CPageParam.FIELD_NONCE;
+
+  private static final Pattern NONCE_IN_CSP = Pattern.compile ("'nonce-([^']+)'");
+
   private final List <HttpClient> m_aLoggedInClients = new ArrayList <> ();
+  private final Map <HttpClient, String> m_aNonces = new HashMap <> ();
 
   /**
    * @return The port the web application listens on.
@@ -103,6 +116,47 @@ public abstract class AbstractWebAppTest
     for (final HttpClient aClient : m_aLoggedInClients)
       get (aClient, "/logout");
     m_aLoggedInClients.clear ();
+    m_aNonces.clear ();
+  }
+
+  /**
+   * @return The CSRF nonce of the session of the client. It is part of the Content-Security-Policy
+   *         header of the secure application, so it is read from a page.
+   */
+  protected final String getNonce (final HttpClient aClient) throws Exception
+  {
+    String ret = m_aNonces.get (aClient);
+    if (ret == null)
+    {
+      final HttpResponse <String> aResp = get (aClient, "/secure");
+      final String sCSP = aResp.headers ().firstValue ("Content-Security-Policy").orElse ("");
+      final Matcher aMatcher = NONCE_IN_CSP.matcher (sCSP);
+      assertTrue (aMatcher.find (), "No nonce in the CSP header: " + sCSP);
+      ret = aMatcher.group (1);
+      m_aNonces.put (aClient, ret);
+    }
+    return ret;
+  }
+
+  /**
+   * @return A copy of the fields, with the CSRF nonce added for a logged in client.
+   */
+  protected final Map <String, String> withNonce (final HttpClient aClient,
+                                                  final Map <String, String> aFields) throws Exception
+  {
+    final Map <String, String> ret = new java.util.LinkedHashMap <> ();
+    if (m_aLoggedInClients.contains (aClient) && !aFields.containsKey (NONCE_FIELD))
+      ret.put (NONCE_FIELD, getNonce (aClient));
+    ret.putAll (aFields);
+    return ret;
+  }
+
+  /**
+   * Forget the cached nonce, e.g. after a CSRF failure, because the application creates a new one.
+   */
+  protected final void forgetNonce (final HttpClient aClient)
+  {
+    m_aNonces.remove (aClient);
   }
 
   /**
@@ -120,9 +174,26 @@ public abstract class AbstractWebAppTest
                          HttpResponse.BodyHandlers.ofString ());
   }
 
+  /**
+   * POST a form. For a logged in client the CSRF nonce is added, unless the body already contains
+   * it. Use {@link #postWithoutNonce(HttpClient, String, String)} to post as is.
+   */
   protected final HttpResponse <String> post (final HttpClient aClient,
                                               final String sPath,
                                               final String sFormBody) throws Exception
+  {
+    String sBody = sFormBody;
+    if (m_aLoggedInClients.contains (aClient) && !sFormBody.contains (NONCE_FIELD + "="))
+      sBody += (sFormBody.isEmpty () ? "" : "&") +
+               URLEncoder.encode (NONCE_FIELD, StandardCharsets.UTF_8) +
+               "=" +
+               URLEncoder.encode (getNonce (aClient), StandardCharsets.UTF_8);
+    return postWithoutNonce (aClient, sPath, sBody);
+  }
+
+  protected final HttpResponse <String> postWithoutNonce (final HttpClient aClient,
+                                                          final String sPath,
+                                                          final String sFormBody) throws Exception
   {
     return aClient.send (HttpRequest.newBuilder (URI.create ("http://localhost:" + m_nPort + sPath))
                                     .header ("Content-Type", "application/x-www-form-urlencoded")

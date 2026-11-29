@@ -26,7 +26,6 @@ import com.helger.html.hc.html.forms.HCHiddenField;
 import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
-import com.helger.http.EHttpMethod;
 import com.helger.phorm.client.PhormRepository;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.phorm.EPhormState;
@@ -71,7 +70,7 @@ public final class PageSecurePhorm extends AbstractAppWebPage
     final boolean bIsUploader = SecurityHelper.hasCurrentUserRole (CApp.ROLE_UPLOADER_ID);
 
     // Reloading is only possible by POST and for uploaders
-    if (aWPEC.hasAction (PhormUI.ACTION_RELOAD) && aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST)
+    if (aWPEC.hasAction (PhormUI.ACTION_RELOAD) && isPostWithValidNonce (aWPEC))
     {
       if (!bIsUploader)
       {
@@ -148,7 +147,7 @@ public final class PageSecurePhorm extends AbstractAppWebPage
       {
         if (aPhorm.isReloadPossible ())
         {
-          final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+          final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
           aForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION, PhormUI.ACTION_RELOAD));
           aForm.addChild (new BootstrapSubmitButton ().addChild ("Reload phorm"));
           aNodeList.addChild (aForm);

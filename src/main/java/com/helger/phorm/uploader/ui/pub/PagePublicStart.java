@@ -20,6 +20,7 @@ import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
 import com.helger.html.hc.html.textlevel.HCA;
+import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.app.url.LinkHelper;
@@ -43,6 +44,11 @@ public final class PagePublicStart extends AbstractAppWebPage
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
     aNodeList.addChild (p ("Upload and manage artefacts in phorm repositories. Everything requires a login."));
+    aNodeList.addChild (p ().addChild ("Monitoring without login: ")
+                            .addChild (new HCCode ().addChild ("/ping"))
+                            .addChild (" (health check) and ")
+                            .addChild (new HCCode ().addChild ("/ready"))
+                            .addChild (" (readiness check)."));
     aNodeList.addChild (p ().addChild (new HCA (new SimpleURL (LinkHelper.getURLWithContext (aWPEC.getRequestScope (),
                                                                                           "/secure"))).addChild ("Login")));
   }

@@ -30,7 +30,6 @@ import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.grouping.HCUL;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
-import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
@@ -164,7 +163,7 @@ public final class PageSecureUpload extends AbstractAppWebPage
     final String sDo = aWPEC.params ().getAsStringTrimmed (PARAM_DO);
 
     // Only by POST, as it may write
-    if (StringHelper.isNotEmpty (sDo) && aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST)
+    if (StringHelper.isNotEmpty (sDo) && isPostWithValidNonce (aWPEC))
     {
       final boolean bUpload = DO_UPLOAD.equals (sDo);
       final String sCoordinate = _getCoordinate (sGroup, sArtifact, sVersion, sClassifier);
@@ -207,7 +206,7 @@ public final class PageSecureUpload extends AbstractAppWebPage
         }
     }
 
-    final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+    final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
     aForm.addChild (new HCDiv ().addChild ("Upload a file to a repository, or check it only (like ")
                                 .addChild (new HCCode ().addChild ("scuba upload"))

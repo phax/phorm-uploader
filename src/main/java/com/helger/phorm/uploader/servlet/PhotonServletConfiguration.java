@@ -67,6 +67,18 @@ public class PhotonServletConfiguration
     };
   }
 
+  /**
+   * Adds the standard security headers to all responses; runs before everything else.
+   */
+  @Bean
+  public FilterRegistrationBean <SecurityHeadersFilter> securityHeadersFilter ()
+  {
+    final FilterRegistrationBean <SecurityHeadersFilter> ret = new FilterRegistrationBean <> (new SecurityHeadersFilter ());
+    ret.addUrlPatterns ("/*");
+    ret.setOrder (Ordered.HIGHEST_PRECEDENCE);
+    return ret;
+  }
+
   @Bean
   public FilterRegistrationBean <SecureLoginFilter> secureLoginFilter ()
   {
@@ -93,6 +105,9 @@ public class PhotonServletConfiguration
       _addServlet (aSC, "AppRootServlet", AppRootServlet.class, "");
       _addServlet (aSC, "AppErrorServlet", AppErrorServlet.class, "/error/*");
       _addServlet (aSC, "CSPReportingServlet", CSPReportingServlet.class, CSPReportingServlet.SERVLET_DEFAULT_PATH);
+      // Health check and readiness check: no login required
+      _addServlet (aSC, "PingPongServlet", PingPongServlet.class, PingPongServlet.SERVLET_DEFAULT_PATH);
+      _addServlet (aSC, "ReadyServlet", ReadyServlet.class, ReadyServlet.SERVLET_DEFAULT_PATH);
     };
   }
 

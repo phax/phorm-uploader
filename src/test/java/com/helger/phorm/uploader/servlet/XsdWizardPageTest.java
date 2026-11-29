@@ -111,7 +111,7 @@ public final class XsdWizardPageTest extends AbstractWebAppTest
   {
     final String sBoundary = "----phormtest" + System.nanoTime ();
     final ByteArrayOutputStream aBAOS = new ByteArrayOutputStream ();
-    for (final Map.Entry <String, String> aEntry : aFields.entrySet ())
+    for (final Map.Entry <String, String> aEntry : withNonce (aClient, aFields).entrySet ())
       aBAOS.write (("--" +
                     sBoundary +
                     "\r\nContent-Disposition: form-data; name=\"" +

@@ -16,6 +16,7 @@
  */
 package com.helger.phorm.uploader.config;
 
+import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -243,5 +244,51 @@ public final class AppSettings
           ret.add (sID);
       }
     return ret;
+  }
+
+  /** The default time limit of the readiness check */
+  public static final Duration DEFAULT_READY_TIMEOUT = Duration.ofSeconds (2);
+
+  /**
+   * @return The maximum duration the readiness check (<code>/ready</code>) may take, before the
+   *         application is considered to be not ready. Defaults to 2 seconds. Configured with
+   *         <code>phorm.uploader.ready.timeout</code> using the duration syntax of ph-config (e.g.
+   *         <code>2s</code>). A value of 0 or less runs the check without a time limit.
+   */
+  @NonNull
+  public static Duration getReadyTimeout ()
+  {
+    final Duration ret = getConfig ().getAsConfigDuration ("phorm.uploader.ready.timeout");
+    return ret != null ? ret : DEFAULT_READY_TIMEOUT;
+  }
+
+  /**
+   * @return <code>true</code> if the application must refuse to start in production mode
+   *         (<code>global.production=true</code>) as long as the predefined administrator still has
+   *         the default password. Defaults to <code>true</code>.
+   */
+  public static boolean isRefuseDefaultAdminPasswordInProduction ()
+  {
+    return getConfig ().getAsBoolean ("phorm.uploader.admin.refuse-default-password-in-production", true);
+  }
+
+  /**
+   * @return <code>true</code> if the header <code>Strict-Transport-Security</code> should be sent.
+   *         Defaults to <code>false</code>, because the header is only valid over HTTPS and should
+   *         only be sent if the application is reachable via HTTPS only (e.g. behind a TLS
+   *         terminating proxy).
+   */
+  public static boolean isHstsEnabled ()
+  {
+    return getConfig ().getAsBoolean ("phorm.uploader.security.hsts.enabled", false);
+  }
+
+  /**
+   * @return The <code>max-age</code> in seconds of the HSTS header. Defaults to one year.
+   */
+  public static long getHstsMaxAgeSeconds ()
+  {
+    final long ret = getConfig ().getAsLong ("phorm.uploader.security.hsts.max-age-seconds", 31_536_000L);
+    return ret >= 0 ? ret : 31_536_000L;
   }
 }

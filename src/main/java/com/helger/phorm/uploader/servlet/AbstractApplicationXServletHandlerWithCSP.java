@@ -66,7 +66,11 @@ public abstract class AbstractApplicationXServletHandlerWithCSP extends Abstract
            .addDirective (CSPDirective.createStyleSrcAttr (aStyleSrcAttrList))
            .addDirective (CSPDirective.createImgSrc (aImgSrcList))
            .addDirective (CSPDirective.createConnectSrc (aConnectSrcList))
-           .addDirective (CSPDirective.createFontSrc (aFontSrcList));
+           .addDirective (CSPDirective.createFontSrc (aFontSrcList))
+           // No framing (clickjacking), forms only post to this application, no foreign base URI
+           .addDirective (CSPDirective.createFrameAncestors (new CSPSourceList ().addKeywordNone ()))
+           .addDirective (CSPDirective.createFormAction (new CSPSourceList ().addKeywordSelf ()))
+           .addDirective (CSPDirective.createBaseURI ("'self'"));
 
     if (m_eCSPMode.isReporting ())
     {

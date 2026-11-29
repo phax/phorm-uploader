@@ -116,7 +116,7 @@ public final class UploadPagesTest extends AbstractWebAppTest
   {
     final String sBoundary = "----phormtest" + System.nanoTime ();
     final ByteArrayOutputStream aBAOS = new ByteArrayOutputStream ();
-    for (final Map.Entry <String, String> aEntry : aFields.entrySet ())
+    for (final Map.Entry <String, String> aEntry : withNonce (aClient, aFields).entrySet ())
       aBAOS.write ((("--" + sBoundary + "\r\nContent-Disposition: form-data; name=\"" + aEntry.getKey () + "\"\r\n\r\n" + aEntry.getValue () + "\r\n")).getBytes (StandardCharsets.UTF_8));
     for (int i = 0; i < aFileNames.size (); i++)
     {

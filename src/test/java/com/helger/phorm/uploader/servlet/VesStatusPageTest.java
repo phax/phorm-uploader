@@ -149,7 +149,7 @@ public final class VesStatusPageTest extends AbstractWebAppTest
     aFields.put ("do", "add-status");
     if (bConfirm)
       aFields.put ("confirm", "true");
-    for (final Map.Entry <String, String> aEntry : aFields.entrySet ())
+    for (final Map.Entry <String, String> aEntry : withNonce (aClient, aFields).entrySet ())
       aBAOS.write (("--" +
                     sBoundary +
                     "\r\nContent-Disposition: form-data; name=\"" +

@@ -37,7 +37,6 @@ import com.helger.html.hc.html.tabular.HCRow;
 import com.helger.html.hc.html.textlevel.HCA;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
-import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
 import com.helger.phorm.uploader.repo.EVesStatusOutcome;
@@ -437,7 +436,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
 
     if (!aInfo.isDeprecated ())
     {
-      final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+      final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
       aForm.addChild (new HCDiv ().addChild ("Deprecate this VES (like ").addChild (new HCCode ().addChild ("ves deprecate")).addChild (")."));
       aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Reason")
@@ -453,7 +452,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     }
     else
     {
-      final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+      final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
       aForm.addChild (new HCDiv ().addChild ("Revert the deprecation of this VES (like ").addChild (new HCCode ().addChild ("ves undeprecate")).addChild ("). The deprecation reason and the replacement are removed."));
       aForm.addFormGroup (_confirmGroup ("Tick to confirm: the deprecation of '" + sVESID + "' is reverted."));
@@ -464,7 +463,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     }
 
     {
-      final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+      final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
       aForm.addChild (new HCDiv ().addChild ("Set the validity dates of this VES (like ").addChild (new HCCode ().addChild ("ves validity")).addChild ("). At least one date is required; a date that is left empty is not changed."));
       aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Valid from")
@@ -487,7 +486,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                                    @Nullable final String sArtifact,
                                    @Nullable final String sVersion)
   {
-    final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+    final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
     _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
     aForm.addChild (new HCDiv ().addChild ("Upload a status file for a VES that has no status yet (like ")
@@ -612,7 +611,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     final VesStatusService aService = VesStatusService.createDefault ();
 
     // A change is only executed by POST, for a user with the role "uploader"
-    if (StringHelper.isNotEmpty (sDo) && aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST)
+    if (StringHelper.isNotEmpty (sDo) && isPostWithValidNonce (aWPEC))
     {
       if (!bMayWrite)
         aNodeList.addChild (error ("You need the role 'uploader' to change the status of a VES."));

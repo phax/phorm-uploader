@@ -34,6 +34,7 @@ import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
 import com.helger.photon.security.login.LoggedInUserManager;
 import com.helger.photon.uicore.css.CPageParam;
+import com.helger.photon.uicore.page.WebPageCSRFHandler;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
 
 /**
@@ -128,6 +129,8 @@ final class PhormUI
     aNodeList.addChild (new BootstrapInfoBox ().addChild ("phorm only sees the change after it reloaded its repositories."));
     final BootstrapForm aForm = new BootstrapForm (aWPEC);
     aForm.setAction (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_PHORM));
+    // The nonce for the CSRF check, checked by the phorm page
+    aForm.addChild (WebPageCSRFHandler.INSTANCE.createCSRFNonceField ());
     aForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION, ACTION_RELOAD));
     aForm.addChild (new BootstrapSubmitButton ().addChild ("Reload phorm now"));
     aNodeList.addChild (aForm);

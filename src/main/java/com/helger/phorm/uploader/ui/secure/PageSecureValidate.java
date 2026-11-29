@@ -31,7 +31,6 @@ import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.html.tabular.HCRow;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
-import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
@@ -79,7 +78,7 @@ public final class PageSecureValidate extends AbstractAppWebPage
     final String sRepoID = aWPEC.params ().getAsStringTrimmed (PARAM_REPO);
 
     // Only by POST, as the files are uploaded
-    if (aWPEC.hasAction (CPageParam.ACTION_PERFORM) && aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST)
+    if (aWPEC.hasAction (CPageParam.ACTION_PERFORM) && isPostWithValidNonce (aWPEC))
     {
       final IFileItem [] aFiles = aWPEC.params ().getAllUploadedFileItemsComplete ().get (PARAM_FILE);
       final ICommonsList <IFileItem> aSelected = new CommonsArrayList <> ();
@@ -143,7 +142,7 @@ public final class PageSecureValidate extends AbstractAppWebPage
         }
     }
 
-    final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+    final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
     aForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION,
                                                                       CPageParam.ACTION_PERFORM));

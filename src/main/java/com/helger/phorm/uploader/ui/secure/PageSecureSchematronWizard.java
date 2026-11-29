@@ -26,7 +26,6 @@ import com.helger.html.hc.html.forms.HCEdit;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
-import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.phorm.uploader.repo.ESchematronWizardEngine;
 import com.helger.phorm.uploader.repo.ESchematronWizardMode;
@@ -76,7 +75,7 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
       return;
 
     final SchematronWizardService aService = SchematronWizardService.createDefault ();
-    final boolean bPost = aWPEC.getRequestScope ().getHttpMethod () == EHttpMethod.POST;
+    final boolean bPost = isPostWithValidNonce (aWPEC);
     final String sDo = bPost ? aWPEC.params ().getAsStringTrimmed (PARAM_DO) : null;
     final long nMaxSize = AppSettings.getUploadMaxSize ();
 
@@ -170,7 +169,7 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
     aNodeList.addChild (aActionNodes);
 
     // Prefill from an existing VES
-    final BootstrapForm aPrefillForm = getUIHandler ().createFormSelf (aWPEC);
+    final BootstrapForm aPrefillForm = createFormSelfWithNonce (aWPEC);
     aPrefillForm.addChild (new HCDiv ().addChild ("Start from an existing VES of the repository (\"form prefill\"): the values of the form are taken from it; no file is copied."));
     final HCExtSelect aPrefillRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO, sRepoID));
     for (final RepositoryEntry aOne : aWritable)
@@ -184,7 +183,7 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
     aNodeList.addChild (aPrefillForm);
 
     // The wizard form
-    final BootstrapForm aForm = getUIHandler ().createFormSelf (aWPEC);
+    final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
     aForm.addChild (new HCDiv ().addChild ("Upload a Schematron (")
                                 .addChild (new HCCode ().addChild (".sch"))

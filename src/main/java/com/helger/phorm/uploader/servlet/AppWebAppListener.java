@@ -20,9 +20,12 @@ import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.helger.annotation.style.VisibleForTesting;
 import com.helger.base.CGlobal;
+import com.helger.base.debug.GlobalDebug;
 import com.helger.base.string.StringHelper;
 import com.helger.html.hc.config.HCSettings;
+import com.helger.http.EHttpReferrerPolicy;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
@@ -37,6 +40,8 @@ import com.helger.photon.security.mgr.PhotonSecurityManager;
 import com.helger.photon.security.role.IRoleManager;
 import com.helger.photon.security.user.IUserManager;
 import com.helger.photon.security.usergroup.IUserGroupManager;
+import com.helger.servlet.response.EXFrameOptionType;
+import com.helger.servlet.response.UnifiedResponseDefaultSettings;
 import com.helger.web.scope.multipart.RequestMultipartHelper;
 
 import jakarta.servlet.ServletContext;
@@ -81,6 +86,15 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
     // This is required to match the CSP declarations
     HCSettings.setUseNonceInScript (true);
     HCSettings.setUseNonceInStyle (true);
+
+    // Default headers of every response created by ph-oton; the SecurityHeadersFilter sets the same
+    // values for all other responses (static resources of the container, error pages)
+    UnifiedResponseDefaultSettings.setAllowMimeSniffing (false);
+    UnifiedResponseDefaultSettings.setXFrameOptions (EXFrameOptionType.DENY, null);
+    UnifiedResponseDefaultSettings.setReferrerPolicy (EHttpReferrerPolicy.SAME_ORIGIN);
+    // The default HSTS header of ph-oton is sent even for plain HTTP; the SecurityHeadersFilter sends
+    // it for HTTPS requests only and only if enabled in the configuration
+    UnifiedResponseDefaultSettings.removeStrictTransportSecurity ();
 
     // Limit the size of a request with uploads, before the content is processed: one file per upload
     // page and up to MAX_VALIDATE_FILES files on the validate page, plus some space for the form
@@ -187,10 +201,40 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_VIEWERS_ID, CApp.ROLE_VIEWER_ID);
 
     // Also checked for an existing administrator user, because the password may never have been changed
-    if (aUserMgr.areUserIDAndPasswordValid (CApp.USER_ADMINISTRATOR_ID, CApp.USER_ADMINISTRATOR_PASSWORD))
+    final boolean bDefaultPassword = aUserMgr.areUserIDAndPasswordValid (CApp.USER_ADMINISTRATOR_ID,
+                                                                         CApp.USER_ADMINISTRATOR_PASSWORD);
+    if (shouldRefuseStart (bDefaultPassword,
+                           GlobalDebug.isProductionMode (),
+                           AppSettings.isRefuseDefaultAdminPasswordInProduction ()))
+    {
+      // Fail fast: the exception stops the initialization of the servlet context
+      final String sMsg = "Refusing to start in production mode: the predefined administrator user '" +
+                          CApp.USER_ADMINISTRATOR_LOGINNAME +
+                          "' still has the default password. Set the configuration property 'phorm.uploader.admin.initial-password' before the first start or change the password in a non-production run. This check can be disabled with 'phorm.uploader.admin.refuse-default-password-in-production=false'.";
+      LOGGER.error (sMsg);
+      throw new IllegalStateException (sMsg);
+    }
+    if (bDefaultPassword)
       LOGGER.warn ("The predefined administrator user '" +
                    CApp.USER_ADMINISTRATOR_LOGINNAME +
                    "' still has the default password. Change it after the first login or set the configuration property 'phorm.uploader.admin.initial-password' before the first start.");
+  }
+
+  /**
+   * @param bDefaultPassword
+   *        <code>true</code> if the predefined administrator still has the default password.
+   * @param bProductionMode
+   *        <code>true</code> if the application runs in production mode.
+   * @param bRefuseConfigured
+   *        <code>true</code> if the refusal is enabled in the configuration.
+   * @return <code>true</code> if the start of the application must be refused.
+   */
+  @VisibleForTesting
+  static boolean shouldRefuseStart (final boolean bDefaultPassword,
+                                    final boolean bProductionMode,
+                                    final boolean bRefuseConfigured)
+  {
+    return bDefaultPassword && bProductionMode && bRefuseConfigured;
   }
 
   @Override

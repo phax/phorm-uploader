@@ -42,6 +42,8 @@ import com.helger.phorm.client.PhormRepository;
 import com.helger.phorm.client.PhormRepositoryReloadResult;
 import com.helger.phorm.client.PhormRepositoryStatus;
 import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.phorm.uploader.text.EPhormText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scope.IScope;
 import com.helger.scope.singleton.AbstractGlobalSingleton;
@@ -290,7 +292,7 @@ public final class PhormService extends AbstractGlobalSingleton
   public PhormVESIDList getVESIDs ()
   {
     if (m_aClient == null)
-      return PhormVESIDList.unavailable ("The connection to phorm is not configured");
+      return PhormVESIDList.unavailable (LocalizedMessage.of (EPhormText.MSG_NOT_CONNECTED));
 
     final long nNow = System.currentTimeMillis ();
     final PhormVESIDList aCached = m_aRWLock.readLockedGet (() -> {
@@ -312,7 +314,7 @@ public final class PhormService extends AbstractGlobalSingleton
   public PhormVESIDList refreshVESIDs ()
   {
     if (m_aClient == null)
-      return PhormVESIDList.unavailable ("The connection to phorm is not configured");
+      return PhormVESIDList.unavailable (LocalizedMessage.of (EPhormText.MSG_NOT_CONNECTED));
 
     PhormVESIDList ret;
     try
@@ -321,7 +323,7 @@ public final class PhormService extends AbstractGlobalSingleton
     }
     catch (final PhormClientException | RuntimeException ex)
     {
-      ret = PhormVESIDList.unavailable ("The list of VESIDs could not be read from phorm: " + _safe (ex));
+      ret = PhormVESIDList.unavailable (LocalizedMessage.of (EPhormText.MSG_VESIDS_NOT_READ, _safe (ex)));
     }
     final PhormVESIDList aRet = ret;
     m_aRWLock.writeLocked (() -> {
@@ -346,26 +348,26 @@ public final class PhormService extends AbstractGlobalSingleton
   {
     if (m_aClient == null)
       return new PhormStatus (EPhormState.NOT_CONFIGURED,
-                              "The configuration property 'phorm.uploader.phorm.url' is not set",
+                              LocalizedMessage.of (EPhormText.MSG_URL_NOT_SET),
                               null,
                               -1,
                               null,
                               null);
 
     EPhormState eState;
-    String sMessage;
+    LocalizedMessage aMessage;
     try
     {
       if (m_aClient.isReady ())
       {
         eState = EPhormState.READY;
-        sMessage = "phorm is ready";
+        aMessage = LocalizedMessage.of (EPhormText.MSG_READY);
       }
       else
       {
         // Reachable but 503: still loading its rules after the start
         eState = EPhormState.STARTING;
-        sMessage = "phorm is running but not ready yet - it loads its rules in the background after the start";
+        aMessage = LocalizedMessage.of (EPhormText.MSG_STARTING);
       }
     }
     catch (final PhormClientException | RuntimeException ex)
@@ -375,17 +377,17 @@ public final class PhormService extends AbstractGlobalSingleton
       {
         m_aClient.isAlive ();
         eState = EPhormState.ERROR;
-        sMessage = "The readiness check failed: " + _safe (ex);
+        aMessage = LocalizedMessage.of (EPhormText.MSG_READINESS_FAILED, _safe (ex));
       }
       catch (final PhormClientException | RuntimeException ex2)
       {
         eState = EPhormState.UNREACHABLE;
-        sMessage = "phorm at '" + m_sBaseURL + "' cannot be reached: " + _safe (ex2);
+        aMessage = LocalizedMessage.of (EPhormText.MSG_UNREACHABLE, m_sBaseURL, _safe (ex2));
       }
     }
 
     if (eState == EPhormState.UNREACHABLE)
-      return new PhormStatus (eState, sMessage, null, -1, null, null);
+      return new PhormStatus (eState, aMessage, null, -1, null, null);
 
     String sVersion = null;
     try
@@ -402,7 +404,7 @@ public final class PhormService extends AbstractGlobalSingleton
     final int nVESIDCount = aList.isAvailable () ? aList.size () : -1;
 
     ICommonsList <PhormRepository> aRepositories = null;
-    String sRepositoriesMessage = null;
+    LocalizedMessage aRepositoriesMessage = null;
     if (m_bAdminTokenConfigured)
     {
       try
@@ -412,13 +414,13 @@ public final class PhormService extends AbstractGlobalSingleton
       }
       catch (final PhormClientException | RuntimeException ex)
       {
-        sRepositoriesMessage = "The repositories could not be read from phorm: " + _safe (ex);
+        aRepositoriesMessage = LocalizedMessage.of (EPhormText.MSG_REPOS_NOT_READ, _safe (ex));
       }
     }
     else
-      sRepositoriesMessage = "The admin token ('phorm.uploader.phorm.admin-token') is not configured";
+      aRepositoriesMessage = LocalizedMessage.of (EPhormText.MSG_ADMIN_TOKEN_MISSING);
 
-    return new PhormStatus (eState, sMessage, sVersion, nVESIDCount, aRepositories, sRepositoriesMessage);
+    return new PhormStatus (eState, aMessage, sVersion, nVESIDCount, aRepositories, aRepositoriesMessage);
   }
 
   /**
@@ -446,9 +448,14 @@ public final class PhormService extends AbstractGlobalSingleton
     PhormStatus ret;
     try
     {
-      ret = m_aClient.isReady () ? new PhormStatus (EPhormState.READY, "phorm is ready", null, -1, null, null)
+      ret = m_aClient.isReady () ? new PhormStatus (EPhormState.READY,
+                                                                   LocalizedMessage.of (EPhormText.MSG_READY),
+                                                                   null,
+                                                                   -1,
+                                                                   null,
+                                                                   null)
                                  : new PhormStatus (EPhormState.STARTING,
-                                                    "phorm is running but not ready yet - it loads its rules in the background after the start",
+                                                    LocalizedMessage.of (EPhormText.MSG_STARTING),
                                                     null,
                                                     -1,
                                                     null,
@@ -457,7 +464,7 @@ public final class PhormService extends AbstractGlobalSingleton
     catch (final PhormClientException | RuntimeException ex)
     {
       ret = new PhormStatus (EPhormState.UNREACHABLE,
-                             "phorm at '" + m_sBaseURL + "' did not answer the readiness check: " + _safe (ex),
+                             LocalizedMessage.of (EPhormText.MSG_NO_READINESS_ANSWER, m_sBaseURL, _safe (ex)),
                              null,
                              -1,
                              null,
@@ -472,10 +479,10 @@ public final class PhormService extends AbstractGlobalSingleton
   }
 
   @NonNull
-  private PhormReloadResult _failed (@NonNull final String sMessage, @Nullable final String sUserID)
+  private PhormReloadResult _failed (@NonNull final LocalizedMessage aMessage, @Nullable final String sUserID)
   {
     return new PhormReloadResult (false,
-                                  sMessage,
+                                  aMessage,
                                   new CommonsArrayList <> (),
                                   new CommonsArrayList <> (),
                                   new CommonsArrayList <> (),
@@ -499,11 +506,10 @@ public final class PhormService extends AbstractGlobalSingleton
   {
     PhormReloadResult aResult;
     if (m_aClient == null)
-      aResult = _failed ("The connection to phorm is not configured", sUserID);
+      aResult = _failed (LocalizedMessage.of (EPhormText.MSG_NOT_CONNECTED), sUserID);
     else
       if (!m_bAdminTokenConfigured)
-        aResult = _failed ("The admin token ('phorm.uploader.phorm.admin-token') is not configured - phorm cannot be reloaded",
-                           sUserID);
+        aResult = _failed (LocalizedMessage.of (EPhormText.MSG_RELOAD_NO_ADMIN_TOKEN), sUserID);
       else
       {
         m_aReloadLock.lock ();
@@ -519,18 +525,16 @@ public final class PhormService extends AbstractGlobalSingleton
             aErrors.add (aError.getAsStringLocaleIndepdent ());
           if (aClientResult.isSuccess ())
             aResult = new PhormReloadResult (true,
-                                             "phorm reloaded its repositories: " +
-                                                   aAdded.size () +
-                                                   " VES added, " +
-                                                   aRemoved.size () +
-                                                   " removed",
+                                             LocalizedMessage.of (EPhormText.MSG_RELOAD_OK,
+                                                                  aAdded.size (),
+                                                                  aRemoved.size ()),
                                              aAdded,
                                              aRemoved,
                                              aErrors,
                                              sUserID);
           else
             aResult = new PhormReloadResult (false,
-                                             "phorm refused or failed the reload and keeps its previous state",
+                                             LocalizedMessage.of (EPhormText.MSG_RELOAD_REFUSED),
                                              aAdded,
                                              aRemoved,
                                              aErrors,
@@ -538,7 +542,7 @@ public final class PhormService extends AbstractGlobalSingleton
         }
         catch (final PhormClientException | RuntimeException ex)
         {
-          aResult = _failed ("phorm could not be reloaded: " + _safe (ex), sUserID);
+          aResult = _failed (LocalizedMessage.of (EPhormText.MSG_RELOAD_ERROR, _safe (ex)), sUserID);
         }
         finally
         {

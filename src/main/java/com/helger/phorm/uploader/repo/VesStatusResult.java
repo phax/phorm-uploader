@@ -16,6 +16,8 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -24,6 +26,7 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of an operation that changes the status of a VES, see {@link VesStatusService}.
@@ -35,25 +38,25 @@ public final class VesStatusResult
 {
   private final EVesStatusOperation m_eOperation;
   private final EVesStatusOutcome m_eOutcome;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final String m_sRepositoryID;
   private final String m_sVESID;
   private final ICommonsList <String> m_aDetails;
 
   VesStatusResult (@NonNull final EVesStatusOperation eOperation,
                    @NonNull final EVesStatusOutcome eOutcome,
-                   @NonNull final String sMessage,
+                   @NonNull final LocalizedMessage aMessage,
                    @Nullable final String sRepositoryID,
                    @Nullable final String sVESID,
                    @NonNull final ICommonsList <String> aDetails)
   {
     ValueEnforcer.notNull (eOperation, "Operation");
     ValueEnforcer.notNull (eOutcome, "Outcome");
-    ValueEnforcer.notNull (sMessage, "Message");
+    ValueEnforcer.notNull (aMessage, "Message");
     ValueEnforcer.notNull (aDetails, "Details");
     m_eOperation = eOperation;
     m_eOutcome = eOutcome;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_sRepositoryID = sRepositoryID;
     m_sVESID = sVESID;
     m_aDetails = new CommonsArrayList <> (aDetails);
@@ -77,12 +80,24 @@ public final class VesStatusResult
   }
 
   /**
-   * @return A message that can be shown to the user. Never <code>null</code>.
+   * @return A message in English that can be shown to the user, as used in the log and the audit
+   *         trail. Never <code>null</code>.
    */
   @NonNull
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return A message in the locale that can be shown to the user. Never <code>null</code>.
+   */
+  @NonNull
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 
   @Nullable

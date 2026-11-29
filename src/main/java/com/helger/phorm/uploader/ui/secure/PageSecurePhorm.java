@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.ui.secure;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
@@ -24,7 +25,6 @@ import com.helger.annotation.Nonempty;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.forms.HCHiddenField;
 import com.helger.html.hc.html.tabular.HCCol;
-import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.phorm.client.PhormRepository;
 import com.helger.phorm.uploader.config.CApp;
@@ -32,6 +32,7 @@ import com.helger.phorm.uploader.phorm.EPhormState;
 import com.helger.phorm.uploader.phorm.PhormReloadResult;
 import com.helger.phorm.uploader.phorm.PhormService;
 import com.helger.phorm.uploader.phorm.PhormStatus;
+import com.helger.phorm.uploader.text.EPhormText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
@@ -54,7 +55,7 @@ public final class PageSecurePhorm extends AbstractAppWebPage
 
   public PageSecurePhorm (@NonNull @Nonempty final String sID)
   {
-    super (sID, "phorm status");
+    super (sID, EPhormText.PAGE_NAME);
   }
 
   private static String _format (final java.time.OffsetDateTime aDT)
@@ -66,6 +67,7 @@ public final class PageSecurePhorm extends AbstractAppWebPage
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final PhormService aPhorm = PhormService.getInstance ();
     final boolean bIsPublisher = SecurityHelper.hasCurrentUserRole (CApp.ROLE_PUBLISHER_ID);
 
@@ -75,16 +77,19 @@ public final class PageSecurePhorm extends AbstractAppWebPage
       if (!bIsPublisher)
       {
         AuditHelper.onAuditExecuteFailure (AUDIT_FORBIDDEN, "missing-role-publisher");
-        aNodeList.addChild (error ("You need the role 'publisher' to reload phorm."));
+        aNodeList.addChild (error (EPhormText.ERR_ROLE_PUBLISHER.getDisplayText (aDisplayLocale)));
       }
       else
         PhormUI.showReloadResult (aNodeList,
                                   aPhorm.reload (LoggedInUserManager.getInstance ().getCurrentUserID (),
-                                                 "manual reload"));
+                                                 "manual reload"),
+                                  aDisplayLocale);
     }
 
     final PhormStatus aStatus = aPhorm.getStatus ();
-    final HCDiv aState = new HCDiv ().addChild (aStatus.getState ().getDisplayText () + ": " + aStatus.getMessage ());
+    final HCDiv aState = new HCDiv ().addChild (aStatus.getState ().getDisplayText (aDisplayLocale) +
+                                                  ": " +
+                                                  aStatus.getMessage (aDisplayLocale));
     switch (aStatus.getState ())
     {
       case READY:
@@ -104,43 +109,61 @@ public final class PageSecurePhorm extends AbstractAppWebPage
     if (aStatus.getState () != EPhormState.NOT_CONFIGURED)
     {
       final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star ());
-      aTable.addHeaderRow ().addCells ("Property", "Value");
-      aTable.addBodyRow ().addCells ("phorm URL", aPhorm.getBaseURL () == null ? "" : aPhorm.getBaseURL ());
+      final String sUnknown = EPhormText.VAL_UNKNOWN.getDisplayText (aDisplayLocale);
+      aTable.addHeaderRow ()
+            .addCells (EPhormText.TH_PROPERTY.getDisplayText (aDisplayLocale),
+                       EPhormText.TH_VALUE.getDisplayText (aDisplayLocale));
       aTable.addBodyRow ()
-            .addCells ("phorm version", aStatus.getServerVersion () == null ? "unknown" : aStatus.getServerVersion ());
+            .addCells (EPhormText.ROW_URL.getDisplayText (aDisplayLocale),
+                       aPhorm.getBaseURL () == null ? "" : aPhorm.getBaseURL ());
       aTable.addBodyRow ()
-            .addCells ("VESIDs (including deprecated)",
-                       aStatus.getVESIDCount () < 0 ? "unknown" : Integer.toString (aStatus.getVESIDCount ()));
-      aTable.addBodyRow ().addCells ("Admin API", aPhorm.isReloadPossible () ? "configured" : "not configured");
-      aTable.addBodyRow ().addCells ("Reload after a commit", aPhorm.isAutoReload () ? "automatic" : "manual");
-      aTable.addBodyRow ().addCells ("Checked at", _format (aStatus.getCheckedAt ()));
+            .addCells (EPhormText.ROW_VERSION.getDisplayText (aDisplayLocale),
+                       aStatus.getServerVersion () == null ? sUnknown : aStatus.getServerVersion ());
+      aTable.addBodyRow ()
+            .addCells (EPhormText.ROW_VESIDS.getDisplayText (aDisplayLocale),
+                       aStatus.getVESIDCount () < 0 ? sUnknown : Integer.toString (aStatus.getVESIDCount ()));
+      aTable.addBodyRow ()
+            .addCells (EPhormText.ROW_ADMIN_API.getDisplayText (aDisplayLocale),
+                       (aPhorm.isReloadPossible () ? EPhormText.VAL_CONFIGURED
+                                                   : EPhormText.VAL_NOT_CONFIGURED).getDisplayText (aDisplayLocale));
+      aTable.addBodyRow ()
+            .addCells (EPhormText.ROW_RELOAD_MODE.getDisplayText (aDisplayLocale),
+                       (aPhorm.isAutoReload () ? EPhormText.VAL_AUTOMATIC
+                                               : EPhormText.VAL_MANUAL).getDisplayText (aDisplayLocale));
+      aTable.addBodyRow ()
+            .addCells (EPhormText.ROW_CHECKED_AT.getDisplayText (aDisplayLocale), _format (aStatus.getCheckedAt ()));
       aNodeList.addChild (aTable);
 
-      aNodeList.addChild (new HCDiv ().addChild ("Repositories as phorm sees them:"));
+      aNodeList.addChild (new HCDiv ().addChild (EPhormText.REPOS_TITLE.getDisplayText (aDisplayLocale)));
       if (aStatus.hasRepositories ())
       {
         if (aStatus.getAllRepositories ().isEmpty ())
-          aNodeList.addChild (warn ("phorm has loaded no external repository."));
+          aNodeList.addChild (warn (EPhormText.REPOS_NONE.getDisplayText (aDisplayLocale)));
         else
         {
           final BootstrapTable aRepos = new BootstrapTable (HCCol.star (), HCCol.star ());
-          aRepos.addHeaderRow ().addCells ("ID", "VES");
+          aRepos.addHeaderRow ()
+                .addCells (EPhormText.TH_ID.getDisplayText (aDisplayLocale),
+                           EPhormText.TH_VES.getDisplayText (aDisplayLocale));
           for (final PhormRepository aRepo : aStatus.getAllRepositories ())
             aRepos.addBodyRow ().addCells (aRepo.getID (), Long.toString (aRepo.getVESCount ()));
           aNodeList.addChild (aRepos);
         }
       }
       else
-        aNodeList.addChild (info (aStatus.getRepositoriesMessage () == null ? "Not available" : aStatus.getRepositoriesMessage ()));
+        aNodeList.addChild (info (aStatus.getRepositoriesMessage () == null ? EPhormText.NOT_AVAILABLE.getDisplayText (aDisplayLocale)
+                                                                     : aStatus.getRepositoriesMessage (aDisplayLocale)));
 
       final PhormReloadResult aLast = aPhorm.getLastReload ();
       if (aLast != null)
       {
-        aNodeList.addChild (new HCDiv ().addChild ("Last reload by this application (" +
-                                                   _format (aLast.getTime ()) +
-                                                   (aLast.getUserID () == null ? "" : ", user " + aLast.getUserID ()) +
-                                                   "):"));
-        PhormUI.showReloadResult (aNodeList, aLast);
+        final String sLastTime = _format (aLast.getTime ());
+        aNodeList.addChild (new HCDiv ().addChild (aLast.getUserID () == null ? EPhormText.LAST_RELOAD.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                                              sLastTime)
+                                                                               : EPhormText.LAST_RELOAD_USER.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                                                    sLastTime,
+                                                                                                                                    aLast.getUserID ())));
+        PhormUI.showReloadResult (aNodeList, aLast, aDisplayLocale);
       }
 
       if (bIsPublisher)
@@ -149,18 +172,17 @@ public final class PageSecurePhorm extends AbstractAppWebPage
         {
           final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
           aForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION, PhormUI.ACTION_RELOAD));
-          aForm.addChild (new BootstrapSubmitButton ().addChild ("Reload phorm"));
+          aForm.addChild (new BootstrapSubmitButton ().addChild (EPhormText.BUTTON_RELOAD.getDisplayText (aDisplayLocale)));
           aNodeList.addChild (aForm);
-          aNodeList.addChild (p ("phorm swaps to the newly loaded rules atomically; on any error it keeps its previous state."));
+          aNodeList.addChild (p (EPhormText.RELOAD_ATOMIC.getDisplayText (aDisplayLocale)));
         }
         else
-          aNodeList.addChild (info (new HCDiv ().addChild ("phorm cannot be reloaded from here: set ")
-                                               .addChild (new HCCode ().addChild ("phorm.uploader.phorm.admin-token"))
-                                               .addChild (" (matching phorm.api.admin.token on the phorm side).")));
+          aNodeList.addChild (info (divWithCode (aDisplayLocale,
+                                          EPhormText.INFO_CANNOT_RELOAD,
+                                          "phorm.uploader.phorm.admin-token")));
       }
     }
     else
-      aNodeList.addChild (p ("Set the configuration property ").addChild (new HCCode ().addChild ("phorm.uploader.phorm.url"))
-                                                              .addChild (" to connect the uploader to phorm."));
+      aNodeList.addChild (divWithCode (aDisplayLocale, EPhormText.INFO_SET_URL, "phorm.uploader.phorm.url"));
   }
 }

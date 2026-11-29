@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.phorm;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -27,6 +28,7 @@ import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 import com.helger.phorm.client.PhormRepository;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The state of the connected phorm instance at one point in time.
@@ -37,28 +39,28 @@ import com.helger.phorm.client.PhormRepository;
 public final class PhormStatus
 {
   private final EPhormState m_eState;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final String m_sServerVersion;
   private final int m_nVESIDCount;
   private final ICommonsList <PhormRepository> m_aRepositories;
-  private final String m_sRepositoriesMessage;
+  private final LocalizedMessage m_aRepositoriesMessage;
   private final OffsetDateTime m_aCheckedAt;
 
   public PhormStatus (@NonNull final EPhormState eState,
-                      @NonNull final String sMessage,
+                      @NonNull final LocalizedMessage aMessage,
                       @Nullable final String sServerVersion,
                       final int nVESIDCount,
                       @Nullable final Iterable <PhormRepository> aRepositories,
-                      @Nullable final String sRepositoriesMessage)
+                      @Nullable final LocalizedMessage aRepositoriesMessage)
   {
     ValueEnforcer.notNull (eState, "State");
-    ValueEnforcer.notNull (sMessage, "Message");
+    ValueEnforcer.notNull (aMessage, "Message");
     m_eState = eState;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_sServerVersion = sServerVersion;
     m_nVESIDCount = nVESIDCount;
     m_aRepositories = aRepositories == null ? null : new CommonsArrayList <> (aRepositories);
-    m_sRepositoriesMessage = sRepositoriesMessage;
+    m_aRepositoriesMessage = aRepositoriesMessage;
     m_aCheckedAt = OffsetDateTime.now ();
   }
 
@@ -69,12 +71,23 @@ public final class PhormStatus
   }
 
   /**
-   * @return A message that is safe to show, never <code>null</code>.
+   * @return A message in English that is safe to show. Never <code>null</code>.
    */
   @NonNull
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return A message in the locale that is safe to show, never <code>null</code>.
+   */
+  @NonNull
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 
   /**
@@ -113,12 +126,23 @@ public final class PhormStatus
   }
 
   /**
-   * @return The reason why the repositories are not contained or <code>null</code>.
+   * @return The reason why the repositories are not contained, in English, or <code>null</code>.
    */
   @Nullable
   public String getRepositoriesMessage ()
   {
-    return m_sRepositoriesMessage;
+    return m_aRepositoriesMessage == null ? null : m_aRepositoriesMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The reason why the repositories are not contained, in the locale, or <code>null</code>.
+   */
+  @Nullable
+  public String getRepositoriesMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aRepositoriesMessage == null ? null : m_aRepositoriesMessage.getText (aDisplayLocale);
   }
 
   @NonNull

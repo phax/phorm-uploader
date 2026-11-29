@@ -169,6 +169,39 @@ public final class PhormPageTest extends AbstractWebAppTest
   }
 
   @Test
+  public void testPageAndReloadAreAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    try
+    {
+      HttpResponse <String> aResp = get (aClient, PAGE + "&locale=de_DE");
+      assertEquals (200, aResp.statusCode ());
+      assertTrue (aResp.body ().contains ("Bereit"), aResp.body ());
+      assertTrue (aResp.body ().contains ("phorm ist bereit"), aResp.body ());
+      assertTrue (aResp.body ().contains ("phorm-Version"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Repositories aus Sicht von phorm"), aResp.body ());
+      assertTrue (aResp.body ().contains ("phorm neu laden"), aResp.body ());
+      assertFalse (aResp.body ().contains ("phorm version"));
+      assertFalse (aResp.body ().contains ("phorm is ready"));
+
+      final int nBefore = FAKE_PHORM.getReloadRequestCount ();
+      aResp = post (aClient, PAGE, "action=reload");
+      assertEquals (nBefore + 1, FAKE_PHORM.getReloadRequestCount ());
+      assertTrue (aResp.body ().contains ("phorm hat seine Repositories neu geladen"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Hinzugefügte VESIDs"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Entfernte VESIDs"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Letztes Neuladen durch diese Anwendung"), aResp.body ());
+      assertFalse (aResp.body ().contains ("Added VESIDs"));
+    }
+    finally
+    {
+      final HttpResponse <String> aResp = get (aClient, PAGE + "&locale=en_GB");
+      assertTrue (aResp.body ().contains ("phorm version"));
+      assertFalse (aResp.body ().contains ("phorm-Version"));
+    }
+  }
+
+  @Test
   public void testStartingIsNotAnError () throws Exception
   {
     FAKE_PHORM.setReady (false);

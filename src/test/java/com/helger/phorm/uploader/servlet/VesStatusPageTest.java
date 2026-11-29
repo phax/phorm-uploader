@@ -279,6 +279,55 @@ public final class VesStatusPageTest extends AbstractWebAppTest
   }
 
   @Test
+  public void testPageIsAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    try
+    {
+      HttpResponse <String> aResp = get (aClient, PAGE + _selection (WRITABLE_REPOSITORY_ID, "order", "1") + "&locale=de_DE");
+      assertEquals (200, aResp.statusCode ());
+      final String sBody = aResp.body ();
+      assertTrue (sBody.contains ("Status von"), sBody);
+      assertTrue (sBody.contains ("Wählen Sie ein VES aus einem Repository aus"), sBody);
+      assertTrue (sBody.contains ("Gruppen-ID"), sBody);
+      assertTrue (sBody.contains ("Gültig ab"), sBody);
+      assertTrue (sBody.contains ("Auflösung von"), sBody);
+      assertTrue (sBody.contains ("Als veraltet markieren"), sBody);
+      assertTrue (sBody.contains ("Status hochladen"), sBody);
+      assertFalse (sBody.contains ("Status of"), sBody);
+      assertFalse (sBody.contains ("Select a VES of a repository"), sBody);
+      assertFalse (sBody.contains ("Valid from"), sBody);
+
+      // Without the confirmation nothing happens
+      aResp = _postForm (aClient, WRITABLE_REPOSITORY_ID, "order", "1", Map.of ("do", "deprecate", "reason", "r"));
+      assertTrue (aResp.body ().contains ("Bitte kreuzen Sie die Bestätigung an"), aResp.body ());
+
+      // A refused operation: the result is shown in German, nothing is written
+      aResp = _postForm (aClient, WRITABLE_REPOSITORY_ID, "order", "1", Map.of ("do", "validity", "confirm", "true"));
+      assertTrue (aResp.body ().contains ("Gültigkeitsdaten festlegen - Abgelehnt"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Mindestens einer der Werte Beginn und Ende der Gültigkeit ist erforderlich"),
+                  aResp.body ());
+      assertFalse (aResp.body ().contains ("At least one of the start"));
+
+      // A wrong date
+      aResp = _postForm (aClient,
+                         WRITABLE_REPOSITORY_ID,
+                         "order",
+                         "1",
+                         Map.of ("do", "validity", "confirm", "true", "from", "nonsense"));
+      assertTrue (aResp.body ().contains ("ist kein gültiges Datum mit Uhrzeit und Offset"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Der Beginn der Gültigkeit"), aResp.body ());
+    }
+    finally
+    {
+      // The language is remembered in the session
+      final HttpResponse <String> aResp = get (aClient, PAGE + _selection (WRITABLE_REPOSITORY_ID, "order", "1") + "&locale=en_GB");
+      assertTrue (aResp.body ().contains (STATUS_TEXT));
+      assertFalse (aResp.body ().contains ("Status von"));
+    }
+  }
+
+  @Test
   public void testUploaderRoundTrip () throws Exception
   {
     final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);

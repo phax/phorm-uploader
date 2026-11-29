@@ -47,6 +47,9 @@ import com.helger.phive.ves.v10.VesStatusHistoryItemType;
 import com.helger.phive.ves.v10.VesStatusReplacementType;
 import com.helger.phive.ves.v10.VesStatusType;
 import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.EVesStatusText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scuba.api.repo.ScubaException;
 import com.helger.scuba.phive.upload.PhiveUploader;
@@ -95,14 +98,17 @@ public final class VesStatusService
      *        The VESID. May not be <code>null</code>.
      * @param aUploader
      *        The uploader to use. May not be <code>null</code>.
+     * @param aRefusals
+     *        The list to add the refusal message to, if a precondition is not met. May not be
+     *        <code>null</code>.
      * @return The outcome, <code>null</code> if a precondition is not met. In that case the refusal
-     *         message was added to the details.
+     *         message was added to the refusals.
      */
     @Nullable
     EChange change (@NonNull RepositoryEntry aEntry,
                     @NonNull DVRCoordinate aVESID,
                     @NonNull PhiveUploader aUploader,
-                    @NonNull ICommonsList <String> aDetails);
+                    @NonNull ICommonsList <LocalizedMessage> aRefusals);
   }
 
   private final RepositoryRegistry m_aRegistry;
@@ -191,14 +197,21 @@ public final class VesStatusService
                                 aHistory,
                                 null);
 
-    String sWarning = null;
+    // The warning without and with the remark that the file cannot be read
+    LocalizedMessage aWarning = null;
+    LocalizedMessage aWarningUnreadable = LocalizedMessage.of (EVesStatusText.WARN_UNREADABLE);
     if (aItem.getHashState () == ERepoHashState.VERIFIED_NON_MATCHING)
-      sWarning = "The hash value of the status file does not match its content - it may have been tampered with.";
+    {
+      aWarning = LocalizedMessage.of (EVesStatusText.WARN_HASH_MISMATCH);
+      aWarningUnreadable = LocalizedMessage.of (EVesStatusText.WARN_HASH_MISMATCH_UNREADABLE);
+    }
     else
       if (aItem.getHashState () != ERepoHashState.VERIFIED_MATCHING)
-        sWarning = "The hash value of the status file could not be verified (" +
-                   aItem.getHashState ().getDisplayName () +
-                   ").";
+      {
+        final String sHashState = aItem.getHashState ().getDisplayName ();
+        aWarning = LocalizedMessage.of (EVesStatusText.WARN_HASH_UNVERIFIED, sHashState);
+        aWarningUnreadable = LocalizedMessage.of (EVesStatusText.WARN_HASH_UNVERIFIED_UNREADABLE, sHashState);
+      }
 
     VesStatusType aStatus = null;
     try (final InputStream aIS = aItem.getContent ().getBufferedInputStream ())
@@ -218,7 +231,6 @@ public final class VesStatusService
     }
     if (aStatus == null)
     {
-      final String sUnreadable = "The status file exists but cannot be read as a VES status.";
       return new VesStatusInfo (aEntry.getID (),
                                 sVESID,
                                 bVESExists,
@@ -230,7 +242,7 @@ public final class VesStatusService
                                 null,
                                 null,
                                 aHistory,
-                                sWarning == null ? sUnreadable : sWarning + " " + sUnreadable);
+                                aWarningUnreadable);
     }
 
     String sReplacement = null;
@@ -258,7 +270,7 @@ public final class VesStatusService
                               _toODT (aStatus.getValidTo ()),
                               _toODT (aStatus.getStatusLastModified ()),
                               aHistory,
-                              sWarning);
+                              aWarning);
   }
 
   /**
@@ -343,12 +355,12 @@ public final class VesStatusService
   @NonNull
   private static VesStatusResult _result (@NonNull final EVesStatusOperation eOperation,
                                           @NonNull final EVesStatusOutcome eOutcome,
-                                          @NonNull final String sMessage,
+                                          @NonNull final LocalizedMessage aMessage,
                                           @Nullable final String sRepositoryID,
                                           @Nullable final String sVESID,
                                           @NonNull final ICommonsList <String> aDetails)
   {
-    return new VesStatusResult (eOperation, eOutcome, sMessage, sRepositoryID, sVESID, aDetails);
+    return new VesStatusResult (eOperation, eOutcome, aMessage, sRepositoryID, sVESID, aDetails);
   }
 
   @NonNull
@@ -371,16 +383,18 @@ public final class VesStatusService
   }
 
   @NonNull
-  private static String _getChangeText (@NonNull final EVesStatusOperation eOperation, final boolean bChanged)
+  private static LocalizedMessage _getChangeMessage (@NonNull final EVesStatusOperation eOperation,
+                                                     final boolean bChanged,
+                                                     @NonNull final String sVESID)
   {
-    return switch (eOperation)
+    return LocalizedMessage.of (switch (eOperation)
     {
-      case ADD_STATUS -> "The status was uploaded";
-      case DEPRECATE -> bChanged ? "The VES was marked as deprecated" : "The VES was already deprecated";
-      case REVERT_DEPRECATION -> bChanged ? "The deprecation of the VES was reverted" : "The VES was not deprecated";
-      case VALIDITY -> bChanged ? "The validity dates of the VES were updated"
-                                : "The VES already had the provided validity dates";
-    };
+      case ADD_STATUS -> EVesStatusText.MSG_ADD_STATUS_DONE;
+      case DEPRECATE -> bChanged ? EVesStatusText.MSG_DEPRECATE_CHANGED : EVesStatusText.MSG_DEPRECATE_UNCHANGED;
+      case REVERT_DEPRECATION -> bChanged ? EVesStatusText.MSG_UNDEPRECATE_CHANGED
+                                          : EVesStatusText.MSG_UNDEPRECATE_UNCHANGED;
+      case VALIDITY -> bChanged ? EVesStatusText.MSG_VALIDITY_CHANGED : EVesStatusText.MSG_VALIDITY_UNCHANGED;
+    }, sVESID);
   }
 
   private static boolean _isWritable (@NonNull final RepositoryEntry aEntry)
@@ -389,14 +403,11 @@ public final class VesStatusService
   }
 
   @NonNull
-  private static String _getNotWritableMessage (@NonNull final RepositoryEntry aEntry)
+  private static LocalizedMessage _getNotWritableMessage (@NonNull final RepositoryEntry aEntry)
   {
-    return aEntry.isWritableConfigured () ? "The repository '" +
-                                            aEntry.getID () +
-                                            "' cannot be written (see the repository page)"
-                                          : "The repository '" +
-                                            aEntry.getID () +
-                                            "' is read-only (it is not configured as writable)";
+    return LocalizedMessage.of (aEntry.isWritableConfigured () ? EVesStatusText.MSG_NOT_WRITABLE
+                                                               : EVesStatusText.MSG_READ_ONLY,
+                                aEntry.getID ());
   }
 
   /**
@@ -426,12 +437,17 @@ public final class VesStatusService
     try
     {
       if (aVESID == null)
-        ret = _result (eOperation, EVesStatusOutcome.REFUSED, sParseError, sRepositoryID, null, aDetails);
+        ret = _result (eOperation,
+                       EVesStatusOutcome.REFUSED,
+                       LocalizedMessage.plain (sParseError),
+                       sRepositoryID,
+                       null,
+                       aDetails);
       else
         if (StringHelper.isEmpty (sAuthor) || sAuthor.isBlank ())
           ret = _result (eOperation,
                          EVesStatusOutcome.REFUSED,
-                         "The author of the change must not be empty",
+                         LocalizedMessage.of (EVesStatusText.MSG_AUTHOR_EMPTY),
                          sRepositoryID,
                          aVESID.getAsSingleID (),
                          aDetails);
@@ -453,9 +469,9 @@ public final class VesStatusService
       ret = _result (eOperation,
                      ex.getReason () == RepositoryAccessException.EReason.BUSY ? EVesStatusOutcome.BUSY
                                                                                : EVesStatusOutcome.NOT_WRITABLE,
-                     ex.getMessage (),
+                     LocalizedMessage.plain (ex.getMessage ()),
                      sRepositoryID,
-                     aVESID.getAsSingleID (),
+                     aVESID == null ? null : aVESID.getAsSingleID (),
                      aDetails);
     }
     catch (final RuntimeException ex)
@@ -468,7 +484,7 @@ public final class VesStatusService
                     ex.getMessage ());
       ret = _result (eOperation,
                      EVesStatusOutcome.ERROR,
-                     "An unexpected error occurred",
+                     LocalizedMessage.of (EVesStatusText.MSG_UNEXPECTED_ERROR),
                      sRepositoryID,
                      aVESID == null ? null : aVESID.getAsSingleID (),
                      aDetails);
@@ -500,16 +516,17 @@ public final class VesStatusService
     if (!aStorage.exists (RepoStorageKeyOfArtefact.of (aVESID, VESLoader.FILE_EXT_VES)))
       return _result (eOperation,
                       EVesStatusOutcome.REFUSED,
-                      "The VES '" + sVESIDString + "' does not exist in the repository '" + sRepoID + "'",
+                      LocalizedMessage.of (EVesStatusText.MSG_VES_NOT_FOUND, sVESIDString, sRepoID),
                       sRepoID,
                       sVESIDString,
                       aDetails);
 
     final PhiveUploader aUploader = new PhiveUploader (new ScubaUploader (aStorage)).setAuthor (sAuthor);
     final EChange eChange;
+    final ICommonsList <LocalizedMessage> aRefusals = new CommonsArrayList <> ();
     try
     {
-      eChange = aChange.change (aEntry, aVESID, aUploader, aDetails);
+      eChange = aChange.change (aEntry, aVESID, aUploader, aRefusals);
     }
     catch (final IllegalArgumentException | IllegalStateException ex)
     {
@@ -524,7 +541,7 @@ public final class VesStatusService
                    ex.getMessage ());
       return _result (eOperation,
                       EVesStatusOutcome.REFUSED,
-                      "The operation was refused: " + ex.getMessage (),
+                      LocalizedMessage.of (EVesStatusText.MSG_OPERATION_REFUSED_WITH, ex.getMessage ()),
                       sRepoID,
                       sVESIDString,
                       aDetails);
@@ -541,7 +558,7 @@ public final class VesStatusService
                     ex.getMessage ());
       return _result (eOperation,
                       EVesStatusOutcome.ERROR,
-                      "Writing to the repository failed",
+                      LocalizedMessage.of (EVesStatusText.MSG_WRITE_FAILED),
                       sRepoID,
                       sVESIDString,
                       aDetails);
@@ -549,7 +566,8 @@ public final class VesStatusService
     if (eChange == null)
       return _result (eOperation,
                       EVesStatusOutcome.REFUSED,
-                      aDetails.isEmpty () ? "The operation was refused" : aDetails.getFirstOrNull (),
+                      aRefusals.isEmpty () ? LocalizedMessage.of (EVesStatusText.MSG_OPERATION_REFUSED)
+                                           : aRefusals.getFirstOrNull (),
                       sRepoID,
                       sVESIDString,
                       new CommonsArrayList <> ());
@@ -564,7 +582,7 @@ public final class VesStatusService
                  (eChange.isChanged () ? "changed" : "unchanged"));
     return _result (eOperation,
                     eChange.isChanged () ? EVesStatusOutcome.CHANGED : EVesStatusOutcome.UNCHANGED,
-                    _getChangeText (eOperation, eChange.isChanged ()) + " ('" + sVESIDString + "')",
+                    _getChangeMessage (eOperation, eChange.isChanged (), sVESIDString),
                     sRepoID,
                     sVESIDString,
                     new CommonsArrayList <> ());
@@ -607,7 +625,8 @@ public final class VesStatusService
       {
         final VesStatusResult ret = _result (EVesStatusOperation.DEPRECATE,
                                              EVesStatusOutcome.REFUSED,
-                                             "The replacement: " + ex.getMessage (),
+                                             LocalizedMessage.of (EVesStatusText.MSG_REPLACEMENT_INVALID,
+                                                                  ex.getMessage ()),
                                              sRepositoryID,
                                              sVESID,
                                              new CommonsArrayList <> ());
@@ -622,17 +641,15 @@ public final class VesStatusService
                     sRepositoryID,
                     sVESID,
                     sAuthor,
-                    (aEntry, aVESID, aUploader, aDetails) -> {
+                    (aEntry, aVESID, aUploader, aRefusals) -> {
                       if (aReplacement != null &&
                           !aEntry.getStorage ()
                                  .getRepoStorage ()
                                  .exists (RepoStorageKeyOfArtefact.of (aReplacement, VESLoader.FILE_EXT_VES)))
                       {
-                        aDetails.add ("The replacement VES '" +
-                                      aReplacement.getAsSingleID () +
-                                      "' does not exist in the repository '" +
-                                      aEntry.getID () +
-                                      "'");
+                        aRefusals.add (LocalizedMessage.of (EVesStatusText.MSG_REPLACEMENT_NOT_FOUND,
+                                                            aReplacement.getAsSingleID (),
+                                                            aEntry.getID ()));
                         return null;
                       }
                       return aUploader.setVESDeprecated (aVESID,
@@ -664,7 +681,7 @@ public final class VesStatusService
                     sRepositoryID,
                     sVESID,
                     sAuthor,
-                    (aEntry, aVESID, aUploader, aDetails) -> aUploader.setVESNotDeprecated (aVESID));
+                    (aEntry, aVESID, aUploader, aRefusals) -> aUploader.setVESNotDeprecated (aVESID));
   }
 
   /**
@@ -692,17 +709,17 @@ public final class VesStatusService
                                       @Nullable final String sAuthor)
   {
     // Same checks as the CLI, before the repository is opened
-    String sError = null;
+    LocalizedMessage aError = null;
     if (aValidFrom == null && aValidTo == null)
-      sError = "At least one of the start and the end of the validity is required";
+      aError = LocalizedMessage.of (EVesStatusText.MSG_VALIDITY_REQUIRED);
     else
       if (aValidFrom != null && aValidTo != null && aValidFrom.isAfter (aValidTo))
-        sError = "The start of the validity must not be after its end";
-    if (sError != null)
+        aError = LocalizedMessage.of (EVesStatusText.MSG_VALIDITY_ORDER);
+    if (aError != null)
     {
       final VesStatusResult ret = _result (EVesStatusOperation.VALIDITY,
                                            EVesStatusOutcome.REFUSED,
-                                           sError,
+                                           aError,
                                            sRepositoryID,
                                            sVESID,
                                            new CommonsArrayList <> ());
@@ -714,7 +731,7 @@ public final class VesStatusService
                     sRepositoryID,
                     sVESID,
                     sAuthor,
-                    (aEntry, aVESID, aUploader, aDetails) -> aUploader.setVESValidityDate (aVESID,
+                    (aEntry, aVESID, aUploader, aRefusals) -> aUploader.setVESValidityDate (aVESID,
                                                                                            aValidFrom,
                                                                                            aValidTo));
   }
@@ -755,7 +772,7 @@ public final class VesStatusService
       if (nSize > m_nMaxSize)
         ret = _result (eOp,
                        EVesStatusOutcome.TOO_LARGE,
-                       "The file has " + nSize + " bytes but at most " + m_nMaxSize + " bytes are allowed",
+                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, nSize, m_nMaxSize),
                        sRepositoryID,
                        null,
                        aDetails);
@@ -773,7 +790,12 @@ public final class VesStatusService
                        ex.getClass ().getName () +
                        " - " +
                        ex.getMessage ());
-          ret = _result (eOp, EVesStatusOutcome.ERROR, "The file could not be read", sRepositoryID, null, aDetails);
+          ret = _result (eOp,
+                         EVesStatusOutcome.ERROR,
+                         LocalizedMessage.of (ECommonText.FILE_NOT_READ),
+                         sRepositoryID,
+                         null,
+                         aDetails);
         }
       }
 
@@ -781,7 +803,7 @@ public final class VesStatusService
       if (ret == null && aContent.length > m_nMaxSize)
         ret = _result (eOp,
                        EVesStatusOutcome.TOO_LARGE,
-                       "The file has " + aContent.length + " bytes but at most " + m_nMaxSize + " bytes are allowed",
+                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, aContent.length, m_nMaxSize),
                        sRepositoryID,
                        null,
                        aDetails);
@@ -792,11 +814,7 @@ public final class VesStatusService
         if (!UploadHelper.isSha256Matching (sSha256, sExpectedSha256))
           ret = _result (eOp,
                          EVesStatusOutcome.HASH_MISMATCH,
-                         "The SHA-256 hash value of the file is " +
-                                                          sSha256 +
-                                                          " but " +
-                                                          sExpectedSha256.trim () +
-                                                          " was expected",
+                         LocalizedMessage.of (EVesStatusText.MSG_HASH_DIFFERENT, sSha256, sExpectedSha256.trim ()),
                          sRepositoryID,
                          null,
                          aDetails);
@@ -815,7 +833,7 @@ public final class VesStatusService
           aErrorList.forEach (x -> aDetails.add (x.getAsStringLocaleIndepdent ()));
           ret = _result (eOp,
                          EVesStatusOutcome.REFUSED,
-                         "The file cannot be read as a VES status",
+                         LocalizedMessage.of (EVesStatusText.MSG_NOT_A_STATUS),
                          sRepositoryID,
                          null,
                          aDetails);
@@ -841,7 +859,7 @@ public final class VesStatusService
         if (aVESID == null)
           ret = _result (eOp,
                          EVesStatusOutcome.REFUSED,
-                         "The status file has no valid VESID with a static version",
+                         LocalizedMessage.of (EVesStatusText.MSG_NO_VESID),
                          sRepositoryID,
                          null,
                          aDetails);
@@ -866,7 +884,7 @@ public final class VesStatusService
       ret = _result (EVesStatusOperation.ADD_STATUS,
                      ex.getReason () == RepositoryAccessException.EReason.BUSY ? EVesStatusOutcome.BUSY
                                                                                : EVesStatusOutcome.NOT_WRITABLE,
-                     ex.getMessage (),
+                     LocalizedMessage.plain (ex.getMessage ()),
                      sRepositoryID,
                      aVESID == null ? null : aVESID.getAsSingleID (),
                      aDetails);
@@ -879,7 +897,7 @@ public final class VesStatusService
                     ex.getMessage ());
       ret = _result (EVesStatusOperation.ADD_STATUS,
                      EVesStatusOutcome.ERROR,
-                     "An unexpected error occurred",
+                     LocalizedMessage.of (EVesStatusText.MSG_UNEXPECTED_ERROR),
                      sRepositoryID,
                      aVESID == null ? null : aVESID.getAsSingleID (),
                      aDetails);
@@ -910,7 +928,7 @@ public final class VesStatusService
     if (!aStorage.exists (RepoStorageKeyOfArtefact.of (aVESID, VESLoader.FILE_EXT_VES)))
       return _result (eOp,
                       EVesStatusOutcome.REFUSED,
-                      "The VES '" + sVESIDString + "' does not exist in the repository '" + sRepoID + "'",
+                      LocalizedMessage.of (EVesStatusText.MSG_VES_NOT_FOUND, sVESIDString, sRepoID),
                       sRepoID,
                       sVESIDString,
                       aDetails);
@@ -927,7 +945,7 @@ public final class VesStatusService
                                           aDetails))
         return _result (eOp,
                         EVesStatusOutcome.REFUSED,
-                        "The status file is not valid - nothing was uploaded",
+                        LocalizedMessage.of (EVesStatusText.MSG_STATUS_NOT_VALID),
                         sRepoID,
                         sVESIDString,
                         aDetails);
@@ -938,7 +956,7 @@ public final class VesStatusService
       if (eChange.isUnchanged ())
         return _result (eOp,
                         EVesStatusOutcome.ERROR,
-                        "The status file could not be stored",
+                        LocalizedMessage.of (EVesStatusText.MSG_NOT_STORED),
                         sRepoID,
                         sVESIDString,
                         aDetails);
@@ -947,7 +965,7 @@ public final class VesStatusService
     {
       return _result (eOp,
                       EVesStatusOutcome.REFUSED,
-                      "The status file was refused: " + ex.getMessage (),
+                      LocalizedMessage.of (EVesStatusText.MSG_STATUS_REFUSED, ex.getMessage ()),
                       sRepoID,
                       sVESIDString,
                       aDetails);
@@ -964,7 +982,7 @@ public final class VesStatusService
                     ex.getMessage ());
       return _result (eOp,
                       EVesStatusOutcome.ERROR,
-                      "Writing to the repository failed",
+                      LocalizedMessage.of (EVesStatusText.MSG_WRITE_FAILED),
                       sRepoID,
                       sVESIDString,
                       aDetails);
@@ -977,7 +995,9 @@ public final class VesStatusService
                 "'");
     return _result (eOp,
                     EVesStatusOutcome.CHANGED,
-                    "The status of '" + sVESIDString + "' was " + (bReplace ? "replaced" : "uploaded"),
+                    LocalizedMessage.of (bReplace ? EVesStatusText.MSG_STATUS_REPLACED
+                                                  : EVesStatusText.MSG_STATUS_UPLOADED,
+                                         sVESIDString),
                     sRepoID,
                     sVESIDString,
                     new CommonsArrayList <> ());

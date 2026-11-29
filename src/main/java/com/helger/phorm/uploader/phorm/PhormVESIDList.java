@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.phorm;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +29,7 @@ import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.phorm.client.PhormVESID;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The list of VESIDs that phorm offers, as read from <code>GET /api/get/vesids</code>, or the
@@ -39,15 +41,15 @@ import com.helger.phorm.client.PhormVESID;
 public final class PhormVESIDList
 {
   private final ICommonsList <PhormVESID> m_aAll;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final OffsetDateTime m_aReadAt;
 
   private PhormVESIDList (@NonNull final ICommonsList <PhormVESID> aAll,
-                          @Nullable final String sMessage,
+                          @Nullable final LocalizedMessage aMessage,
                           @NonNull final OffsetDateTime aReadAt)
   {
     m_aAll = aAll;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_aReadAt = aReadAt;
   }
 
@@ -65,14 +67,14 @@ public final class PhormVESIDList
 
   /**
    * @return A list that is not available.
-   * @param sMessage
+   * @param aMessage
    *        The reason. May not be <code>null</code>.
    */
   @NonNull
-  public static PhormVESIDList unavailable (@NonNull final String sMessage)
+  public static PhormVESIDList unavailable (@NonNull final LocalizedMessage aMessage)
   {
-    ValueEnforcer.notNull (sMessage, "Message");
-    return new PhormVESIDList (new CommonsArrayList <> (), sMessage, OffsetDateTime.now ());
+    ValueEnforcer.notNull (aMessage, "Message");
+    return new PhormVESIDList (new CommonsArrayList <> (), aMessage, OffsetDateTime.now ());
   }
 
   /**
@@ -80,16 +82,29 @@ public final class PhormVESIDList
    */
   public boolean isAvailable ()
   {
-    return m_sMessage == null;
+    return m_aMessage == null;
   }
 
   /**
-   * @return The reason why the list is not available or <code>null</code> if it is available.
+   * @return The reason why the list is not available, in English, or <code>null</code> if it is
+   *         available.
    */
   @Nullable
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage == null ? null : m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The reason why the list is not available, in the locale, or <code>null</code> if it is
+   *         available.
+   */
+  @Nullable
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage == null ? null : m_aMessage.getText (aDisplayLocale);
   }
 
   @NonNull

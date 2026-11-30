@@ -220,11 +220,11 @@ public final class UploadService
   private static void _audit (@NonNull final UploadResult aResult)
   {
     // No file content and no details (they may contain content of the file) in the audit
-    final Object [] aArgs = { _nullToEmpty (aResult.getRepositoryID ()),
+    final String [] aArgs = { _nullToEmpty (aResult.getRepositoryID ()),
                               _nullToEmpty (aResult.getCoordinate ()),
                               _nullToEmpty (aResult.getFileExt ()),
                               _nullToEmpty (aResult.getSha256 ()),
-                              Long.valueOf (aResult.getSize ()),
+                              Long.toString (aResult.getSize ()),
                               aResult.getOutcome ().name () };
     if (aResult.getOutcome () == EUploadOutcome.UPLOADED)
       AuditHelper.onAuditExecuteSuccess (AUDIT_ACTION, aArgs);
@@ -429,7 +429,7 @@ public final class UploadService
     // Size first, so that nothing of a too large file is read
     if (aRequest.getSize () > m_nMaxSize)
       return _result (EUploadOutcome.TOO_LARGE,
-                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, aRequest.getSize (), m_nMaxSize),
+                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Long.toString (aRequest.getSize ()), Long.toString (m_nMaxSize)),
                       aRequest,
                       null,
                       null,
@@ -510,7 +510,7 @@ public final class UploadService
     // Don't trust the announced size
     if (aContent.length > m_nMaxSize)
       return _result (EUploadOutcome.TOO_LARGE,
-                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, aContent.length, m_nMaxSize),
+                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (aContent.length), Long.toString (m_nMaxSize)),
                       aRequest,
                       aCoordinate,
                       sFileExt,

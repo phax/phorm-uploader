@@ -492,10 +492,10 @@ final class WizardSupport
   static void audit (@NonNull final String sAction,
                      @Nullable final String sRepositoryID,
                      @NonNull final WizardResult aResult,
-                     @NonNull final Object... aExtraArgs)
+                     @NonNull final String... aExtraArgs)
   {
     final ICommonsList <WizardPlanItem> aItems = aResult.getPlan ().getAllItems ();
-    final Object [] aArgs = new Object [3 + aExtraArgs.length];
+    final String [] aArgs = new String [3 + aExtraArgs.length];
     aArgs[0] = sRepositoryID == null ? "" : sRepositoryID;
     aArgs[1] = aItems.isEmpty () ? "" : aItems.getLastOrNull ().getCoordinate ();
     aArgs[2] = aResult.getOutcome ().name ();

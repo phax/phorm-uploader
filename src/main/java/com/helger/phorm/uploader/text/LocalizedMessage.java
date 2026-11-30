@@ -28,11 +28,11 @@ import com.helger.phorm.uploader.config.CApp;
 import com.helger.text.display.IHasDisplayTextWithArgs;
 
 /**
- * A message that is resolved when it is shown: a text of one of the text enums (German and
- * English) plus its arguments, or - for texts that come from other libraries or exceptions - a
- * fixed text that is not translated. The services create messages, the pages resolve them with the
- * display locale of the user. {@link #toString()} and {@link #getEnglish()} return the English
- * text, which is what the log and the audit trail contain.<br>
+ * A message that is resolved when it is shown: a text of one of the text enums (German and English)
+ * plus its arguments, or - for texts that come from other libraries or exceptions - a fixed text
+ * that is not translated. The services create messages, the pages resolve them with the display
+ * locale of the user. {@link #toString()} and {@link #getEnglish()} return the English text, which
+ * is what the log and the audit trail contain.<br>
  * The arguments are converted to strings when the message is created, so that numbers are not
  * formatted with a locale specific grouping.
  *
@@ -52,45 +52,6 @@ public final class LocalizedMessage
     m_aText = aText;
     m_aArgs = aArgs;
     m_sPlain = sPlain;
-  }
-
-  /**
-   * Create a message from a text enum.
-   *
-   * @param aText
-   *        The text. May not be <code>null</code>. If the text has arguments, single quotes in the
-   *        text must be doubled (rule of <code>MessageFormat</code>).
-   * @param aArgs
-   *        The arguments of the text. They are converted to strings, except for a
-   *        {@link LocalizedMessage}, which is resolved in the locale of the text. May be empty.
-   * @return The message. Never <code>null</code>.
-   */
-  @NonNull
-  public static LocalizedMessage of (@NonNull final IHasDisplayTextWithArgs aText, @Nullable final Object... aArgs)
-  {
-    ValueEnforcer.notNull (aText, "Text");
-    Object [] aRealArgs = null;
-    if (aArgs != null && aArgs.length > 0)
-    {
-      aRealArgs = new Object [aArgs.length];
-      for (int i = 0; i < aArgs.length; ++i)
-        aRealArgs[i] = aArgs[i] instanceof LocalizedMessage ? aArgs[i] : String.valueOf (aArgs[i]);
-    }
-    return new LocalizedMessage (aText, aRealArgs, null);
-  }
-
-  /**
-   * Create a message with a fixed text, that is shown as it is in every language.
-   *
-   * @param sText
-   *        The text, for example of an exception. May be <code>null</code> which results in an empty
-   *        text.
-   * @return The message. Never <code>null</code>.
-   */
-  @NonNull
-  public static LocalizedMessage plain (@Nullable final String sText)
-  {
-    return new LocalizedMessage (null, null, StringHelper.getNotNull (sText));
   }
 
   @Nullable
@@ -135,5 +96,56 @@ public final class LocalizedMessage
   public String toString ()
   {
     return getEnglish ();
+  }
+
+  /**
+   * Create a message from a text enum.
+   *
+   * @param aText
+   *        The text. May not be <code>null</code>. If the text has arguments, single quotes in the
+   *        text must be doubled (rule of <code>MessageFormat</code>).
+   * @param aArgs
+   *        The arguments of the text. They must be strings (use <code>Integer.toString</code> and
+   *        the like for numbers - no boxing) or a {@link LocalizedMessage}, which is resolved in the
+   *        locale of the text. May be empty.
+   * @return The message. Never <code>null</code>.
+   */
+  @NonNull
+  public static LocalizedMessage of (@NonNull final IHasDisplayTextWithArgs aText, @Nullable final Object... aArgs)
+  {
+    ValueEnforcer.notNull (aText, "Text");
+    Object [] aRealArgs = null;
+    if (aArgs != null && aArgs.length > 0)
+    {
+      aRealArgs = new Object [aArgs.length];
+      for (int i = 0; i < aArgs.length; ++i)
+      {
+        final Object aArg = aArgs[i];
+        if (aArg != null && !(aArg instanceof String) && !(aArg instanceof LocalizedMessage))
+          throw new IllegalArgumentException ("Argument " +
+                                              i +
+                                              " of the text " +
+                                              aText +
+                                              " must be a String or a LocalizedMessage but is " +
+                                              aArg.getClass ().getName ());
+        // null is shown as "null", like MessageFormat does
+        aRealArgs[i] = aArg == null ? "null" : aArg;
+      }
+    }
+    return new LocalizedMessage (aText, aRealArgs, null);
+  }
+
+  /**
+   * Create a message with a fixed text, that is shown as it is in every language.
+   *
+   * @param sText
+   *        The text, for example of an exception. May be <code>null</code> which results in an
+   *        empty text.
+   * @return The message. Never <code>null</code>.
+   */
+  @NonNull
+  public static LocalizedMessage plain (@Nullable final String sText)
+  {
+    return new LocalizedMessage (null, null, StringHelper.getNotNull (sText));
   }
 }

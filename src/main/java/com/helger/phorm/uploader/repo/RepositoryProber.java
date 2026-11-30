@@ -95,7 +95,7 @@ public final class RepositoryProber
       {
         aFuture.cancel (true);
         return new RepositoryProbeResult (ERepositoryAccess.NO,
-                                          LocalizedMessage.of (ERepositoryText.PROBE_TIMEOUT, nTimeoutMillis));
+                                          LocalizedMessage.of (ERepositoryText.PROBE_TIMEOUT, Long.toString (nTimeoutMillis)));
       }
       catch (final InterruptedException ex)
       {

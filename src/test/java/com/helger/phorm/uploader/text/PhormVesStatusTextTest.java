@@ -48,9 +48,11 @@ public final class PhormVesStatusTextTest
     assertEquals ("The VES was marked as deprecated ('com.example:order:1')",
                   LocalizedMessage.of (EVesStatusText.MSG_DEPRECATE_CHANGED, "com.example:order:1").getEnglish ());
     assertEquals ("phorm reloaded its repositories: 1234 VES added, 2 removed",
-                  LocalizedMessage.of (EPhormText.MSG_RELOAD_OK, 1234, 2).getEnglish ());
+                  LocalizedMessage.of (EPhormText.MSG_RELOAD_OK, Integer.toString (1234), Integer.toString (2))
+                                  .getEnglish ());
     assertEquals ("The file has 1234 bytes but at most 10 bytes are allowed",
-                  LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, 1234, 10).getEnglish ());
+                  LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (1234), Integer.toString (10))
+                                  .getEnglish ());
   }
 
   @Test
@@ -60,7 +62,8 @@ public final class PhormVesStatusTextTest
                   LocalizedMessage.of (EVesStatusText.MSG_VES_NOT_FOUND, "com.example:order:1", "upload-rules")
                                   .getText (TextHelper.DE));
     assertEquals ("phorm hat seine Repositories neu geladen: 1234 VES hinzugefügt, 2 entfernt",
-                  LocalizedMessage.of (EPhormText.MSG_RELOAD_OK, 1234, 2).getText (TextHelper.DE));
+                  LocalizedMessage.of (EPhormText.MSG_RELOAD_OK, Integer.toString (1234), Integer.toString (2))
+                                  .getText (TextHelper.DE));
     assertEquals ("Die Datei hat keine Dateiendung, daher gibt es keine Prüfung dafür",
                   LocalizedMessage.of (ECommonText.FILE_NO_EXTENSION).getText (TextHelper.DE));
   }

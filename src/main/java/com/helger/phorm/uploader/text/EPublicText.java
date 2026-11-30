@@ -37,14 +37,12 @@ import com.helger.text.util.TextHelper;
 @Translatable
 public enum EPublicText implements IHasDisplayTextWithArgs
 {
-  PAGE_NAME ("Start",
-             "Start"),
+  PAGE_NAME ("phorm-Uploader", "phorm uploader"),
   INTRO ("Artefakte in phorm-Repositories hochladen und verwalten. Alles erfordert eine Anmeldung.",
          "Upload and manage artefacts in phorm repositories. Everything requires a login."),
   MONITORING ("Überwachung ohne Anmeldung: {0} (Health-Check) und {1} (Readiness-Check).",
               "Monitoring without login: {0} (health check) and {1} (readiness check)."),
-  LINK_LOGIN ("Anmelden",
-              "Login");
+  LINK_LOGIN ("Anmelden", "Login");
 
   private final IMultilingualText m_aTP;
 

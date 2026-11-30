@@ -449,17 +449,16 @@ public final class PhormService extends AbstractGlobalSingleton
     try
     {
       ret = m_aClient.isReady () ? new PhormStatus (EPhormState.READY,
-                                                                   LocalizedMessage.of (EPhormText.MSG_READY),
-                                                                   null,
-                                                                   -1,
-                                                                   null,
-                                                                   null)
-                                 : new PhormStatus (EPhormState.STARTING,
-                                                    LocalizedMessage.of (EPhormText.MSG_STARTING),
+                                                    LocalizedMessage.of (EPhormText.MSG_READY),
                                                     null,
                                                     -1,
                                                     null,
-                                                    null);
+                                                    null) : new PhormStatus (EPhormState.STARTING,
+                                                                             LocalizedMessage.of (EPhormText.MSG_STARTING),
+                                                                             null,
+                                                                             -1,
+                                                                             null,
+                                                                             null);
     }
     catch (final PhormClientException | RuntimeException ex)
     {
@@ -526,8 +525,8 @@ public final class PhormService extends AbstractGlobalSingleton
           if (aClientResult.isSuccess ())
             aResult = new PhormReloadResult (true,
                                              LocalizedMessage.of (EPhormText.MSG_RELOAD_OK,
-                                                                  aAdded.size (),
-                                                                  aRemoved.size ()),
+                                                                  Integer.toString (aAdded.size ()),
+                                                                  Integer.toString (aRemoved.size ())),
                                              aAdded,
                                              aRemoved,
                                              aErrors,
@@ -557,9 +556,9 @@ public final class PhormService extends AbstractGlobalSingleton
       if (aFinal.isSuccess ())
         m_aCachedList = null;
     });
-    final Object [] aArgs = { sReason == null ? "" : sReason,
-                              Integer.valueOf (aFinal.getAllAdded ().size ()),
-                              Integer.valueOf (aFinal.getAllRemoved ().size ()) };
+    final String [] aArgs = { sReason == null ? "" : sReason,
+                              Integer.toString (aFinal.getAllAdded ().size ()),
+                              Integer.toString (aFinal.getAllRemoved ().size ()) };
     if (aFinal.isSuccess ())
       AuditHelper.onAuditExecuteSuccess (AUDIT_RELOAD, aArgs);
     else

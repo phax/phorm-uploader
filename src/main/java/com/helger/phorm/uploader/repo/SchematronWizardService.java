@@ -374,7 +374,7 @@ public final class SchematronWizardService
       }
       else
       {
-        aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_MANY, aCandidates.size ()));
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_MANY, Integer.toString (aCandidates.size ())));
         return null;
       }
     }
@@ -403,8 +403,8 @@ public final class SchematronWizardService
 
     aMainOut[0] = sMain.startsWith ("/") ? sMain.substring (1) : sMain;
     aInfos.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_INFO_RESOLVED,
-                                     aZip.getEntryCount (),
-                                     aZip.getTotalUncompressedBytes (),
+                                     Integer.toString (aZip.getEntryCount ()),
+                                     Long.toString (aZip.getTotalUncompressedBytes ()),
                                      aMainOut[0]));
     return SchematronZipResolver.getSchematronAsBytes (aSchema);
   }
@@ -476,7 +476,7 @@ public final class SchematronWizardService
       {
         final byte [] ret = sXslt.getBytes (StandardCharsets.UTF_8);
         aInfos.add (LocalizedMessage.of (EWizardMessageText.SCH_CONVERTED,
-                                         ret.length,
+                                         Integer.toString (ret.length),
                                          UploadHelper.getSha256Hex (ret),
                                          eEngine.getDisplayText (),
                                          getSchematronVersion ()));
@@ -689,8 +689,8 @@ public final class SchematronWizardService
         else
           if (aRequest.getContent ().length > m_aUploadService.getMaxSize ())
             aErrors.add (LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
-                                              aRequest.getContent ().length,
-                                              m_aUploadService.getMaxSize ()));
+                                              Integer.toString (aRequest.getContent ().length),
+                                              Long.toString (m_aUploadService.getMaxSize ())));
           else
             if (aRequest.isXsltInput () && eMode != ESchematronWizardMode.XSLT)
               aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_XSLT_ONLY_IN_MODE_XSLT));
@@ -948,7 +948,7 @@ public final class SchematronWizardService
         if (aVes.getSchematronCount () != 1)
           return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_SCHEMATRON_COUNT,
                                                                  aCoord.getAsSingleID (),
-                                                                 aVes.getSchematronCount ()));
+                                                                 Integer.toString (aVes.getSchematronCount ())));
         final VesSchematronType aSch = aVes.getSchematronAtIndex (0);
         final VesResourceType aRes = aSch.getResource ();
         if (!aVes.getGroupId ().equals (aRes.getGroupId ()))

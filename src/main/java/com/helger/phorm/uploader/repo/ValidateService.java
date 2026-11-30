@@ -171,14 +171,14 @@ public final class ValidateService
       if (nSize > m_nMaxSize)
         return _invalid (sFileName,
                          sFileExt,
-                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, nSize, m_nMaxSize),
+                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Long.toString (nSize), Long.toString (m_nMaxSize)),
                          null);
 
       final byte [] aContent = aContentSupplier.get ();
       if (aContent.length > m_nMaxSize)
         return _invalid (sFileName,
                          sFileExt,
-                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, aContent.length, m_nMaxSize),
+                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (aContent.length), Long.toString (m_nMaxSize)),
                          null);
       final String sSha256 = UploadHelper.getSha256Hex (aContent);
 

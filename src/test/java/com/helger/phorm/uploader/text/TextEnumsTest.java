@@ -19,6 +19,7 @@ package com.helger.phorm.uploader.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -53,9 +54,10 @@ public final class TextEnumsTest
     try
     {
       aDir = new File (ECommonText.class.getProtectionDomain ().getCodeSource ().getLocation ().toURI ()).toPath ()
-                                                                                                       .resolve (ECommonText.class.getPackageName ()
-                                                                                                                                  .replace ('.', '/'))
-                                                                                                       .toFile ();
+                                                                                                         .resolve (ECommonText.class.getPackageName ()
+                                                                                                                                    .replace ('.',
+                                                                                                                                              '/'))
+                                                                                                         .toFile ();
     }
     catch (final URISyntaxException ex)
     {
@@ -100,7 +102,9 @@ public final class TextEnumsTest
         assertFalse (sEN.isBlank (), sWhat + " has an empty English text");
 
         final TreeSet <String> aPlaceholdersDE = _getPlaceholders (sDE);
-        assertEquals (_getPlaceholders (sEN), aPlaceholdersDE, sWhat + ": different placeholders in German and English");
+        assertEquals (_getPlaceholders (sEN),
+                      aPlaceholdersDE,
+                      sWhat + ": different placeholders in German and English");
 
         if (!aPlaceholdersDE.isEmpty ())
         {
@@ -112,7 +116,13 @@ public final class TextEnumsTest
             final String sFormatted = aText.getDisplayTextWithArgs (aLocale, aArgs);
             for (final String sIndex : aPlaceholdersDE)
               assertTrue (sFormatted.contains ("ARG" + sIndex),
-                          sWhat + " in " + aLocale + ": the placeholder {" + sIndex + "} is lost (single quote not doubled?): " + sFormatted);
+                          sWhat +
+                                                                " in " +
+                                                                aLocale +
+                                                                ": the placeholder {" +
+                                                                sIndex +
+                                                                "} is lost (single quote not doubled?): " +
+                                                                sFormatted);
             assertFalse (sFormatted.contains ("{"), sWhat + ": not resolved: " + sFormatted);
           }
         }
@@ -122,11 +132,17 @@ public final class TextEnumsTest
   @Test
   public void testLocalizedMessage ()
   {
-    final LocalizedMessage aMsg = LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, 1234567L, 10);
+    final LocalizedMessage aMsg = LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                                       Long.toString (1234567L),
+                                                       Integer.toString (10));
     assertEquals ("The file has 1234567 bytes but at most 10 bytes are allowed", aMsg.getEnglish ());
     assertEquals (aMsg.getEnglish (), aMsg.toString ());
     assertEquals ("Die Datei hat 1234567 Bytes, erlaubt sind höchstens 10 Bytes", aMsg.getText (TextHelper.DE));
     assertEquals ("The file has 1234567 bytes but at most 10 bytes are allowed", aMsg.getText (Locale.UK));
+
+    // No boxed numbers: use Integer.toString and the like
+    assertThrows (IllegalArgumentException.class,
+                  () -> LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.valueOf (1), Integer.toString (2)));
 
     // A message as an argument is resolved in the locale of the outer text
     final LocalizedMessage aOuter = LocalizedMessage.of (com.helger.phorm.uploader.text.EWizardMessageText.STEP_FAILED,

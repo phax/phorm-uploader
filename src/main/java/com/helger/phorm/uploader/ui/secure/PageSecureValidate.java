@@ -93,12 +93,12 @@ public final class PageSecureValidate extends AbstractAppWebPage
 
       if (aSelected.isEmpty ())
         aNodeList.addChild (error (EValidateText.ERR_NO_FILE.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                     AppSettings.MAX_VALIDATE_FILES,
-                                                                                     aService.getMaxSize ())));
+                                                                                     Integer.toString (AppSettings.MAX_VALIDATE_FILES),
+                                                                                     Long.toString (aService.getMaxSize ()))));
       else
         if (aSelected.size () > AppSettings.MAX_VALIDATE_FILES)
           aNodeList.addChild (error (EValidateText.ERR_TOO_MANY_FILES.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                             AppSettings.MAX_VALIDATE_FILES)));
+                                                                                              Integer.toString (AppSettings.MAX_VALIDATE_FILES))));
         else
         {
           final BootstrapTable aTable = new BootstrapTable (HCCol.star (),
@@ -144,21 +144,22 @@ public final class PageSecureValidate extends AbstractAppWebPage
           }
           if (nInvalid == 0)
             aNodeList.addChild (success (EValidateText.ALL_VALID.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                        aSelected.size ())));
+                                                                                         Integer.toString (aSelected.size ()))));
           else
             aNodeList.addChild (error (EValidateText.SOME_INVALID.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                        nInvalid,
-                                                                                        aSelected.size ())));
+                                                                                          Integer.toString (nInvalid),
+                                                                                          Integer.toString (aSelected.size ()))));
           aNodeList.addChild (aTable);
         }
     }
 
     final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
-    aForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION,
-                                                                      CPageParam.ACTION_PERFORM));
+    aForm.addChild (new HCHiddenField (CPageParam.PARAM_ACTION, CPageParam.ACTION_PERFORM));
     aForm.addChild (divWithCode (aDisplayLocale, EValidateText.INTRO, "scuba validate"));
-    final HCExtSelect aRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO, StringHelper.isEmpty (sRepoID) ? REPO_NONE : sRepoID));
+    final HCExtSelect aRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO,
+                                                                       StringHelper.isEmpty (sRepoID) ? REPO_NONE
+                                                                                                      : sRepoID));
     aRepoSelect.addOption (REPO_NONE, EValidateText.REPO_NONE.getDisplayText (aDisplayLocale));
     for (final RepositoryEntry aOne : aOpen)
       aRepoSelect.addOption (aOne.getID (), aOne.getID () + " (" + aOne.getType () + ")");
@@ -171,8 +172,8 @@ public final class PageSecureValidate extends AbstractAppWebPage
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EValidateText.LABEL_FILES.getDisplayText (aDisplayLocale))
                                                  .setCtrl (aUpload)
                                                  .setHelpText (EValidateText.HELP_FILES.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                                                AppSettings.MAX_VALIDATE_FILES,
-                                                                                                                aService.getMaxSize ())));
+                                                                                                                Integer.toString (AppSettings.MAX_VALIDATE_FILES),
+                                                                                                                Long.toString (aService.getMaxSize ()))));
     aForm.addChild (new BootstrapSubmitButton ().addChild (EValidateText.BUTTON_VALIDATE.getDisplayText (aDisplayLocale)));
     aNodeList.addChild (aForm);
   }

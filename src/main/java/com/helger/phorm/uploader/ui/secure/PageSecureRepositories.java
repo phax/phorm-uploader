@@ -95,13 +95,13 @@ public final class PageSecureRepositories extends AbstractAppWebPage
         final int nTotal = aNewResult.getAllEntries ().size ();
         if (aNewResult.getAllErrors ().isEmpty () && nOpen == nTotal)
         {
-          AuditHelper.onAuditExecuteSuccess (AUDIT_RELOAD, Integer.valueOf (nTotal));
+          AuditHelper.onAuditExecuteSuccess (AUDIT_RELOAD, Integer.toString (nTotal));
           aNodeList.addChild (success (ERepositoryText.OK_RELOADED.getDisplayTextWithArgs (aDisplayLocale,
                                                                                          String.valueOf (nTotal))));
         }
         else
         {
-          AuditHelper.onAuditExecuteFailure (AUDIT_RELOAD, Integer.valueOf (nOpen), Integer.valueOf (nTotal));
+          AuditHelper.onAuditExecuteFailure (AUDIT_RELOAD, Integer.toString (nOpen), Integer.toString (nTotal));
           aNodeList.addChild (warn (ERepositoryText.WARN_RELOADED.getDisplayTextWithArgs (aDisplayLocale,
                                                                                           String.valueOf (nOpen),
                                                                                           String.valueOf (nTotal))));

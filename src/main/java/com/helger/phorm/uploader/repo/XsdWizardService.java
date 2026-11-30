@@ -206,7 +206,7 @@ public final class XsdWizardService
     {
       if (aXsdEntries.size () != 1)
       {
-        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_MANY, aXsdEntries.size ()));
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_MANY, Integer.toString (aXsdEntries.size ())));
         return null;
       }
       sMain = InMemoryZipContent.getUnifiedPath (aXsdEntries.getFirstOrNull ());
@@ -230,8 +230,8 @@ public final class XsdWizardService
     // The unified path has a leading slash, the VES contains the path as in the ZIP
     final String sMainInVES = sMain.startsWith ("/") ? sMain.substring (1) : sMain;
     aInfos.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_INFO,
-                                     aZip.getEntryCount (),
-                                     aZip.getTotalUncompressedBytes ()));
+                                     Integer.toString (aZip.getEntryCount ()),
+                                     Long.toString (aZip.getTotalUncompressedBytes ())));
     return sMainInVES;
   }
 
@@ -307,8 +307,8 @@ public final class XsdWizardService
         else
           if (aRequest.getContent ().length > m_aUploadService.getMaxSize ())
             aErrors.add (LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
-                                              aRequest.getContent ().length,
-                                              m_aUploadService.getMaxSize ()));
+                                              Integer.toString (aRequest.getContent ().length),
+                                              Long.toString (m_aUploadService.getMaxSize ())));
 
     // Requires: a VES of the same repository or a rule set built into phorm
     final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest,

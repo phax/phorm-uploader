@@ -40,7 +40,7 @@ public final class CApp
   /** The German locale, the second language of the user interface */
   public static final Locale LOCALE_DE = LocaleCache.getInstance ().getLocale ("de", "DE");
 
-  private static final String APPLICATION_TITLE = "phorm-uploader";
+  private static final String APPLICATION_TITLE = "phorm uploader";
 
   // Security roles (see ADR 0002)
   public static final String ROLE_VIEWER_ID = "viewer";

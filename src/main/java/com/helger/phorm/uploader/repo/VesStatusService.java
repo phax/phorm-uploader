@@ -287,8 +287,8 @@ public final class VesStatusService
    *         If the repository does not exist or is not open
    */
   @NonNull
-  public VesStatusInfo readStatus (@Nullable final String sRepositoryID,
-                                   @Nullable final String sVESID) throws RepositoryAccessException
+  public VesStatusInfo readStatus (@Nullable final String sRepositoryID, @Nullable final String sVESID)
+                                                                                                        throws RepositoryAccessException
   {
     final DVRCoordinate aVESID = UploadHelper.parseStaticCoordinate (sVESID);
     return m_aRegistry.withReadAccess (sRepositoryID, aEntry -> _readStatus (aEntry, aVESID));
@@ -328,8 +328,8 @@ public final class VesStatusService
       throw new IllegalArgumentException ("The group ID and the artifact ID are required");
     final String sRealGroupID = sGroupID.trim ();
     final String sRealArtifactID = sArtifactID.trim ();
-    final OffsetDateTime aRealCheckDateTime = aCheckDateTime != null ? aCheckDateTime
-                                                                     : PDTFactory.getCurrentOffsetDateTime ();
+    final OffsetDateTime aRealCheckDateTime = aCheckDateTime != null ? aCheckDateTime : PDTFactory
+                                                                                                  .getCurrentOffsetDateTime ();
     return m_aRegistry.withReadAccess (sRepositoryID, aEntry -> {
       final VESLoaderPseudoVersionResolver aResolver = new VESLoaderPseudoVersionResolver (aEntry.getStorage ()
                                                                                                  .getRepoStorage ());
@@ -406,8 +406,7 @@ public final class VesStatusService
   private static LocalizedMessage _getNotWritableMessage (@NonNull final RepositoryEntry aEntry)
   {
     return LocalizedMessage.of (aEntry.isWritableConfigured () ? EVesStatusText.MSG_NOT_WRITABLE
-                                                               : EVesStatusText.MSG_READ_ONLY,
-                                aEntry.getID ());
+                                                               : EVesStatusText.MSG_READ_ONLY, aEntry.getID ());
   }
 
   /**
@@ -471,7 +470,7 @@ public final class VesStatusService
                                                                                : EVesStatusOutcome.NOT_WRITABLE,
                      LocalizedMessage.plain (ex.getMessage ()),
                      sRepositoryID,
-                     aVESID == null ? null : aVESID.getAsSingleID (),
+                     aVESID.getAsSingleID (),
                      aDetails);
     }
     catch (final RuntimeException ex)
@@ -566,8 +565,8 @@ public final class VesStatusService
     if (eChange == null)
       return _result (eOperation,
                       EVesStatusOutcome.REFUSED,
-                      aRefusals.isEmpty () ? LocalizedMessage.of (EVesStatusText.MSG_OPERATION_REFUSED)
-                                           : aRefusals.getFirstOrNull (),
+                      aRefusals.isEmpty () ? LocalizedMessage.of (EVesStatusText.MSG_OPERATION_REFUSED) : aRefusals
+                                                                                                                   .getFirstOrNull (),
                       sRepoID,
                       sVESIDString,
                       new CommonsArrayList <> ());
@@ -732,8 +731,8 @@ public final class VesStatusService
                     sVESID,
                     sAuthor,
                     (aEntry, aVESID, aUploader, aRefusals) -> aUploader.setVESValidityDate (aVESID,
-                                                                                           aValidFrom,
-                                                                                           aValidTo));
+                                                                                            aValidFrom,
+                                                                                            aValidTo));
   }
 
   /**
@@ -772,7 +771,7 @@ public final class VesStatusService
       if (nSize > m_nMaxSize)
         ret = _result (eOp,
                        EVesStatusOutcome.TOO_LARGE,
-                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, nSize, m_nMaxSize),
+                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Long.toString (nSize), Long.toString (m_nMaxSize)),
                        sRepositoryID,
                        null,
                        aDetails);
@@ -803,7 +802,7 @@ public final class VesStatusService
       if (ret == null && aContent.length > m_nMaxSize)
         ret = _result (eOp,
                        EVesStatusOutcome.TOO_LARGE,
-                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, aContent.length, m_nMaxSize),
+                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (aContent.length), Long.toString (m_nMaxSize)),
                        sRepositoryID,
                        null,
                        aDetails);
@@ -988,16 +987,15 @@ public final class VesStatusService
                       aDetails);
     }
     LOGGER.info ((bReplace ? "Replaced" : "Uploaded") +
-                " the status of '" +
-                sVESIDString +
-                "' in repository '" +
-                sRepoID +
-                "'");
+                 " the status of '" +
+                 sVESIDString +
+                 "' in repository '" +
+                 sRepoID +
+                 "'");
     return _result (eOp,
                     EVesStatusOutcome.CHANGED,
                     LocalizedMessage.of (bReplace ? EVesStatusText.MSG_STATUS_REPLACED
-                                                  : EVesStatusText.MSG_STATUS_UPLOADED,
-                                         sVESIDString),
+                                                  : EVesStatusText.MSG_STATUS_UPLOADED, sVESIDString),
                     sRepoID,
                     sVESIDString,
                     new CommonsArrayList <> ());

@@ -556,7 +556,7 @@ public final class PhormService extends AbstractGlobalSingleton
       if (aFinal.isSuccess ())
         m_aCachedList = null;
     });
-    final String [] aArgs = { sReason == null ? "" : sReason,
+    final Object [] aArgs = { sReason == null ? "" : sReason,
                               Integer.toString (aFinal.getAllAdded ().size ()),
                               Integer.toString (aFinal.getAllRemoved ().size ()) };
     if (aFinal.isSuccess ())

@@ -35,16 +35,16 @@ import com.helger.datetime.xml.XMLOffsetDate;
 import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.diver.repo.IRepoStorageReadItem;
 import com.helger.diver.repo.RepoStorageKeyOfArtefact;
-import com.helger.phive.ves.engine.load.VESLoader;
-import com.helger.phorm.uploader.phorm.EBuiltInVESCheck;
-import com.helger.phorm.uploader.phorm.PhormRequirementResolver;
-import com.helger.phorm.uploader.text.EWizardMessageText;
-import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.diver.repo.toc.IRepoStorageWithToc;
+import com.helger.phive.ves.engine.load.VESLoader;
 import com.helger.phive.ves.model.v1.VES1Marshaller;
 import com.helger.phive.ves.v10.VesLicenseType;
 import com.helger.phive.ves.v10.VesRequiresType;
 import com.helger.phive.ves.v10.VesType;
+import com.helger.phorm.uploader.phorm.EBuiltInVESCheck;
+import com.helger.phorm.uploader.phorm.PhormRequirementResolver;
+import com.helger.phorm.uploader.text.EWizardMessageText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scuba.phive.codelists.SPDXHelper;
 import com.helger.security.messagedigest.EMessageDigestAlgorithm;
@@ -75,10 +75,10 @@ final class WizardSupport
   static String canonicalVersion (@NonNull final DVRCoordinate aCoordinate)
   {
     final Version aVersion = aCoordinate.getVersionObj ().getStaticVersion ();
-    String ret = aVersion.getAsStringMajorMinorMicro ();
+    final StringBuilder ret = new StringBuilder ().append (aVersion.getAsStringMajorMinorMicro ());
     if (aVersion.hasQualifier ())
-      ret += "-" + aVersion.getQualifier ();
-    return ret;
+      ret.append ("-").append (aVersion.getQualifier ());
+    return ret.toString ();
   }
 
   /**
@@ -127,8 +127,7 @@ final class WizardSupport
     catch (final IllegalArgumentException ex)
     {
       aErrors.add (LocalizedMessage.of (bVES ? EWizardMessageText.VES_COORDINATE_INVALID
-                                             : EWizardMessageText.RES_COORDINATE_INVALID,
-                                        ex.getMessage ()));
+                                             : EWizardMessageText.RES_COORDINATE_INVALID, ex.getMessage ()));
       return null;
     }
   }
@@ -268,8 +267,8 @@ final class WizardSupport
     {
       return aRegistry.withReadAccess (sRepositoryID,
                                        aEntry -> VersionSuggestion.create (RepositoryBrowser.getVersions (aEntry,
-                                                                                                         sGroupID,
-                                                                                                         sArtifactID)));
+                                                                                                          sGroupID,
+                                                                                                          sArtifactID)));
     }
     catch (final RepositoryAccessException | RepositoryBrowseException | IllegalArgumentException ex)
     {
@@ -348,7 +347,9 @@ final class WizardSupport
     {
       sLicenseName = SPDXHelper.getSpdxNameOfID (sLicenseSpdxID);
       if (sLicenseName == null)
-        aErrors.add (LocalizedMessage.of (EWizardMessageText.SPDX_UNKNOWN, sLicenseSpdxID, SPDXHelper.getListVersion ()));
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.SPDX_UNKNOWN,
+                                          sLicenseSpdxID,
+                                          SPDXHelper.getListVersion ()));
     }
     if (sLicenseName != null)
     {
@@ -433,8 +434,8 @@ final class WizardSupport
         continue;
       }
 
-      final byte [] aContent = aItem.isVES () ? aPlan.getVesXml ().getBytes (StandardCharsets.UTF_8)
-                                              : aPlan.getResourceBytes ();
+      final byte [] aContent = aItem.isVES () ? aPlan.getVesXml ().getBytes (StandardCharsets.UTF_8) : aPlan
+                                                                                                            .getResourceBytes ();
       // The upload service checks the size, hash, WORM policy and content again and audits
       final UploadResult aResult = aUploadService.upload (new UploadRequest (aEntry.getID (),
                                                                              aItem.getCoordinate (),
@@ -447,16 +448,12 @@ final class WizardSupport
       if (aResult.getOutcome () == EUploadOutcome.UPLOADED)
       {
         bAnyWritten = true;
-        aSteps.add (new WizardStepResult (aItem,
-                                          EWizardStepState.DONE,
-                                          aResult.getMessageObject ()));
+        aSteps.add (new WizardStepResult (aItem, EWizardStepState.DONE, aResult.getMessageObject ()));
       }
       else
       {
         bFailed = true;
-        aSteps.add (new WizardStepResult (aItem,
-                                          EWizardStepState.FAILED,
-                                          _describeLocalized (aResult)));
+        aSteps.add (new WizardStepResult (aItem, EWizardStepState.FAILED, _describeLocalized (aResult)));
       }
     }
 
@@ -495,7 +492,7 @@ final class WizardSupport
                      @NonNull final String... aExtraArgs)
   {
     final ICommonsList <WizardPlanItem> aItems = aResult.getPlan ().getAllItems ();
-    final String [] aArgs = new String [3 + aExtraArgs.length];
+    final Object [] aArgs = new Object [3 + aExtraArgs.length];
     aArgs[0] = sRepositoryID == null ? "" : sRepositoryID;
     aArgs[1] = aItems.isEmpty () ? "" : aItems.getLastOrNull ().getCoordinate ();
     aArgs[2] = aResult.getOutcome ().name ();

@@ -72,8 +72,8 @@ import com.helger.web.fileupload.IFileItem;
 
 /**
  * The one page for everything that concerns the status of a VES: the current status, add-status,
- * deprecate, revert the deprecation, validity dates and the resolution of
- * <code>latest</code>, <code>latest-release</code> and <code>latest-active</code> (the CLI commands
+ * deprecate, revert the deprecation, validity dates and the resolution of <code>latest</code>,
+ * <code>latest-release</code> and <code>latest-active</code> (the CLI commands
  * <code>ves add-status</code>, <code>ves deprecate</code>, <code>ves undeprecate</code>,
  * <code>ves validity</code>, <code>ves latest*</code>). It only works on the VES of the selected
  * repository, never on built-in ones. Reading is possible for every user, changing needs the role
@@ -164,10 +164,10 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
 
   @Nullable
   private OffsetDateTime _parseDateTime (@NonNull final HCNodeList aNodeList,
-                                          @NonNull final Locale aDisplayLocale,
-                                          @NonNull final EVesStatusText eLabel,
-                                          @Nullable final String sValue,
-                                          @NonNull final boolean [] aValid)
+                                         @NonNull final Locale aDisplayLocale,
+                                         @NonNull final EVesStatusText eLabel,
+                                         @Nullable final String sValue,
+                                         @NonNull final boolean [] aValid)
   {
     if (StringHelper.isEmpty (sValue))
       return null;
@@ -226,7 +226,8 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
   private static BootstrapFormGroup _confirmGroup (@NonNull final Locale aDisplayLocale,
                                                    @NonNull final String sConfirmText)
   {
-    // Not bound to the request: the confirmation is never pre-selected, every operation needs its own
+    // Not bound to the request: the confirmation is never pre-selected, every operation needs its
+    // own
     return new BootstrapFormGroup ().setLabelMandatory (EVesStatusText.LABEL_CONFIRMATION.getDisplayText (aDisplayLocale))
                                     .setCtrl (new HCCheckBox ().setName (PARAM_CONFIRM).setValue ("true"))
                                     .setHelpText (sConfirmText);
@@ -305,14 +306,17 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
         aDiv.addChild (new HCDiv ().addChild (EVesStatusText.NOTHING_FOUND.getDisplayText (aDisplayLocale)));
       for (final String sSubGroup : aGroups)
         aDiv.addChild (new HCDiv ().addChild (EVesStatusText.GROUP_PREFIX.getDisplayText (aDisplayLocale))
-                                   .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sSubGroup)).addChild (sSubGroup)));
+                                   .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sSubGroup)).addChild (
+                                                                                                                    sSubGroup)));
       if (aArtifacts != null)
         for (final String sOneArtifact : aArtifacts)
           aDiv.addChild (new HCDiv ().addChild (EVesStatusText.ARTIFACT_PREFIX.getDisplayText (aDisplayLocale))
                                      .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sGroup)
-                                                                    .add (PARAM_ARTIFACT, sOneArtifact)).addChild (sOneArtifact)));
+                                                                             .add (PARAM_ARTIFACT, sOneArtifact))
+                                                                                                                 .addChild (sOneArtifact)));
       if (StringHelper.isNotEmpty (sGroup))
-        aDiv.addChild (new HCDiv ().addChild (new HCA (_url (aWPEC, aEntry)).addChild (EVesStatusText.BACK_TO_TOP.getDisplayText (aDisplayLocale))));
+        aDiv.addChild (new HCDiv ().addChild (new HCA (_url (aWPEC, aEntry)).addChild (EVesStatusText.BACK_TO_TOP
+                                                                                                                 .getDisplayText (aDisplayLocale))));
       aNodeList.addChild (aDiv);
     }
   }
@@ -355,7 +359,8 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
       aRow.addCell (sLatest);
       aRow.addCell (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sGroup)
                                                  .add (PARAM_ARTIFACT, sArtifact)
-                                                 .add (PARAM_VERSION, aVersion.getVersion ())).addChild (EVesStatusText.LINK_SELECT.getDisplayText (aDisplayLocale)));
+                                                 .add (PARAM_VERSION, aVersion.getVersion ())).addChild (
+                                                                                                         EVesStatusText.LINK_SELECT.getDisplayText (aDisplayLocale)));
     }
     aNodeList.addChild (aTable);
   }
@@ -375,11 +380,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final String sAt = aWPEC.params ().getAsStringTrimmed (PARAM_AT);
     final boolean [] aValid = { true };
-    final OffsetDateTime aAt = _parseDateTime (aNodeList,
-                                               aDisplayLocale,
-                                               EVesStatusText.DT_LATEST_ACTIVE,
-                                               sAt,
-                                               aValid);
+    final OffsetDateTime aAt = _parseDateTime (aNodeList, aDisplayLocale, EVesStatusText.DT_LATEST_ACTIVE, sAt, aValid);
     if (!aValid[0])
       return;
 
@@ -442,8 +443,8 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     aTable.addBodyRow ().addCells (EVesStatusText.ROW_VESID.getDisplayText (aDisplayLocale), aInfo.getVESID ());
     aTable.addBodyRow ()
           .addCells (EVesStatusText.ROW_STATUS_FILE.getDisplayText (aDisplayLocale),
-                     (aInfo.isStatusExisting () ? EVesStatusText.VAL_STATUS_EXISTS
-                                                : EVesStatusText.VAL_STATUS_NONE).getDisplayText (aDisplayLocale));
+                     (aInfo.isStatusExisting () ? EVesStatusText.VAL_STATUS_EXISTS : EVesStatusText.VAL_STATUS_NONE)
+                                                                                                                    .getDisplayText (aDisplayLocale));
     aTable.addBodyRow ()
           .addCells (EVesStatusText.ROW_DEPRECATED.getDisplayText (aDisplayLocale),
                      _yesNo (aDisplayLocale, aInfo.isDeprecated ()));
@@ -565,10 +566,10 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     aForm.addChild (divWithCode (aDisplayLocale,
                                  EVesStatusText.ADD_STATUS_INTRO,
                                  "ves add-status",
-                                 aService.getMaxSize ()));
+                                 Long.toString (aService.getMaxSize ())));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EVesStatusText.LABEL_STATUS_FILE.getDisplayText (aDisplayLocale))
-                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE,
-                                                                                    aDisplayLocale).setCustomPlaceholder (EVesStatusText.NO_FILE_SELECTED.getDisplayText (aDisplayLocale))));
+                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE, aDisplayLocale)
+                                                                                                               .setCustomPlaceholder (EVesStatusText.NO_FILE_SELECTED.getDisplayText (aDisplayLocale))));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_EXPECTED_SHA256.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_SHA256, "")))
                                                  .setHelpText (EVesStatusText.HELP_EXPECTED_SHA256.getDisplayText (aDisplayLocale)));
@@ -668,7 +669,9 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     final ICommonsList <RepositoryEntry> aOpen = aLoadResult.getAllEntries ().getAll (RepositoryEntry::isOpen);
     if (aOpen.isEmpty ())
     {
-      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EVesStatusText.WARN_NO_REPOSITORY_BEFORE, EVesStatusText.WARN_NO_REPOSITORY_AFTER));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC,
+                                                    EVesStatusText.WARN_NO_REPOSITORY_BEFORE,
+                                                    EVesStatusText.WARN_NO_REPOSITORY_AFTER));
       return;
     }
 
@@ -720,7 +723,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
           else
             if (!bRepoWritable)
               aNodeList.addChild (info (EVesStatusText.INFO_REPO_READ_ONLY.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                                    aEntry.getID ())));
+                                                                                                   aEntry.getID ())));
             else
               _showActions (aWPEC, aNodeList, aEntry, aInfo, sGroup, sArtifact, sVersion);
         }

@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import com.helger.annotation.Nonempty;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
+import com.helger.base.string.StringHelper;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 import com.helger.diagnostics.error.IError;
@@ -47,9 +48,9 @@ import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.scuba.api.repo.RepoKeyAlreadyInUseException;
 import com.helger.scuba.api.repo.ScubaException;
+import com.helger.scuba.phive.validator.VesContentValidatorSPI;
 import com.helger.scuba.upload.ScubaUploader;
 import com.helger.scuba.upload.ScubaUploaderSettings;
-import com.helger.scuba.phive.validator.VesContentValidatorSPI;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -93,9 +94,7 @@ public final class UploadService
    * @param nLockTimeoutMillis
    *        The maximum duration in milliseconds to wait for the write lock of a repository.
    */
-  public UploadService (@NonNull final RepositoryRegistry aRegistry,
-                        final long nMaxSize,
-                        final long nLockTimeoutMillis)
+  public UploadService (@NonNull final RepositoryRegistry aRegistry, final long nMaxSize, final long nLockTimeoutMillis)
   {
     ValueEnforcer.notNull (aRegistry, "Registry");
     m_aRegistry = aRegistry;
@@ -211,19 +210,13 @@ public final class UploadService
                              aDetails);
   }
 
-  @NonNull
-  private static String _nullToEmpty (@Nullable final String s)
-  {
-    return s == null ? "" : s;
-  }
-
   private static void _audit (@NonNull final UploadResult aResult)
   {
     // No file content and no details (they may contain content of the file) in the audit
-    final String [] aArgs = { _nullToEmpty (aResult.getRepositoryID ()),
-                              _nullToEmpty (aResult.getCoordinate ()),
-                              _nullToEmpty (aResult.getFileExt ()),
-                              _nullToEmpty (aResult.getSha256 ()),
+    final Object [] aArgs = { StringHelper.getNotNull (aResult.getRepositoryID ()),
+                              StringHelper.getNotNull (aResult.getCoordinate ()),
+                              StringHelper.getNotNull (aResult.getFileExt ()),
+                              StringHelper.getNotNull (aResult.getSha256 ()),
                               Long.toString (aResult.getSize ()),
                               aResult.getOutcome ().name () };
     if (aResult.getOutcome () == EUploadOutcome.UPLOADED)
@@ -278,8 +271,7 @@ public final class UploadService
     if (aEntry.getWritable () == ERepositoryAccess.NO || !aStorage.canWrite ())
       return _result (EUploadOutcome.NOT_WRITABLE,
                       LocalizedMessage.of (aEntry.isWritableConfigured () ? EUploadText.MSG_NOT_WRITABLE
-                                                                          : EUploadText.MSG_READ_ONLY,
-                                           sRepoID),
+                                                                          : EUploadText.MSG_READ_ONLY, sRepoID),
                       aRequest,
                       aCoordinate,
                       sFileExt,
@@ -429,7 +421,9 @@ public final class UploadService
     // Size first, so that nothing of a too large file is read
     if (aRequest.getSize () > m_nMaxSize)
       return _result (EUploadOutcome.TOO_LARGE,
-                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Long.toString (aRequest.getSize ()), Long.toString (m_nMaxSize)),
+                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                           Long.toString (aRequest.getSize ()),
+                                           Long.toString (m_nMaxSize)),
                       aRequest,
                       null,
                       null,
@@ -446,7 +440,7 @@ public final class UploadService
     {
       return _result (EUploadOutcome.INVALID,
                       ex instanceof final LocalizedIllegalArgumentException aLocalized ? aLocalized.getMessageObject ()
-                                                                                      : LocalizedMessage.plain (ex.getMessage ()),
+                                                                                       : LocalizedMessage.plain (ex.getMessage ()),
                       aRequest,
                       null,
                       null,
@@ -466,7 +460,8 @@ public final class UploadService
                       false,
                       aNoDetails);
 
-    // The check for these extensions exists since the VES library is used, but a VES is not uploaded as
+    // The check for these extensions exists since the VES library is used, but a VES is not
+    // uploaded as
     // a raw file ("ves add FILE" is not offered) and a status is changed on its own page, where the
     // history is kept
     if (VESLoader.FILE_EXT_STATUS.equals (sFileExt) ||
@@ -510,7 +505,9 @@ public final class UploadService
     // Don't trust the announced size
     if (aContent.length > m_nMaxSize)
       return _result (EUploadOutcome.TOO_LARGE,
-                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (aContent.length), Long.toString (m_nMaxSize)),
+                      LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                           Integer.toString (aContent.length),
+                                           Long.toString (m_nMaxSize)),
                       aRequest,
                       aCoordinate,
                       sFileExt,

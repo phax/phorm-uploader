@@ -28,6 +28,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -265,10 +266,44 @@ public final class UploadPagesTest extends AbstractWebAppTest
     assertTrue (sBody.contains ("locale=de_DE"), sBody);
     assertFalse (sBody.contains ("locale=en_GB&amp;locale=") || sBody.contains ("locale=en_GB&locale="), sBody);
 
+    // The flags of the languages (Famfam flags)
+    assertTrue (sBody.contains ("icon-famfam-flag"), sBody);
+
     // Logout is a button and comes after the language selector
     final int nLanguage = sBody.indexOf ("dropdown-toggle");
     final int nLogout = sBody.indexOf ("class=\"btn btn-outline-secondary\"", nLanguage);
     assertTrue (nLogout > nLanguage, sBody);
+  }
+
+  @Test
+  public void testNoWritableRepositoryWarningLinksToRepositoriesPage () throws Exception
+  {
+    final Path aConfig = Path.of (System.getProperty ("phorm.uploader.repository.config"));
+    final String sOriginal = Files.readString (aConfig, StandardCharsets.UTF_8);
+    try
+    {
+      // Only a read-only repository
+      final int nStart = sOriginal.indexOf ("<repository ", sOriginal.indexOf ("<repository ") + 1);
+      Files.writeString (aConfig,
+                         sOriginal.substring (0, nStart) + "</repositories>\n",
+                         StandardCharsets.UTF_8);
+      RepositoryRegistry.getInstance ().reload ();
+
+      final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+      HttpResponse <String> aResp = get (aClient, "/secure?menuitem=upload&locale=en_GB");
+      assertTrue (aResp.body ().contains ("A repository must be configured with writable="), aResp.body ());
+      assertTrue (aResp.body ().matches ("(?s).*see the page <a href=\"[^\"]*menuitem=repositories[^\"]*\">Repositories</a>\\..*"),
+                  aResp.body ());
+
+      aResp = get (aClient, "/secure?menuitem=upload&locale=de_DE");
+      assertTrue (aResp.body ().matches ("(?s).*siehe die Seite <a href=\"[^\"]*menuitem=repositories[^\"]*\">Repositories</a>\\..*"),
+                  aResp.body ());
+    }
+    finally
+    {
+      Files.writeString (aConfig, sOriginal, StandardCharsets.UTF_8);
+      RepositoryRegistry.getInstance ().reload ();
+    }
   }
 
   @Test

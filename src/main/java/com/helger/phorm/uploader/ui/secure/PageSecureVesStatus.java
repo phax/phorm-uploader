@@ -668,7 +668,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     final ICommonsList <RepositoryEntry> aOpen = aLoadResult.getAllEntries ().getAll (RepositoryEntry::isOpen);
     if (aOpen.isEmpty ())
     {
-      aNodeList.addChild (warn (EVesStatusText.WARN_NO_REPOSITORY.getDisplayText (aDisplayLocale)));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EVesStatusText.WARN_NO_REPOSITORY_BEFORE, EVesStatusText.WARN_NO_REPOSITORY_AFTER));
       return;
     }
 

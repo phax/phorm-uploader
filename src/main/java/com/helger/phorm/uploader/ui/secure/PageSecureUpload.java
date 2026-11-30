@@ -159,7 +159,7 @@ public final class PageSecureUpload extends AbstractAppWebPage
                                                                               x.getWritable () != ERepositoryAccess.NO);
     if (aWritable.isEmpty ())
     {
-      aNodeList.addChild (warn (EUploadText.WARN_NO_WRITABLE.getDisplayText (aDisplayLocale)));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EUploadText.WARN_NO_WRITABLE_BEFORE, EUploadText.WARN_NO_WRITABLE_AFTER));
       return;
     }
 

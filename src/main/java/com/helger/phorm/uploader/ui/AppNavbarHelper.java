@@ -20,6 +20,8 @@ import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
+import com.helger.html.hc.IHCNode;
+import com.helger.html.hc.html.IHCElementWithChildren;
 import com.helger.html.hc.html.textlevel.HCSpan;
 import com.helger.photon.bootstrap5.dropdown.BootstrapDropdownItem;
 import com.helger.photon.bootstrap5.dropdown.BootstrapDropdownMenu;
@@ -27,6 +29,7 @@ import com.helger.photon.bootstrap5.nav.BootstrapNavItem;
 import com.helger.photon.bootstrap5.navbar.BootstrapNavbarNav;
 import com.helger.photon.core.execcontext.ISimpleWebExecutionContext;
 import com.helger.photon.core.locale.GlobalLocaleManager;
+import com.helger.photon.uictrls.famfam.FamFamFlags;
 
 /**
  * Shared parts of the navigation bars of the public and the secure application.
@@ -60,14 +63,24 @@ public final class AppNavbarHelper
     final BootstrapDropdownMenu aMenu = new BootstrapDropdownMenu ().setAlignEnd (true);
     for (final Locale aLocale : GlobalLocaleManager.getInstance ().getAllAvailableLocales ())
     {
-      // The language is shown in its own language
       final BootstrapDropdownItem aItem = aMenu.createAndAddItem ();
-      aItem.setHref (aSWEC.getLinkToMenuItem (aLocale, sMenuItemID))
-           .setActive (aLocale.equals (aDisplayLocale))
-           .addChild (aLocale.getDisplayLanguage (aLocale));
+      aItem.setHref (aSWEC.getLinkToMenuItem (aLocale, sMenuItemID)).setActive (aLocale.equals (aDisplayLocale));
+      _addFlagAndName (aItem, aLocale);
     }
 
     final BootstrapNavItem aNavItem = aNavbarNav.addItem ();
-    aNavItem.addNavDropDown (new HCSpan ().addChild (aDisplayLocale.getDisplayLanguage (aDisplayLocale)), aMenu);
+    final HCSpan aLabel = new HCSpan ();
+    _addFlagAndName (aLabel, aDisplayLocale);
+    aNavItem.addNavDropDown (aLabel, aMenu);
+  }
+
+  private static void _addFlagAndName (@NonNull final IHCElementWithChildren <?> aTarget, @NonNull final Locale aLocale)
+  {
+    // The flag of the country of the locale (Famfam flags of ph-oton)
+    final IHCNode aFlag = FamFamFlags.getFlagNodeFromLocale (aLocale);
+    if (aFlag != null)
+      aTarget.addChild (aFlag).addChild (" ");
+    // The language is shown in its own language
+    aTarget.addChild (aLocale.getDisplayLanguage (aLocale));
   }
 }

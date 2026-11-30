@@ -192,7 +192,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                                                                      x.getWritable () != ERepositoryAccess.NO);
     if (aWritable.isEmpty ())
     {
-      aNodeList.addChild (warn (EWizardText.WARN_NO_WRITABLE_REPOSITORY.getDisplayText (aDisplayLocale)));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EWizardText.WARN_NO_WRITABLE_REPOSITORY_BEFORE, EWizardText.WARN_NO_WRITABLE_REPOSITORY_AFTER));
       return null;
     }
     return aWritable;

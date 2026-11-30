@@ -243,7 +243,7 @@ public final class PageSecureBrowse extends AbstractAppWebPage
     final ICommonsList <RepositoryEntry> aOpen = aResult.getAllEntries ().getAll (RepositoryEntry::isOpen);
     if (aOpen.isEmpty ())
     {
-      aNodeList.addChild (warn (EBrowseText.WARN_NO_REPOSITORY.getDisplayText (aDisplayLocale)));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EBrowseText.WARN_NO_REPOSITORY_BEFORE, EBrowseText.WARN_NO_REPOSITORY_AFTER));
       return;
     }
 

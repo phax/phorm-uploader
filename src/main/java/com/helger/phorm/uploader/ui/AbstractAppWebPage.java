@@ -23,10 +23,14 @@ import org.jspecify.annotations.Nullable;
 
 import com.helger.annotation.Nonempty;
 import com.helger.html.hc.html.grouping.HCDiv;
+import com.helger.html.hc.html.textlevel.HCA;
 import com.helger.html.hc.html.textlevel.HCCode;
 import com.helger.http.EHttpMethod;
 import com.helger.phorm.uploader.text.EAppPageText;
+import com.helger.phorm.uploader.text.ERepositoryText;
+import com.helger.phorm.uploader.ui.secure.CMenuSecure;
 import com.helger.photon.audit.AuditHelper;
+import com.helger.photon.bootstrap5.alert.BootstrapWarnBox;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
 import com.helger.photon.bootstrap5.pages.AbstractBootstrapWebPage;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
@@ -57,6 +61,54 @@ public abstract class AbstractAppWebPage extends AbstractBootstrapWebPage <WebPa
   {
     super (sID,
            TextHelper.create_DE_EN (aName.getDisplayText (TextHelper.DE), aName.getDisplayText (TextHelper.EN)));
+  }
+
+  /**
+   * Create a warning that links to another page in the middle of the sentence: text before, the
+   * name of the page as a link, text after.
+   *
+   * @param aWPEC
+   *        The execution context. May not be <code>null</code>.
+   * @param aBefore
+   *        The text before the link. May not be <code>null</code>.
+   * @param sMenuItemID
+   *        The menu item (page) to link to. May neither be <code>null</code> nor empty.
+   * @param aLinkText
+   *        The text of the link, usually the name of the page. May not be <code>null</code>.
+   * @param aAfter
+   *        The text after the link. May not be <code>null</code>.
+   * @return The new warning box. Never <code>null</code>.
+   */
+  @NonNull
+  protected final BootstrapWarnBox warnWithPageLink (@NonNull final WebPageExecutionContext aWPEC,
+                                                     @NonNull final IHasDisplayTextWithArgs aBefore,
+                                                     @NonNull @Nonempty final String sMenuItemID,
+                                                     @NonNull final IHasDisplayTextWithArgs aLinkText,
+                                                     @NonNull final IHasDisplayTextWithArgs aAfter)
+  {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
+    return warn ().addChild (aBefore.getDisplayText (aDisplayLocale))
+                  .addChild (new HCA (aWPEC.getLinkToMenuItem (sMenuItemID)).addChild (aLinkText.getDisplayText (aDisplayLocale)))
+                  .addChild (aAfter.getDisplayText (aDisplayLocale));
+  }
+
+  /**
+   * Create a warning with a text before and after a link to the page "Repositories".
+   *
+   * @param aWPEC
+   *        The execution context. May not be <code>null</code>.
+   * @param aBefore
+   *        The text before the link. May not be <code>null</code>.
+   * @param aAfter
+   *        The text after the link. May not be <code>null</code>.
+   * @return The new warning box. Never <code>null</code>.
+   */
+  @NonNull
+  protected final BootstrapWarnBox warnWithRepositoriesLink (@NonNull final WebPageExecutionContext aWPEC,
+                                                             @NonNull final IHasDisplayTextWithArgs aBefore,
+                                                             @NonNull final IHasDisplayTextWithArgs aAfter)
+  {
+    return warnWithPageLink (aWPEC, aBefore, CMenuSecure.MENU_REPOSITORIES, ERepositoryText.PAGE_NAME, aAfter);
   }
 
   /**

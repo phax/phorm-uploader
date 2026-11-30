@@ -37,9 +37,7 @@ import com.helger.text.util.TextHelper;
 @Translatable
 public enum ELayoutText implements IHasDisplayTextWithArgs
 {
-  LOGGED_IN_AS ("Angemeldet als ", "Logged in as "),
-  LANGUAGE_DE ("Deutsch", "Deutsch"),
-  LANGUAGE_EN ("English", "English");
+  LOGGED_IN_AS ("Angemeldet als ", "Logged in as ");
 
   private final IMultilingualText m_aTP;
 

@@ -28,23 +28,25 @@ import com.helger.html.hc.html.textlevel.HCStrong;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.photon.app.url.LinkHelper;
 import com.helger.photon.bootstrap5.CBootstrapCSS;
+import com.helger.photon.bootstrap5.button.BootstrapLinkButton;
+import com.helger.photon.bootstrap5.button.EBootstrapButtonType;
 import com.helger.photon.bootstrap5.breadcrumb.BootstrapBreadcrumb;
 import com.helger.photon.bootstrap5.breadcrumb.BootstrapBreadcrumbProvider;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.text.ELayoutText;
+import com.helger.phorm.uploader.ui.AppNavbarHelper;
 import com.helger.photon.bootstrap5.grid.BootstrapCol;
 import com.helger.photon.bootstrap5.grid.BootstrapGridSpec;
 import com.helger.photon.bootstrap5.grid.BootstrapRow;
 import com.helger.photon.bootstrap5.layout.BootstrapContainer;
 import com.helger.photon.bootstrap5.navbar.BootstrapNavbar;
-import com.helger.photon.bootstrap5.navbar.BootstrapNavbarNav;
+import com.helger.photon.bootstrap5.navbar.BootstrapNavbarToggleable;
 import com.helger.photon.bootstrap5.uictrls.ext.BootstrapMenuItemRenderer;
 import com.helger.photon.bootstrap5.uictrls.ext.BootstrapPageRenderer;
 import com.helger.photon.core.EPhotonCoreText;
 import com.helger.photon.core.execcontext.ILayoutExecutionContext;
 import com.helger.photon.core.execcontext.ISimpleWebExecutionContext;
 import com.helger.photon.core.html.CLayout;
-import com.helger.photon.core.requestparam.AbstractRequestParameterHandlerNamed;
 import com.helger.photon.core.servlet.LogoutServlet;
 import com.helger.photon.security.user.IUser;
 import com.helger.photon.security.util.SecurityHelper;
@@ -73,26 +75,23 @@ public final class AppRendererSecure
     final BootstrapNavbar aNavbar = new BootstrapNavbar ();
     aNavbar.addBrand (new HCSpan ().addChild (CApp.getApplicationTitle ()), aLinkToStartPage);
 
+    // Everything right of the brand is right aligned and collapses on small screens
+    final BootstrapNavbarToggleable aToggleable = aNavbar.addAndReturnToggleable ();
     final IUser aUser = aSWEC.getLoggedInUser ();
-    aNavbar.addAndReturnText ()
-           .addChild (ELayoutText.LOGGED_IN_AS.getDisplayText (aDisplayLocale))
-           .addChild (new HCStrong ().addChild (SecurityHelper.getUserDisplayName (aUser, aDisplayLocale)));
+    aToggleable.addAndReturnText ()
+               .addClasses (CBootstrapCSS.MS_AUTO, CBootstrapCSS.ME_3)
+               .addChild (ELayoutText.LOGGED_IN_AS.getDisplayText (aDisplayLocale))
+               .addChild (new HCStrong ().addChild (SecurityHelper.getUserDisplayName (aUser, aDisplayLocale)));
 
-    final BootstrapNavbarNav aNavbarNav = aNavbar.addAndReturnNav ();
-    // Switch the language and stay on the same page; the choice is remembered for the session
-    aNavbarNav.addItem ()
-              .addNavLink (aSWEC.getLinkToMenuItem (sSelectedMenuItemID)
-                                .add (AbstractRequestParameterHandlerNamed.DEFAULT_REQUEST_PARAMETER_DISPLAY_LOCALE,
-                                      CApp.LOCALE_DE.toString ()))
-              .addChild (ELayoutText.LANGUAGE_DE.getDisplayText (aDisplayLocale));
-    aNavbarNav.addItem ()
-              .addNavLink (aSWEC.getLinkToMenuItem (sSelectedMenuItemID)
-                                .add (AbstractRequestParameterHandlerNamed.DEFAULT_REQUEST_PARAMETER_DISPLAY_LOCALE,
-                                      CApp.DEFAULT_LOCALE.toString ()))
-              .addChild (ELayoutText.LANGUAGE_EN.getDisplayText (aDisplayLocale));
-    aNavbarNav.addItem ()
-              .addNavLink (LinkHelper.getURLWithContext (aRequestScope, LogoutServlet.SERVLET_DEFAULT_PATH))
-              .addChild (EPhotonCoreText.LOGIN_LOGOUT.getDisplayText (aDisplayLocale));
+    // Language selector, stays on the current page
+    AppNavbarHelper.addLanguageDropdown (aToggleable.addAndReturnNav ().addClass (CBootstrapCSS.ME_3),
+                                         aSWEC,
+                                         sSelectedMenuItemID);
+
+    // Logout as the last element on the far right
+    aToggleable.addChild (new BootstrapLinkButton (EBootstrapButtonType.OUTLINE_SECONDARY).setHref (LinkHelper.getURLWithContext (aRequestScope,
+                                                                                                                                  LogoutServlet.SERVLET_DEFAULT_PATH))
+                                                                                          .addChild (EPhotonCoreText.LOGIN_LOGOUT.getDisplayText (aDisplayLocale)));
 
     return aNavbar;
   }

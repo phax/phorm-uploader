@@ -16,22 +16,20 @@
  */
 package com.helger.phorm.uploader.ui.pub;
 
-import java.util.Locale;
-
 import org.jspecify.annotations.NonNull;
 
 import com.helger.html.hc.IHCNode;
 import com.helger.html.hc.html.textlevel.HCSpan;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.phorm.uploader.config.CApp;
-import com.helger.phorm.uploader.text.ELayoutText;
+import com.helger.phorm.uploader.ui.AppNavbarHelper;
+import com.helger.photon.bootstrap5.CBootstrapCSS;
 import com.helger.photon.bootstrap5.layout.BootstrapContainer;
 import com.helger.photon.bootstrap5.navbar.BootstrapNavbar;
-import com.helger.photon.bootstrap5.navbar.BootstrapNavbarNav;
+import com.helger.photon.bootstrap5.navbar.BootstrapNavbarToggleable;
 import com.helger.photon.bootstrap5.navbar.EBootstrapNavbarExpandType;
 import com.helger.photon.bootstrap5.uictrls.ext.BootstrapPageRenderer;
 import com.helger.photon.core.execcontext.ILayoutExecutionContext;
-import com.helger.photon.core.requestparam.AbstractRequestParameterHandlerNamed;
 import com.helger.url.ISimpleURL;
 
 /**
@@ -52,19 +50,11 @@ public final class AppRendererPublic
     final BootstrapNavbar aNavbar = new BootstrapNavbar ().setExpand (EBootstrapNavbarExpandType.EXPAND_MD);
     aNavbar.addBrand (new HCSpan ().addChild (CApp.getApplicationTitle ()), aLinkToStartPage);
 
-    // Switch the language and stay on the same page; the choice is remembered for the session
-    final Locale aDisplayLocale = aLEC.getDisplayLocale ();
-    final BootstrapNavbarNav aNavbarNav = aNavbar.addAndReturnNav ();
-    aNavbarNav.addItem ()
-              .addNavLink (aLEC.getLinkToMenuItem (aLEC.getSelectedMenuItemID ())
-                               .add (AbstractRequestParameterHandlerNamed.DEFAULT_REQUEST_PARAMETER_DISPLAY_LOCALE,
-                                     CApp.LOCALE_DE.toString ()))
-              .addChild (ELayoutText.LANGUAGE_DE.getDisplayText (aDisplayLocale));
-    aNavbarNav.addItem ()
-              .addNavLink (aLEC.getLinkToMenuItem (aLEC.getSelectedMenuItemID ())
-                               .add (AbstractRequestParameterHandlerNamed.DEFAULT_REQUEST_PARAMETER_DISPLAY_LOCALE,
-                                     CApp.DEFAULT_LOCALE.toString ()))
-              .addChild (ELayoutText.LANGUAGE_EN.getDisplayText (aDisplayLocale));
+    // Language selector (right aligned), stays on the current page
+    final BootstrapNavbarToggleable aToggleable = aNavbar.addAndReturnToggleable ();
+    AppNavbarHelper.addLanguageDropdown (aToggleable.addAndReturnNav ().addClass (CBootstrapCSS.MS_AUTO),
+                                         aLEC,
+                                         aLEC.getSelectedMenuItemID ());
     return aNavbar;
   }
 

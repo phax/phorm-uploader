@@ -252,6 +252,26 @@ public final class UploadPagesTest extends AbstractWebAppTest
   }
 
   @Test
+  public void testNavbarHasLanguageDropdownAndLogoutButton () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    final HttpResponse <String> aResp = get (aClient, VALIDATE_PAGE + "&locale=en_GB");
+    final String sBody = aResp.body ();
+
+    // Language selector uses the ph-oton request parameter, once per link
+    assertTrue (sBody.contains ("dropdown-toggle"), sBody);
+    assertTrue (sBody.contains ("Deutsch"), sBody);
+    assertTrue (sBody.contains ("English"), sBody);
+    assertTrue (sBody.contains ("locale=de_DE"), sBody);
+    assertFalse (sBody.contains ("locale=en_GB&amp;locale=") || sBody.contains ("locale=en_GB&locale="), sBody);
+
+    // Logout is a button and comes after the language selector
+    final int nLanguage = sBody.indexOf ("dropdown-toggle");
+    final int nLogout = sBody.indexOf ("class=\"btn btn-outline-secondary\"", nLanguage);
+    assertTrue (nLogout > nLanguage, sBody);
+  }
+
+  @Test
   public void testValidatePageIsAvailableInGerman () throws Exception
   {
     final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);

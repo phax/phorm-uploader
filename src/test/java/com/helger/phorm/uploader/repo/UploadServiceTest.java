@@ -49,6 +49,7 @@ import com.helger.photon.audit.AbstractAuditor;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.audit.IAuditItem;
 import com.helger.photon.audit.IAuditor;
+import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.scuba.upload.ScubaUploader;
 import com.helger.scuba.upload.ScubaUploaderSettings;
 
@@ -138,6 +139,21 @@ public final class UploadServiceTest
   private Path _file (final String sArtifact, final String sVersion, final String sExt)
   {
     return m_aRepoDir.resolve ("com/example/" + sArtifact + "/" + sVersion + "/" + sArtifact + "-" + sVersion + sExt);
+  }
+
+  @Test
+  public void testScubaSettingsUseTheConfiguredZipLimitsPerUploader ()
+  {
+    final ScubaUploaderSettings aSettings = UploadService.createScubaSettings (true);
+    assertTrue (aSettings.isAllowOverwriteExisting ());
+    assertFalse (UploadService.createScubaSettings (false).isAllowOverwriteExisting ());
+    // The limits belong to these settings, not to the process
+    assertNotNull (aSettings.getZipWalkerSettings ());
+    assertEquals (AppSettings.getUploadZipMaxEntryCount (), aSettings.getZipWalkerSettings ().getMaxEntryCount ());
+    assertEquals (AppSettings.getUploadZipMaxUnzippedSize (),
+                  aSettings.getZipWalkerSettings ().getMaxTotalUncompressedBytes ());
+    // The macOS folder is skipped
+    assertTrue (aSettings.isSkipZipMacOsFolder ());
   }
 
   @Test

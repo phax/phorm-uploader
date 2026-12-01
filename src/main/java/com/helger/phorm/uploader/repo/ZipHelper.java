@@ -17,11 +17,9 @@
 package com.helger.phorm.uploader.repo;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import java.util.zip.ZipOutputStream;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -32,7 +30,8 @@ import com.helger.annotation.concurrent.Immutable;
 /**
  * Helper for the ZIP files of the wizards. A ZIP that was created on macOS contains the folder
  * <code>__MACOSX/</code> with resource forks that have the name and the file extension of the real
- * files (<code>__MACOSX/._a.xsd</code>) but only contain metadata. They must be ignored.
+ * files (<code>__MACOSX/._a.xsd</code>) but only contain metadata. They must be ignored. The check of
+ * ph-scuba skips this folder, this class does the same where the application looks for files.
  *
  * @author Philip Helger
  */
@@ -63,9 +62,6 @@ public final class ZipHelper
     return sRelative.equals (MACOSX_FOLDER) || sRelative.startsWith (MACOSX_FOLDER + "/");
   }
 
-  /** The time of an entry that has none, so that the same input always gives the same ZIP */
-  private static final long FIXED_TIME = 1_767_225_600_000L;
-
   /**
    * Count the entries of a ZIP that are ignored (see {@link #isIgnoredZipEntry(String)}).
    *
@@ -90,46 +86,5 @@ public final class ZipHelper
       return 0;
     }
     return ret;
-  }
-
-  /**
-   * Get a copy of a ZIP without the entries that are ignored (see
-   * {@link #isIgnoredZipEntry(String)}). The other entries keep their name, content and time, so
-   * the same ZIP always gives the same result.
-   *
-   * @param aZip
-   *        The content of the ZIP. May not be <code>null</code>.
-   * @return The passed array itself if there is nothing to ignore (or if it cannot be read as ZIP,
-   *         so that the checks report the real problem), otherwise a new ZIP.
-   */
-  @NonNull
-  public static byte [] withoutIgnoredEntries (@NonNull final byte [] aZip)
-  {
-    if (countIgnoredEntries (aZip) == 0)
-      return aZip;
-
-    try (final ZipInputStream aZIS = new ZipInputStream (new ByteArrayInputStream (aZip)))
-    {
-      final ByteArrayOutputStream aBAOS = new ByteArrayOutputStream ();
-      try (final ZipOutputStream aZOS = new ZipOutputStream (aBAOS))
-      {
-        ZipEntry aEntry;
-        while ((aEntry = aZIS.getNextEntry ()) != null)
-          if (!isIgnoredZipEntry (aEntry.getName ()))
-          {
-            final ZipEntry aNew = new ZipEntry (aEntry.getName ());
-            aNew.setTime (aEntry.getTime () >= 0 ? aEntry.getTime () : FIXED_TIME);
-            aZOS.putNextEntry (aNew);
-            aZIS.transferTo (aZOS);
-            aZOS.closeEntry ();
-          }
-      }
-      return aBAOS.toByteArray ();
-    }
-    catch (final IOException | RuntimeException ex)
-    {
-      // Let the check report the problem
-      return aZip;
-    }
   }
 }

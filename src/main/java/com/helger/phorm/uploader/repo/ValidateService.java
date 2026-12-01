@@ -117,7 +117,8 @@ public final class ValidateService
                                    @NonNull final byte [] aContent,
                                    @NonNull final String sSha256)
   {
-    final UploadContentValidator aValidator = UploadService.applyRequirementResolver (new UploadContentValidator (aRepo),
+    final UploadContentValidator aValidator = UploadService.applyRequirementResolver (new UploadContentValidator (aRepo,
+                                                                                                                         UploadService.createScubaSettings (false)),
                                                                                       m_aRequirementResolver);
     if (!aValidator.hasValidatorForExtension (sFileExt))
       return _invalid (sFileName, sFileExt, LocalizedMessage.of (EValidateText.MSG_NO_CHECK, sFileExt), sSha256);

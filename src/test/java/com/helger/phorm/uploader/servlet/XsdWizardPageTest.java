@@ -337,6 +337,7 @@ public final class XsdWizardPageTest extends AbstractWebAppTest
     assertTrue (sBody.contains ("Apache License 2.0"), "license name");
     // The only real XSD is the main one
     assertTrue (sBody.contains ("schema/mac.xsd"), sBody);
+    assertTrue (sBody.contains ("1 entries of the folder __MACOSX/"), sBody);
     assertFalse (sBody.contains ("<main>__MACOSX"));
     // The date comes back in the format of the picker
     assertTrue (sBody.contains ("value=\"" + sPickerDate + "\""), "date is kept");

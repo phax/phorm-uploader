@@ -72,7 +72,7 @@
     <ph-oton.version>10.9.0</ph-oton.version>
     <ph-oton-bootstrap5.version>1.0.3</ph-oton-bootstrap5.version>
     <ph-diver.version>4.5.0</ph-diver.version>
-    <ph-scuba.version>1.2.0</ph-scuba.version>
+    <ph-scuba.version>1.2.1-SNAPSHOT</ph-scuba.version>
     <phorm-client.version>1.1.0</phorm-client.version>
     <!-- 11.1.0 contains the in-memory conversion of Schematron to XSLT (ph-schematron#205); overrides the 10.3.5 of ph-scuba and phive -->
     <ph-schematron.version>11.1.0-SNAPSHOT</ph-schematron.version>

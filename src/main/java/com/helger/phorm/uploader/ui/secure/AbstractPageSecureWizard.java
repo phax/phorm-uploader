@@ -47,7 +47,6 @@ import com.helger.phorm.uploader.repo.RepositoryAccessException;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
-import com.helger.phorm.uploader.repo.SpdxLicenses;
 import com.helger.phorm.uploader.repo.VersionSuggestion;
 import com.helger.phorm.uploader.repo.WizardPlan;
 import com.helger.phorm.uploader.repo.WizardPlanItem;
@@ -66,6 +65,8 @@ import com.helger.photon.bootstrap5.table.BootstrapTable;
 import com.helger.photon.security.login.LoggedInUserManager;
 import com.helger.photon.security.util.SecurityHelper;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
+import com.helger.scuba.phive.codelists.SPDXHelper;
+import com.helger.scuba.phive.codelists.SpdxEntry;
 import com.helger.web.fileupload.IFileItem;
 import com.helger.web.scope.ISessionWebScope;
 import com.helger.text.display.IHasDisplayTextWithArgs;
@@ -614,16 +615,16 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
   protected static final BootstrapFormGroup createSpdxFormGroup (@NonNull final Locale aDisplayLocale,
                                                                  @Nullable final String sSpdx)
   {
-    final ICommonsList <SpdxLicenses.Entry> aLicenses = SpdxLicenses.getAll ();
+    final ICommonsList <SpdxEntry> aLicenses = SPDXHelper.getAllSpdxEntries ();
 
     // The IDs are case insensitive, the option value is the ID of the list
     String sSelected = null;
     if (StringHelper.isNotEmpty (sSpdx))
     {
-      for (final SpdxLicenses.Entry aLicense : aLicenses)
-        if (aLicense.id ().equalsIgnoreCase (sSpdx))
+      for (final SpdxEntry aLicense : aLicenses)
+        if (aLicense.getID ().equalsIgnoreCase (sSpdx))
         {
-          sSelected = aLicense.id ();
+          sSelected = aLicense.getID ();
           break;
         }
       if (sSelected == null)
@@ -633,10 +634,10 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     final BootstrapSelect2 aSelect = new BootstrapSelect2 (new RequestField (PARAM_SPDX, sSelected));
     aSelect.addOption ("", EWizardText.OPTION_SPDX_NONE.getDisplayText (aDisplayLocale));
     boolean bFound = false;
-    for (final SpdxLicenses.Entry aLicense : aLicenses)
+    for (final SpdxEntry aLicense : aLicenses)
     {
-      aSelect.addOption (aLicense.id (), aLicense.id () + " - " + aLicense.name ());
-      if (aLicense.id ().equals (sSelected))
+      aSelect.addOption (aLicense.getID (), aLicense.getID () + " - " + aLicense.getName ());
+      if (aLicense.getID ().equals (sSelected))
         bFound = true;
     }
     // An unknown value must not get lost, the check reports it

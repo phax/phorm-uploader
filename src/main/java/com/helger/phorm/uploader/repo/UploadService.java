@@ -46,6 +46,7 @@ import com.helger.phorm.uploader.text.EUploadText;
 import com.helger.phorm.uploader.text.EValidateText;
 import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
+import com.helger.io.zip.ZipWalkerSettings;
 import com.helger.scuba.api.repo.RepoKeyAlreadyInUseException;
 import com.helger.scuba.api.repo.ScubaException;
 import com.helger.scuba.phive.validator.VesContentValidatorSPI;
@@ -181,7 +182,25 @@ public final class UploadService
   @NonNull
   public UploadContentValidator createContentValidator (@NonNull final IRepoStorageWithToc aStorage)
   {
-    return applyRequirementResolver (new UploadContentValidator (aStorage), m_aRequirementResolver);
+    return applyRequirementResolver (new UploadContentValidator (aStorage, createScubaSettings (false)),
+                                     m_aRequirementResolver);
+  }
+
+  /**
+   * Create the settings of ph-scuba for the content check and the upload. The limits for ZIP files
+   * are the ones of the configuration, they apply to this application only (not process wide). The
+   * folder <code>__MACOSX/</code> of a ZIP from macOS is skipped (default of ph-scuba).
+   *
+   * @param bAllowOverwrite
+   *        <code>true</code> to allow to overwrite an existing artefact.
+   * @return New settings. Never <code>null</code>.
+   */
+  @NonNull
+  static ScubaUploaderSettings createScubaSettings (final boolean bAllowOverwrite)
+  {
+    return new ScubaUploaderSettings ().setAllowOverwriteExisting (bAllowOverwrite)
+                                       .setZipWalkerSettings (new ZipWalkerSettings ().setMaxEntryCount (AppSettings.getUploadZipMaxEntryCount ())
+                                                                                      .setMaxTotalUncompressedBytes (AppSettings.getUploadZipMaxUnzippedSize ()));
   }
 
   public long getMaxSize ()
@@ -347,8 +366,7 @@ public final class UploadService
                       aDetails);
 
     // The overwrite flag is derived from the policy and never from the user
-    final ScubaUploader aUploader = new ScubaUploader (aStorage,
-                                                       new ScubaUploaderSettings ().setAllowOverwriteExisting (bOverwriteAllowed));
+    final ScubaUploader aUploader = new ScubaUploader (aStorage, createScubaSettings (bOverwriteAllowed));
     applyRequirementResolver (aUploader.getContentValidator (), m_aRequirementResolver);
     try
     {

@@ -92,7 +92,7 @@ public final class PageSecureXsdWizard extends AbstractPageSecureWizard
     String sArtifact = aWPEC.params ().getAsStringTrimmed (PARAM_ARTIFACT);
     String sVersion = aWPEC.params ().getAsStringTrimmed (PARAM_VERSION);
     String sName = aWPEC.params ().getAsStringTrimmed (PARAM_NAME);
-    String sReleased = aWPEC.params ().getAsStringTrimmed (PARAM_RELEASED);
+    String sReleased = getReleasedFromRequest (aWPEC);
     String sSpdx = aWPEC.params ().getAsStringTrimmed (PARAM_SPDX);
     String sLicenseName = aWPEC.params ().getAsStringTrimmed (PARAM_LICENSE_NAME);
     String sRequires = aWPEC.params ().getAsStringTrimmed (PARAM_REQUIRES);
@@ -210,12 +210,8 @@ public final class PageSecureXsdWizard extends AbstractPageSecureWizard
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_NAME.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_NAME, sName)))
                                                  .setHelpText (EWizardText.HELP_NAME.getDisplayText (aDisplayLocale)));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_RELEASED.getDisplayText (aDisplayLocale))
-                                                 .setCtrl (new HCEdit (new RequestField (PARAM_RELEASED, sReleased)))
-                                                 .setHelpText (EWizardText.HELP_RELEASED.getDisplayText (aDisplayLocale)));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_SPDX.getDisplayText (aDisplayLocale))
-                                                 .setCtrl (new HCEdit (new RequestField (PARAM_SPDX, sSpdx)))
-                                                 .setHelpText (EWizardText.HELP_SPDX.getDisplayText (aDisplayLocale)));
+    aForm.addFormGroup (createReleasedFormGroup (aDisplayLocale, sReleased));
+    aForm.addFormGroup (createSpdxFormGroup (aDisplayLocale, sSpdx));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_LICENSE_NAME.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_LICENSE_NAME,
                                                                                          sLicenseName)))

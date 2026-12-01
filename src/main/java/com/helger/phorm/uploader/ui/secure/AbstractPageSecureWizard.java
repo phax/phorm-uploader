@@ -16,7 +16,11 @@
  */
 package com.helger.phorm.uploader.ui.secure;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -26,14 +30,14 @@ import org.jspecify.annotations.Nullable;
 import com.helger.annotation.Nonempty;
 import com.helger.base.string.StringHelper;
 import com.helger.collection.commons.ICommonsList;
-import com.helger.html.hc.html.forms.HCDataList;
-import com.helger.html.hc.html.forms.HCEdit;
+import com.helger.html.hc.html.forms.HCOptGroup;
 import com.helger.html.hc.html.forms.HCOption;
 import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.grouping.HCPre;
 import com.helger.html.hc.html.grouping.HCUL;
 import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.impl.HCNodeList;
+import com.helger.html.hc.impl.HCTextNode;
 import com.helger.phorm.client.PhormVESID;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.phorm.PhormService;
@@ -43,6 +47,7 @@ import com.helger.phorm.uploader.repo.RepositoryAccessException;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
+import com.helger.phorm.uploader.repo.SpdxLicenses;
 import com.helger.phorm.uploader.repo.VersionSuggestion;
 import com.helger.phorm.uploader.repo.WizardPlan;
 import com.helger.phorm.uploader.repo.WizardPlanItem;
@@ -50,7 +55,12 @@ import com.helger.phorm.uploader.repo.WizardResult;
 import com.helger.phorm.uploader.repo.WizardStepResult;
 import com.helger.phorm.uploader.text.EWizardText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
+import com.helger.datetime.format.PDTFromString;
+import com.helger.html.jscode.JSAssocArray;
+import com.helger.html.jscode.JSExpr;
 import com.helger.photon.bootstrap5.form.BootstrapFormGroup;
+import com.helger.photon.bootstrap5.uictrls.datetimepicker.BootstrapDateTimePicker;
+import com.helger.photon.bootstrap5.uictrls.select2.BootstrapSelect2;
 import com.helger.photon.core.form.RequestField;
 import com.helger.photon.bootstrap5.table.BootstrapTable;
 import com.helger.photon.security.login.LoggedInUserManager;
@@ -60,7 +70,6 @@ import com.helger.web.fileupload.IFileItem;
 import com.helger.web.scope.ISessionWebScope;
 import com.helger.text.display.IHasDisplayTextWithArgs;
 import com.helger.web.scope.mgr.WebScopeManager;
-import com.helger.xml.microdom.MicroQName;
 
 /**
  * The shared parts of the publishing wizards (XSD and Schematron/XSLT): the file that is kept in
@@ -406,9 +415,41 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
   }
 
   /**
-   * Create the form group of the base VES. The text field offers the VES of the selected repository
-   * and the rule sets built into phorm (if phorm is connected) as suggestions; any other value can
-   * still be typed.
+   * The select list of the base VES: a Select2 that searches the offered VES while typing and also
+   * accepts any other value that is typed and confirmed (tags).
+   */
+  private static final class BaseVESSelect extends BootstrapSelect2
+  {
+    private final String m_sPlaceholder;
+
+    BaseVESSelect (@NonNull final RequestField aRF, @NonNull final String sPlaceholder)
+    {
+      super (aRF);
+      m_sPlaceholder = sPlaceholder;
+    }
+
+    @Override
+    protected JSAssocArray getSelect2InvocationOptions ()
+    {
+      final JSAssocArray ret = super.getSelect2InvocationOptions ();
+      // Any value can be typed, but only one that looks like a VESID (groupID:artifactID:version) is
+      // offered as new value, and after the matching entries: otherwise the text that is typed to
+      // search would be the first hit and be taken by Enter instead of the VES that was meant
+      ret.add ("tags", true);
+      ret.add ("createTag",
+               JSExpr.direct ("function(p){var t=$.trim(p.term);return /^[^:\\s]+:[^:\\s]+:[^:\\s]+$/.test(t)?{id:t,text:t}:null;}"));
+      ret.add ("insertTag", JSExpr.direct ("function(d,t){d.push(t);}"));
+      ret.add ("allowClear", true);
+      ret.add ("placeholder", m_sPlaceholder);
+      ret.add ("width", "100%");
+      return ret;
+    }
+  }
+
+  /**
+   * Create the form group of the base VES. The select list offers the VES of the selected
+   * repository and the rule sets built into phorm (if phorm is connected) and searches them while
+   * typing; any other value can still be typed and confirmed.
    *
    * @param aDisplayLocale
    *        The locale to resolve the texts in. May not be <code>null</code>.
@@ -423,8 +464,12 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                                                     @Nullable final String sRequires,
                                                                     @Nullable final String sRepoID)
   {
-    final HCDataList aDataList = new HCDataList ();
-    aDataList.setID ("requires-suggestions");
+    final BaseVESSelect aSelect = new BaseVESSelect (new RequestField (PARAM_REQUIRES, sRequires),
+                                                     EWizardText.OPTION_BASE_VES_NONE.getDisplayText (aDisplayLocale));
+    // The empty option is the placeholder and the way to clear the selection
+    aSelect.addOption ("", EWizardText.OPTION_BASE_VES_NONE.getDisplayText (aDisplayLocale));
+
+    final Set <String> aOffered = new HashSet <> ();
     int nSuggestions = 0;
 
     // VES of the same repository
@@ -432,13 +477,22 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     {
       try
       {
+        HCOptGroup aGroup = null;
         for (final String sVESID : RepositoryRegistry.getInstance ()
                                                      .withReadAccess (sRepoID, BaseVESCandidates::getVESIDs))
-        {
-          aDataList.addChild (new HCOption ().setValue (sVESID)
-                                             .setLabel (EWizardText.OPTION_THIS_REPOSITORY.getDisplayText (aDisplayLocale)));
-          ++nSuggestions;
-        }
+          if (aOffered.add (sVESID))
+          {
+            if (aGroup == null)
+            {
+              aGroup = new HCOptGroup ().setLabel (EWizardText.OPTION_THIS_REPOSITORY.getDisplayText (aDisplayLocale));
+              aSelect.addOptionGroup (aGroup);
+            }
+            // The selection of the request is not applied to the options inside a group
+            aGroup.addChild (new HCOption ().setValue (sVESID)
+                                            .setSelected (sVESID.equals (sRequires))
+                                            .addChild (new HCTextNode (sVESID)));
+            ++nSuggestions;
+          }
       }
       catch (final RepositoryAccessException | RuntimeException ex)
       {
@@ -454,11 +508,18 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
       final PhormVESIDList aList = aPhorm.getVESIDs ();
       if (aList.isAvailable ())
       {
+        HCOptGroup aGroup = null;
         for (final PhormVESID aVESID : aList.getAllBuiltIn ())
-          if (!aVESID.isDeprecated ())
+          if (!aVESID.isDeprecated () && aOffered.add (aVESID.getVESID ().getAsSingleID ()))
           {
-            aDataList.addChild (new HCOption ().setValue (aVESID.getVESID ().getAsSingleID ())
-                                               .setLabel (EWizardText.OPTION_BUILT_IN.getDisplayText (aDisplayLocale)));
+            if (aGroup == null)
+            {
+              aGroup = new HCOptGroup ().setLabel (EWizardText.OPTION_BUILT_IN.getDisplayText (aDisplayLocale));
+              aSelect.addOptionGroup (aGroup);
+            }
+            aGroup.addChild (new HCOption ().setValue (aVESID.getVESID ().getAsSingleID ())
+                                            .setSelected (aVESID.getVESID ().getAsSingleID ().equals (sRequires))
+                                            .addChild (new HCTextNode (aVESID.getVESID ().getAsSingleID ())));
             ++nSuggestions;
           }
         sHelp += " " + EWizardText.HELP_BASE_VES_BOTH.getDisplayText (aDisplayLocale);
@@ -472,11 +533,119 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     if (nSuggestions > 0)
       sHelp += " " + EWizardText.HELP_BASE_VES_SUGGESTIONS.getDisplayText (aDisplayLocale);
 
-    final HCEdit aEdit = new HCEdit (new RequestField (PARAM_REQUIRES, sRequires));
-    aEdit.customAttrs ().put (new MicroQName ("list"), "requires-suggestions");
+    // A value that is not offered (typed before, or from a prefill) must not get lost
+    if (StringHelper.isNotEmpty (sRequires) && !aOffered.contains (sRequires))
+      aSelect.addOption (sRequires, sRequires);
+
     return new BootstrapFormGroup ().setLabel (EWizardText.LABEL_BASE_VES.getDisplayText (aDisplayLocale))
-                                    .setCtrl (new HCNodeList ().addChild (aEdit).addChild (aDataList))
+                                    .setCtrl (aSelect)
                                     .setHelpText (sHelp);
+  }
+
+  /**
+   * Get the release date from the request. The date picker posts the date in the format of the
+   * display locale, but the services expect <code>yyyy-MM-dd</code>.
+   *
+   * @param aWPEC
+   *        The execution context. May not be <code>null</code>.
+   * @return The ISO date, an unparsable text as is (the service reports it) or <code>null</code> /
+   *         empty if there is none.
+   */
+  @Nullable
+  protected static final String getReleasedFromRequest (@NonNull final WebPageExecutionContext aWPEC)
+  {
+    final String sValue = aWPEC.params ().getAsStringTrimmed (PARAM_RELEASED);
+    if (StringHelper.isEmpty (sValue))
+      return sValue;
+    try
+    {
+      // Already ISO
+      return LocalDate.parse (sValue).toString ();
+    }
+    catch (final DateTimeParseException ex)
+    {
+      // Locale specific format of the picker
+      final LocalDate aDate = PDTFromString.getLocalDateFromString (sValue, aWPEC.getDisplayLocale ());
+      return aDate != null ? aDate.toString () : sValue;
+    }
+  }
+
+  /**
+   * Create the form group of the release date with a date picker.
+   *
+   * @param aDisplayLocale
+   *        The locale to resolve the texts in. May not be <code>null</code>.
+   * @param sReleased
+   *        The current value in the format <code>yyyy-MM-dd</code>. May be <code>null</code>.
+   * @return The form group. Never <code>null</code>.
+   */
+  @NonNull
+  protected static final BootstrapFormGroup createReleasedFormGroup (@NonNull final Locale aDisplayLocale,
+                                                                     @Nullable final String sReleased)
+  {
+    LocalDate aDate = null;
+    if (StringHelper.isNotEmpty (sReleased))
+      try
+      {
+        aDate = LocalDate.parse (sReleased);
+      }
+      catch (final DateTimeParseException ex)
+      {
+        // An invalid text was already reported by the check
+      }
+    final BootstrapDateTimePicker aPicker = BootstrapDateTimePicker.create (PARAM_RELEASED, aDate, aDisplayLocale);
+    aPicker.setShowClear (true);
+    return new BootstrapFormGroup ().setLabel (EWizardText.LABEL_RELEASED.getDisplayText (aDisplayLocale))
+                                    .setCtrl (aPicker)
+                                    .setHelpText (EWizardText.HELP_RELEASED.getDisplayText (aDisplayLocale));
+  }
+
+  /**
+   * Create the form group of the license SPDX ID: a searchable select list of all SPDX licenses,
+   * "not applicable" (no value) is the default.
+   *
+   * @param aDisplayLocale
+   *        The locale to resolve the texts in. May not be <code>null</code>.
+   * @param sSpdx
+   *        The current value. May be <code>null</code>.
+   * @return The form group. Never <code>null</code>.
+   */
+  @NonNull
+  protected static final BootstrapFormGroup createSpdxFormGroup (@NonNull final Locale aDisplayLocale,
+                                                                 @Nullable final String sSpdx)
+  {
+    final ICommonsList <SpdxLicenses.Entry> aLicenses = SpdxLicenses.getAll ();
+
+    // The IDs are case insensitive, the option value is the ID of the list
+    String sSelected = null;
+    if (StringHelper.isNotEmpty (sSpdx))
+    {
+      for (final SpdxLicenses.Entry aLicense : aLicenses)
+        if (aLicense.id ().equalsIgnoreCase (sSpdx))
+        {
+          sSelected = aLicense.id ();
+          break;
+        }
+      if (sSelected == null)
+        sSelected = sSpdx;
+    }
+
+    final BootstrapSelect2 aSelect = new BootstrapSelect2 (new RequestField (PARAM_SPDX, sSelected));
+    aSelect.addOption ("", EWizardText.OPTION_SPDX_NONE.getDisplayText (aDisplayLocale));
+    boolean bFound = false;
+    for (final SpdxLicenses.Entry aLicense : aLicenses)
+    {
+      aSelect.addOption (aLicense.id (), aLicense.id () + " - " + aLicense.name ());
+      if (aLicense.id ().equals (sSelected))
+        bFound = true;
+    }
+    // An unknown value must not get lost, the check reports it
+    if (sSelected != null && !bFound)
+      aSelect.addOption (sSelected, sSelected);
+
+    return new BootstrapFormGroup ().setLabel (EWizardText.LABEL_SPDX.getDisplayText (aDisplayLocale))
+                                    .setCtrl (aSelect)
+                                    .setHelpText (EWizardText.HELP_SPDX.getDisplayText (aDisplayLocale));
   }
 
   @Nullable

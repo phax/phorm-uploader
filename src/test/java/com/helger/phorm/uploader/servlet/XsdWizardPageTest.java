@@ -27,6 +27,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.time.LocalDate;
 import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.Test;
 
 import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.diver.repo.RepoStorageKeyOfArtefact;
+import com.helger.datetime.format.PDTToString;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.phorm.uploader.repo.TestRepositories;
@@ -270,6 +273,89 @@ public final class XsdWizardPageTest extends AbstractWebAppTest
     assertTrue (aResp.body ().contains ("cannot be overwritten"), aResp.body ());
     aResp = _postMultipart (aClient, _fields ("wzinvoice", "1.0.0", "publish"), null, null);
     assertTrue (aResp.body ().contains ("first, look at the preview"), aResp.body ());
+  }
+
+  @Test
+  public void testFormControls () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+
+    // English: date picker, SPDX select list with "not applicable" as default, searchable base VES
+    HttpResponse <String> aResp = get (aClient, WIZARD_PAGE + "&locale=en_GB");
+    assertEquals (200, aResp.statusCode ());
+    String sBody = aResp.body ();
+    assertTrue (sBody.contains ("datetimepicker-input"), "date picker");
+    assertTrue (sBody.contains ("name=\"released\""));
+    assertTrue (sBody.contains ("<select"));
+    assertTrue (sBody.contains ("name=\"spdx\""));
+    assertTrue (sBody.contains ("<option value=\"\">not applicable</option>") ||
+                sBody.contains ("<option selected=\"selected\" value=\"\">not applicable</option>"),
+                "SPDX default");
+    assertTrue (sBody.contains ("Apache-2.0 - Apache License 2.0"), "SPDX list");
+    assertTrue (sBody.contains ("name=\"requires\""));
+    assertTrue (sBody.contains ("createTag"), "free values of the base VES");
+    assertTrue (sBody.contains ("select2"));
+    assertFalse (sBody.contains ("requires-suggestions"), "no datalist any more");
+
+    // German
+    aResp = get (aClient, WIZARD_PAGE + "&locale=de_DE");
+    sBody = aResp.body ();
+    assertTrue (sBody.contains ("nicht zutreffend"));
+    assertTrue (sBody.contains ("kein Basis-VES"));
+  }
+
+  @Test
+  public void testReleaseDateAndLicenseAndMacOSZip () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    // The date picker posts the date in the format of the display locale
+    final Locale aLocale = CApp.DEFAULT_LOCALE;
+    final String sPickerDate = PDTToString.getAsString (LocalDate.of (2026, 12, 24), aLocale);
+
+    // A ZIP as created on macOS: the folder __MACOSX/ contains files named like the real ones
+    final ByteArrayOutputStream aBAOS = new ByteArrayOutputStream ();
+    try (final ZipOutputStream aZOS = new ZipOutputStream (aBAOS))
+    {
+      aZOS.putNextEntry (new ZipEntry ("schema/mac.xsd"));
+      aZOS.write (m_aXSD);
+      aZOS.closeEntry ();
+      aZOS.putNextEntry (new ZipEntry ("__MACOSX/schema/._mac.xsd"));
+      aZOS.write (new byte [] { 0, 5, 22, 7, 0, 2, 0, 0 });
+      aZOS.closeEntry ();
+    }
+
+    final Map <String, String> aFields = _fields ("wzmac", "1.0.0", "check");
+    aFields.put ("released", sPickerDate);
+    aFields.put ("spdx", "Apache-2.0");
+    HttpResponse <String> aResp = _postMultipart (aClient, aFields, "mac.zip", aBAOS.toByteArray ());
+    String sBody = aResp.body ();
+    assertTrue (sBody.contains ("All checks passed"), sBody);
+    // Stored in the ISO format, with the name of the license
+    assertTrue (sBody.contains ("&lt;released&gt;2026-12-24&lt;/released&gt;") ||
+                sBody.contains ("<released>2026-12-24</released>"),
+                "ISO date");
+    assertTrue (sBody.contains ("Apache License 2.0"), "license name");
+    // The only real XSD is the main one
+    assertTrue (sBody.contains ("schema/mac.xsd"), sBody);
+    assertFalse (sBody.contains ("<main>__MACOSX"));
+    // The date comes back in the format of the picker
+    assertTrue (sBody.contains ("value=\"" + sPickerDate + "\""), "date is kept");
+
+    // An invalid date is reported and nothing is written
+    aFields.put ("released", "not a date");
+    aResp = _postMultipart (aClient, aFields, "mac.zip", aBAOS.toByteArray ());
+    assertFalse (aResp.body ().contains ("All checks passed"));
+    assertFalse (_exists ("com.example:wzmac:1.0.0", ".ves"));
+
+    // Check again with the valid date, then publish: the ZIP is stored as it was uploaded
+    aFields.put ("released", sPickerDate);
+    aResp = _postMultipart (aClient, aFields, "mac.zip", aBAOS.toByteArray ());
+    assertTrue (aResp.body ().contains ("All checks passed"), aResp.body ());
+    aFields.put ("do", "publish");
+    aResp = _postMultipart (aClient, aFields, null, null);
+    assertTrue (aResp.body ().contains ("The XSD and the VES are in the repository"), aResp.body ());
+    assertTrue (_exists ("com.example:wzmac-xsd:1.0.0", ".zip"));
+    assertTrue (_exists ("com.example:wzmac:1.0.0", ".ves"));
   }
 
   @Test

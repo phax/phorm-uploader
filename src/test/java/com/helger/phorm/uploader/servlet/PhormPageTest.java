@@ -219,7 +219,9 @@ public final class PhormPageTest extends AbstractWebAppTest
     {
       final HttpResponse <String> aResp = get (aClient, sPage);
       assertEquals (200, aResp.statusCode ());
-      assertTrue (aResp.body ().contains ("<datalist"), sPage);
+      // A searchable select list with the groups of the rule sets that are offered
+      assertTrue (aResp.body ().contains ("<optgroup label=\"built into phorm\">"), sPage);
+      assertTrue (aResp.body ().contains ("<optgroup label=\"this repository\">"), sPage);
       assertTrue (aResp.body ().contains (FakePhorm.BUILTIN_VESID), sPage);
       // Not the deprecated one and not the one of an external repository
       assertFalse (aResp.body ().contains (FakePhorm.BUILTIN_DEPRECATED_VESID), sPage);

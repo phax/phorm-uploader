@@ -151,7 +151,10 @@ public final class XsdWizardServiceTest
     {
       for (int i = 0; i < aNamesAndContents.length; i += 2)
       {
-        aZOS.putNextEntry (new ZipEntry (aNamesAndContents[i]));
+        // A fixed time, otherwise the same ZIP differs if created in two different seconds
+        final ZipEntry aEntry = new ZipEntry (aNamesAndContents[i]);
+        aEntry.setTime (1_767_225_600_000L);
+        aZOS.putNextEntry (aEntry);
         aZOS.write (aNamesAndContents[i + 1].getBytes (StandardCharsets.UTF_8));
         aZOS.closeEntry ();
       }
@@ -489,6 +492,23 @@ public final class XsdWizardServiceTest
     final VesType aVes = _parseVES (_read ("com.example:zipped:1.0.0", ".ves"));
     assertEquals ("zip", aVes.getXsd ().getResource ().getType ());
     assertEquals ("main.xsd", aVes.getXsd ().getMain ());
+  }
+
+  @Test
+  public void testZipIgnoresTheMacOSFolder () throws IOException
+  {
+    // macOS adds resource forks with the name and extension of the real file
+    final byte [] aZip = _zip ("only/schema.xsd",
+                               _schema ("<xs:element name=\"root\" type=\"xs:string\"/>\n"),
+                               "__MACOSX/only/._schema.xsd",
+                               "not an XML Schema",
+                               "__MACOSX/._other.xsd",
+                               "not an XML Schema");
+    final WizardPlan aPlan = m_aService.plan (_requestWithMain ("zipped", "1.0.0", aZip, null));
+    assertTrue (aPlan.isOK (), _errors (aPlan));
+    // The only real XML Schema is used, without asking for the main one
+    assertEquals ("only/schema.xsd", aPlan.getMain ());
+    assertFalse (aPlan.getAllWarnings ().toString ().contains ("__MACOSX"), aPlan.getAllWarnings ().toString ());
   }
 
   @Test

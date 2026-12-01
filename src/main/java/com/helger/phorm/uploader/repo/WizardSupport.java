@@ -301,7 +301,7 @@ final class WizardSupport
     return LocalizedMessage.of (EWizardMessageText.STEP_FAILED,
                                 aResult.getOutcome ().getDisplayMessage (),
                                 aResult.getMessageObject (),
-                                aDetails);
+                                aDetails.toString ());
   }
 
   static String describe (@NonNull final UploadResult aResult)

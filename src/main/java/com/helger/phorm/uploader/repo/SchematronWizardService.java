@@ -355,9 +355,8 @@ public final class SchematronWizardService
       return null;
     }
 
-    for (final String sPath : aZip.getAllEntryPaths ())
-      if (sPath.toLowerCase (Locale.ROOT).endsWith (".sch"))
-        aCandidates.add (sPath.startsWith ("/") ? sPath.substring (1) : sPath);
+    // The folder __MACOSX/ of a ZIP created on macOS is ignored
+    aCandidates.addAll (XsdReferenceChecker.getAllEntriesWithExtension (aZip, ".sch"));
     if (aCandidates.isEmpty ())
     {
       aErrors.add (LocalizedMessage.of (EWizardMessageText.SCH_ZIP_NONE));

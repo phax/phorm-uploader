@@ -19,6 +19,7 @@ package com.helger.phorm.uploader.repo;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.Immutable;
 
 /**
@@ -34,6 +35,8 @@ import com.helger.annotation.concurrent.Immutable;
 @Immutable
 public final class XsdWizardRequest extends AbstractWizardRequest
 {
+  private final int m_nIgnoredZipEntries;
+
   /**
    * Constructor
    *
@@ -101,7 +104,30 @@ public final class XsdWizardRequest extends AbstractWizardRequest
            sResourceVersion,
            sMain,
            sFileName,
-           aContent);
+           _cleanContent (sFileName, aContent));
+    m_nIgnoredZipEntries = ".zip".equals (UploadHelper.getFileExt (sFileName)) ? ZipHelper.countIgnoredEntries (aContent)
+                                                                                : 0;
+  }
+
+  /**
+   * A ZIP from macOS contains the folder <code>__MACOSX/</code> with metadata files that are named
+   * like the real files. They are removed once here, so that the checks, the hash and the stored
+   * file all refer to the same ZIP (the upload check of ph-scuba rejects them).
+   */
+  @NonNull
+  private static byte [] _cleanContent (@Nullable final String sFileName, @NonNull final byte [] aContent)
+  {
+    return ".zip".equals (UploadHelper.getFileExt (sFileName)) ? ZipHelper.withoutIgnoredEntries (aContent) : aContent;
+  }
+
+  /**
+   * @return The number of entries of the folder <code>__MACOSX/</code> that were removed from the
+   *         uploaded ZIP. 0 for anything else.
+   */
+  @Nonnegative
+  public int getIgnoredZipEntryCount ()
+  {
+    return m_nIgnoredZipEntries;
   }
 
   @Override

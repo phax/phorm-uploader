@@ -232,6 +232,9 @@ public final class XsdWizardService
     aInfos.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_INFO,
                                      Integer.toString (aZip.getEntryCount ()),
                                      Long.toString (aZip.getTotalUncompressedBytes ())));
+    if (aRequest.getIgnoredZipEntryCount () > 0)
+      aInfos.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_MACOSX_REMOVED,
+                                       Integer.toString (aRequest.getIgnoredZipEntryCount ())));
     return sMainInVES;
   }
 

@@ -195,7 +195,10 @@ public final class SchematronWizardServiceTest
     {
       for (int i = 0; i < aNamesAndContents.length; i += 2)
       {
-        aZOS.putNextEntry (new ZipEntry (aNamesAndContents[i]));
+        // A fixed time, otherwise the same ZIP differs if created in two different seconds
+        final ZipEntry aEntry = new ZipEntry (aNamesAndContents[i]);
+        aEntry.setTime (1_767_225_600_000L);
+        aZOS.putNextEntry (aEntry);
         aZOS.write (_bytes (aNamesAndContents[i + 1]));
         aZOS.closeEntry ();
       }
@@ -704,6 +707,23 @@ public final class SchematronWizardServiceTest
     assertEquals (2, aPlan.getAllMainCandidates ().size ());
     assertTrue (aPlan.getAllMainCandidates ().contains ("main.sch"));
     assertTrue (aPlan.getAllMainCandidates ().contains ("rules/name.sch"));
+  }
+
+  @Test
+  public void testZipIgnoresTheMacOSFolder () throws IOException
+  {
+    // macOS adds resource forks with the name and extension of the real file
+    final WizardPlan aPlan = m_aService.plan (_request (ESchematronWizardMode.AS_IS,
+                                                        null,
+                                                        "zipped",
+                                                        "1.0.0",
+                                                        "x.zip",
+                                                        _zip ("sub/only.sch",
+                                                              SCH,
+                                                              "__MACOSX/sub/._only.sch",
+                                                              "not a Schematron")));
+    assertTrue (aPlan.isOK (), _errors (aPlan));
+    assertEquals ("sub/only.sch", aPlan.getMain ());
   }
 
   @Test

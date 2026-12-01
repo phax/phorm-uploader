@@ -134,17 +134,34 @@ final class XsdReferenceChecker
   /**
    * @param aZip
    *        The ZIP content. May not be <code>null</code>.
+   * @param sExtension
+   *        The file extension to look for, including the dot, in lower case. May not be
+   *        <code>null</code>.
+   * @return The paths of all entries with that file extension (case insensitive) without a leading
+   *         slash, as they are used as main file. The folder <code>__MACOSX/</code> is ignored.
+   */
+  @NonNull
+  static ICommonsList <String> getAllEntriesWithExtension (@NonNull final InMemoryZipContent aZip,
+                                                           @NonNull final String sExtension)
+  {
+    final ICommonsList <String> ret = new CommonsArrayList <> ();
+    for (final String sPath : aZip.getAllEntryPaths ())
+      if (!ZipHelper.isIgnoredZipEntry (sPath) && sPath.toLowerCase (Locale.ROOT).endsWith (sExtension))
+        ret.add (sPath.startsWith ("/") ? sPath.substring (1) : sPath);
+    return ret;
+  }
+
+  /**
+   * @param aZip
+   *        The ZIP content. May not be <code>null</code>.
    * @return The paths of all XSD entries (file extension <code>.xsd</code>, case insensitive),
-   *         without a leading slash, as they are used as main XML Schema
+   *         without a leading slash, as they are used as main XML Schema. The folder
+   *         <code>__MACOSX/</code> is ignored.
    */
   @NonNull
   static ICommonsList <String> getAllXsdEntries (@NonNull final InMemoryZipContent aZip)
   {
-    final ICommonsList <String> ret = new CommonsArrayList <> ();
-    for (final String sPath : aZip.getAllEntryPaths ())
-      if (sPath.toLowerCase (Locale.ROOT).endsWith (".xsd"))
-        ret.add (sPath.startsWith ("/") ? sPath.substring (1) : sPath);
-    return ret;
+    return getAllEntriesWithExtension (aZip, ".xsd");
   }
 
   /**

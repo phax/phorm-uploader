@@ -55,6 +55,8 @@ v0.1.0 - work in progress
   Neither needs a login.
   The time limit of the readiness check is configured with `phorm.uploader.ready.timeout` (default `2s`).
   The Docker image uses `/ping` for its `HEALTHCHECK`.
+* The Docker image is only built from the JAR of the GitHub release (build argument `VERSION`, required), never from the local `target/`
+* The Docker image is based on `eclipse-temurin:25-jre`, blocks the 16 compromised eMudhra intermediate CA certificates and carries the labels `org.opencontainers.image.licenses` and `org.opencontainers.image.version`
 * Added the CSRF protection of all state changing forms of this application (upload, wizards, VES status, reload of the repository configuration and of phorm, probe): a POST request needs the nonce of the session, the pages of ph-oton were already protected.
 * Added the security headers `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` to every response, and the CSP directives `frame-ancestors`, `form-action` and `base-uri` to the application pages.
   The header `Strict-Transport-Security` is only sent for HTTPS requests (also behind a proxy with `X-Forwarded-Proto: https`) and only if `phorm.uploader.security.hsts.enabled` is `true` (default `false`); the `max-age` is configured with `phorm.uploader.security.hsts.max-age-seconds` (default one year).

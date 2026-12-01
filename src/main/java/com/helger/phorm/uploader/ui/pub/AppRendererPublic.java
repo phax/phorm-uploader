@@ -22,8 +22,11 @@ import com.helger.html.hc.IHCNode;
 import com.helger.html.hc.html.textlevel.HCSpan;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.ui.AppNavbarHelper;
+import com.helger.photon.bootstrap5.CBootstrapCSS;
 import com.helger.photon.bootstrap5.layout.BootstrapContainer;
 import com.helger.photon.bootstrap5.navbar.BootstrapNavbar;
+import com.helger.photon.bootstrap5.navbar.BootstrapNavbarToggleable;
 import com.helger.photon.bootstrap5.navbar.EBootstrapNavbarExpandType;
 import com.helger.photon.bootstrap5.uictrls.ext.BootstrapPageRenderer;
 import com.helger.photon.core.execcontext.ILayoutExecutionContext;
@@ -46,6 +49,12 @@ public final class AppRendererPublic
 
     final BootstrapNavbar aNavbar = new BootstrapNavbar ().setExpand (EBootstrapNavbarExpandType.EXPAND_MD);
     aNavbar.addBrand (new HCSpan ().addChild (CApp.getApplicationTitle ()), aLinkToStartPage);
+
+    // Language selector (right aligned), stays on the current page
+    final BootstrapNavbarToggleable aToggleable = aNavbar.addAndReturnToggleable ();
+    AppNavbarHelper.addLanguageDropdown (aToggleable.addAndReturnNav ().addClass (CBootstrapCSS.MS_AUTO),
+                                         aLEC,
+                                         aLEC.getSelectedMenuItemID ());
     return aNavbar;
   }
 

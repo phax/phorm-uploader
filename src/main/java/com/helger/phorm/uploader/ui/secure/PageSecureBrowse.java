@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.ui.secure;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 
@@ -41,6 +42,8 @@ import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryLoadResult;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.phorm.uploader.repo.RepositoryVersionInfo;
+import com.helger.phorm.uploader.text.EBrowseText;
+import com.helger.phorm.uploader.text.ECommonText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
@@ -69,13 +72,13 @@ public final class PageSecureBrowse extends AbstractAppWebPage
 
   public PageSecureBrowse (@NonNull @Nonempty final String sID)
   {
-    super (sID, "Browse");
+    super (sID, EBrowseText.PAGE_NAME);
   }
 
   @NonNull
-  private static String _yesNo (final boolean b)
+  private static String _yesNo (@NonNull final Locale aDisplayLocale, final boolean b)
   {
-    return b ? "Yes" : "No";
+    return (b ? ECommonText.YES : ECommonText.NO).getDisplayText (aDisplayLocale);
   }
 
   @NonNull
@@ -96,7 +99,7 @@ public final class PageSecureBrowse extends AbstractAppWebPage
     }
     catch (final RepositoryAccessException ex)
     {
-      throw new RepositoryBrowseException (ex.getMessage ());
+      throw new RepositoryBrowseException (ex.getMessageObject ());
     }
   }
 
@@ -105,33 +108,34 @@ public final class PageSecureBrowse extends AbstractAppWebPage
                             @NonNull final RepositoryEntry aEntry,
                             final String sGroup)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final HCDiv aDiv = new HCDiv ();
     final ICommonsList <String> aGroups;
     final ICommonsList <String> aArtifacts;
     if (StringHelper.isEmpty (sGroup))
     {
-      aDiv.addChild (new HCDiv ().addChild ("Top level groups:"));
+      aDiv.addChild (new HCDiv ().addChild (EBrowseText.TOP_LEVEL_GROUPS.getDisplayText (aDisplayLocale)));
       aGroups = _read (aEntry, RepositoryBrowser::getTopLevelGroups);
       aArtifacts = null;
     }
     else
     {
-      aDiv.addChild (new HCDiv ().addChild ("Group ").addChild (new HCCode ().addChild (sGroup)).addChild (":"));
+      aDiv.addChild (divWithCode (aDisplayLocale, EBrowseText.GROUP_HEADING, sGroup));
       aGroups = _read (aEntry, e -> RepositoryBrowser.getSubGroups (e, sGroup));
       aArtifacts = _read (aEntry, e -> RepositoryBrowser.getArtifacts (e, sGroup));
     }
     if (aGroups.isEmpty () && (aArtifacts == null || aArtifacts.isEmpty ()))
-      aDiv.addChild (new HCDiv ().addChild ("Nothing found."));
+      aDiv.addChild (new HCDiv ().addChild (EBrowseText.NOTHING_FOUND.getDisplayText (aDisplayLocale)));
     for (final String sSubGroup : aGroups)
-      aDiv.addChild (new HCDiv ().addChild ("Group: ")
+      aDiv.addChild (new HCDiv ().addChild (EBrowseText.GROUP.getDisplayText (aDisplayLocale))
                                  .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sSubGroup)).addChild (sSubGroup)));
     if (aArtifacts != null)
       for (final String sArtifact : aArtifacts)
-        aDiv.addChild (new HCDiv ().addChild ("Artifact: ")
+        aDiv.addChild (new HCDiv ().addChild (EBrowseText.ARTIFACT.getDisplayText (aDisplayLocale))
                                    .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sGroup)
                                                                   .add (PARAM_ARTIFACT, sArtifact)).addChild (sArtifact)));
     if (StringHelper.isNotEmpty (sGroup))
-      aDiv.addChild (new HCDiv ().addChild (new HCA (_url (aWPEC, aEntry)).addChild ("Back to the top level")));
+      aDiv.addChild (new HCDiv ().addChild (new HCA (_url (aWPEC, aEntry)).addChild (EBrowseText.BACK_TO_TOP.getDisplayText (aDisplayLocale))));
     aNodeList.addChild (aDiv);
   }
 
@@ -141,15 +145,13 @@ public final class PageSecureBrowse extends AbstractAppWebPage
                               @NonNull final String sGroup,
                               @NonNull final String sArtifact)
   {
-    aNodeList.addChild (new HCDiv ().addChild ("Versions of ")
-                                    .addChild (new HCCode ().addChild (sGroup + ":" + sArtifact))
-                                    .addChild (" in repository ")
-                                    .addChild (new HCCode ().addChild (aEntry.getID ()))
-                                    .addChild (":"));
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
+    aNodeList.addChild (divWithCodes (aDisplayLocale, EBrowseText.VERSIONS_OF, sGroup + ":" + sArtifact, aEntry.getID ()));
     final ICommonsList <RepositoryVersionInfo> aVersions = _read (aEntry, e -> RepositoryBrowser.getVersions (e, sGroup, sArtifact));
     if (aVersions.isEmpty ())
     {
-      aNodeList.addChild (warn ("The repository contains no version of '" + sGroup + ":" + sArtifact + "'."));
+      aNodeList.addChild (warn (EBrowseText.WARN_NO_VERSION.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                    sGroup + ":" + sArtifact)));
       return;
     }
     final BootstrapTable aTable = new BootstrapTable (HCCol.star (),
@@ -157,7 +159,12 @@ public final class PageSecureBrowse extends AbstractAppWebPage
                                                       HCCol.star (),
                                                       HCCol.star (),
                                                       HCCol.star ());
-    aTable.addHeaderRow ().addCells ("Coordinate", "Published", "Kind", "Latest", "");
+    aTable.addHeaderRow ()
+          .addCells (EBrowseText.TH_COORDINATE.getDisplayText (aDisplayLocale),
+                     EBrowseText.TH_PUBLISHED.getDisplayText (aDisplayLocale),
+                     EBrowseText.TH_KIND.getDisplayText (aDisplayLocale),
+                     EBrowseText.TH_LATEST.getDisplayText (aDisplayLocale),
+                     "");
     for (final RepositoryVersionInfo aVersion : aVersions)
     {
       final HCRow aRow = aTable.addBodyRow ();
@@ -165,23 +172,24 @@ public final class PageSecureBrowse extends AbstractAppWebPage
       aRow.addCell (aVersion.getPublishedDT () == null ? ""
                                                        : aVersion.getPublishedDT ()
                                                                  .format (DateTimeFormatter.ISO_OFFSET_DATE_TIME));
-      aRow.addCell (aVersion.isSnapshot () ? "SNAPSHOT (may be overwritten)" : "Release");
+      aRow.addCell ((aVersion.isSnapshot () ? EBrowseText.KIND_SNAPSHOT : EBrowseText.KIND_RELEASE).getDisplayText (aDisplayLocale));
       String sLatest = "";
       if (aVersion.isLatest ())
-        sLatest = "latest";
+        sLatest = EBrowseText.LATEST.getDisplayText (aDisplayLocale);
       if (aVersion.isLatestRelease ())
-        sLatest += (sLatest.isEmpty () ? "" : ", ") + "latest release";
+        sLatest += (sLatest.isEmpty () ? "" : ", ") + EBrowseText.LATEST_RELEASE.getDisplayText (aDisplayLocale);
       aRow.addCell (sLatest);
       aRow.addCell (new HCA (aWPEC.getSelfHref ()
                                   .add (PARAM_REPO, aEntry.getID ())
                                   .add (PARAM_GROUP, sGroup)
                                   .add (PARAM_ARTIFACT, sArtifact)
-                                  .add (PARAM_COORDINATE, aVersion.getCoordinate ())).addChild ("Look up"));
+                                  .add (PARAM_COORDINATE, aVersion.getCoordinate ())).addChild (EBrowseText.LINK_LOOK_UP.getDisplayText (aDisplayLocale)));
     }
     aNodeList.addChild (aTable);
   }
 
-  private void _showLookup (@NonNull final HCNodeList aNodeList,
+  private void _showLookup (@NonNull final Locale aDisplayLocale,
+                            @NonNull final HCNodeList aNodeList,
                             @NonNull final RepositoryEntry aEntry,
                             @NonNull final String sCoordinate,
                             @NonNull final String sFileExtInput)
@@ -190,33 +198,38 @@ public final class PageSecureBrowse extends AbstractAppWebPage
     final DVRCoordinate aCoord = RepositoryBrowser.parseStaticCoordinate (sCoordinate);
     if (aCoord == null)
     {
-      aNodeList.addChild (error ("'" +
-                                 sCoordinate +
-                                 "' is not a valid coordinate - expected 'groupID:artifactID:version[:classifier]' with a static version."));
+      aNodeList.addChild (error (EBrowseText.ERR_INVALID_COORDINATE.getDisplayTextWithArgs (aDisplayLocale, sCoordinate)));
       return;
     }
     final String sFileExt = RepositoryBrowser.normalizeFileExt (sFileExtInput);
     if (sFileExt == null)
     {
-      aNodeList.addChild (error ("Please provide a file extension, e.g. '.ves' or '.xsd'."));
+      aNodeList.addChild (error (EBrowseText.ERR_NO_EXTENSION.getDisplayText (aDisplayLocale)));
       return;
     }
 
     final RepositoryArtefactInfo aInfo = _read (aEntry, e -> RepositoryBrowser.lookup (e, aCoord, sFileExt));
     final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star ());
-    aTable.addBodyRow ().addCells ("Repository", aEntry.getID ());
-    aTable.addBodyRow ().addCells ("Coordinate", aInfo.getCoordinate ());
-    aTable.addBodyRow ().addCells ("File extension", aInfo.getFileExt ());
-    aTable.addBodyRow ().addCells ("Exists", _yesNo (aInfo.isExisting ()));
+    aTable.addBodyRow ().addCells (EBrowseText.ROW_REPOSITORY.getDisplayText (aDisplayLocale), aEntry.getID ());
+    aTable.addBodyRow ().addCells (EBrowseText.TH_COORDINATE.getDisplayText (aDisplayLocale), aInfo.getCoordinate ());
+    aTable.addBodyRow ().addCells (EBrowseText.ROW_FILE_EXT.getDisplayText (aDisplayLocale), aInfo.getFileExt ());
+    aTable.addBodyRow ()
+          .addCells (EBrowseText.ROW_EXISTS.getDisplayText (aDisplayLocale),
+                     _yesNo (aDisplayLocale, aInfo.isExisting ()));
     if (aInfo.isExisting ())
     {
       aTable.addBodyRow ()
-            .addCells ("SHA-256 (stored)", aInfo.getSha256Hex () == null ? "not available" : aInfo.getSha256Hex ());
+            .addCells (EBrowseText.ROW_SHA256.getDisplayText (aDisplayLocale),
+                       aInfo.getSha256Hex () == null ? EBrowseText.NOT_AVAILABLE.getDisplayText (aDisplayLocale)
+                                                     : aInfo.getSha256Hex ());
       if (aInfo.getStatusExists () != null)
-        aTable.addBodyRow ().addCells ("VES status file", _yesNo (aInfo.getStatusExists ().booleanValue ()));
+        aTable.addBodyRow ()
+              .addCells (EBrowseText.ROW_STATUS_FILE.getDisplayText (aDisplayLocale),
+                         _yesNo (aDisplayLocale, aInfo.getStatusExists ().booleanValue ()));
       aTable.addBodyRow ()
-            .addCells ("Kind", aCoord.getVersionObj ().isStaticSnapshotVersion () ? "SNAPSHOT (may be overwritten)"
-                                                                                  : "Release (write once)");
+            .addCells (EBrowseText.TH_KIND.getDisplayText (aDisplayLocale),
+                       (aCoord.getVersionObj ().isStaticSnapshotVersion () ? EBrowseText.KIND_SNAPSHOT
+                                                                           : EBrowseText.KIND_RELEASE_WORM).getDisplayText (aDisplayLocale));
     }
     aNodeList.addChild (aTable);
   }
@@ -225,11 +238,12 @@ public final class PageSecureBrowse extends AbstractAppWebPage
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final RepositoryLoadResult aResult = RepositoryRegistry.getInstance ().getLoadResult ();
     final ICommonsList <RepositoryEntry> aOpen = aResult.getAllEntries ().getAll (RepositoryEntry::isOpen);
     if (aOpen.isEmpty ())
     {
-      aNodeList.addChild (warn ("No repository is available. See the page 'Repositories'."));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EBrowseText.WARN_NO_REPOSITORY_BEFORE, EBrowseText.WARN_NO_REPOSITORY_AFTER));
       return;
     }
 
@@ -249,13 +263,14 @@ public final class PageSecureBrowse extends AbstractAppWebPage
     // Form 1: versions of an artefact
     {
       final BootstrapForm aForm = aNodeList.addAndReturnChild (new BootstrapForm (aWPEC));
-      aForm.addChild (new HCDiv ().addChild ("Show the versions of an artefact (like ").addChild (new HCCode ().addChild ("scuba versions")).addChild (")"));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Repository").setCtrl (aRepoSelect));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Group ID")
+      aForm.addChild (divWithCode (aDisplayLocale, EBrowseText.VERSIONS_INTRO, "scuba versions"));
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EBrowseText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale))
+                                                   .setCtrl (aRepoSelect));
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EBrowseText.LABEL_GROUP_ID.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_GROUP, sGroup))));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Artifact ID")
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EBrowseText.LABEL_ARTIFACT_ID.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_ARTIFACT, sArtifact))));
-      aForm.addChild (new BootstrapSubmitButton ().addChild ("Show versions"));
+      aForm.addChild (new BootstrapSubmitButton ().addChild (EBrowseText.BUTTON_SHOW_VERSIONS.getDisplayText (aDisplayLocale)));
     }
 
     try
@@ -263,49 +278,44 @@ public final class PageSecureBrowse extends AbstractAppWebPage
       // Drill down only if the repository can list its groups
       if (_read (aEntry, RepositoryBrowser::canEnumerate).booleanValue ())
       {
-        aNodeList.addChild (new HCDiv ().addChild (new HCCode ().addChild (aEntry.getID ()))
-                                        .addChild (" - groups and artifacts as of the time the repository was read"));
+        aNodeList.addChild (divWithCode (aDisplayLocale, EBrowseText.GROUPS_AS_OF, aEntry.getID ()));
         _showGroups (aWPEC, aNodeList, aEntry, StringHelper.isEmpty (sArtifact) ? sGroup : null);
       }
       else
-        aNodeList.addChild (info ("The repository '" +
-                                  aEntry.getID () +
-                                  "' has no top-level table of contents, so groups and artifacts cannot be listed. Enter the group ID and artifact ID instead."));
+        aNodeList.addChild (info (EBrowseText.INFO_NO_TOC.getDisplayTextWithArgs (aDisplayLocale, aEntry.getID ())));
 
       if (StringHelper.isNotEmpty (sGroup) && StringHelper.isNotEmpty (sArtifact))
         _showVersions (aWPEC, aNodeList, aEntry, sGroup, sArtifact);
     }
     catch (final RepositoryBrowseException ex)
     {
-      aNodeList.addChild (error (ex.getMessage ()));
+      aNodeList.addChild (error (ex.getMessage (aDisplayLocale)));
     }
 
     // Form 2: look up a single artefact
     {
       final BootstrapForm aForm = aNodeList.addAndReturnChild (new BootstrapForm (aWPEC));
-      aForm.addChild (new HCDiv ().addChild ("Look up an artefact: existence and stored hash (like ")
-                                  .addChild (new HCCode ().addChild ("scuba exists"))
-                                  .addChild (")"));
+      aForm.addChild (divWithCode (aDisplayLocale, EBrowseText.LOOKUP_INTRO, "scuba exists"));
       aForm.addChild (new HCHiddenField (PARAM_REPO, aEntry.getID ()));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Coordinate")
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EBrowseText.LABEL_COORDINATE.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_COORDINATE,
-                                                                                            sCoordinate))).setHelpText ("groupID:artifactID:version[:classifier]"));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("File extension")
+                                                                                            sCoordinate))).setHelpText (EBrowseText.HELP_COORDINATE.getDisplayText (aDisplayLocale)));
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EBrowseText.LABEL_FILE_EXT.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_EXT,
                                                                                             StringHelper.isEmpty (sExt) ? DEFAULT_EXT
                                                                                                                         : sExt))));
-      aForm.addChild (new BootstrapSubmitButton ().addChild ("Look up"));
+      aForm.addChild (new BootstrapSubmitButton ().addChild (EBrowseText.BUTTON_LOOK_UP.getDisplayText (aDisplayLocale)));
     }
 
     if (StringHelper.isNotEmpty (sCoordinate))
     {
       try
       {
-        _showLookup (aNodeList, aEntry, sCoordinate, StringHelper.isEmpty (sExt) ? DEFAULT_EXT : sExt);
+        _showLookup (aDisplayLocale, aNodeList, aEntry, sCoordinate, StringHelper.isEmpty (sExt) ? DEFAULT_EXT : sExt);
       }
       catch (final RepositoryBrowseException ex)
       {
-        aNodeList.addChild (error (ex.getMessage ()));
+        aNodeList.addChild (error (ex.getMessage (aDisplayLocale)));
       }
     }
   }

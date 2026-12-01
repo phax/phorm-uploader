@@ -105,6 +105,7 @@ public final class VesStatusPageTest extends AbstractWebAppTest
                                                       false);
       assertNotNull (aUploader);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploader.getID ());
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, aUploader.getID ());
     }
   }
 
@@ -278,6 +279,55 @@ public final class VesStatusPageTest extends AbstractWebAppTest
   }
 
   @Test
+  public void testPageIsAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    try
+    {
+      HttpResponse <String> aResp = get (aClient, PAGE + _selection (WRITABLE_REPOSITORY_ID, "order", "1") + "&locale=de_DE");
+      assertEquals (200, aResp.statusCode ());
+      final String sBody = aResp.body ();
+      assertTrue (sBody.contains ("Status von"), sBody);
+      assertTrue (sBody.contains ("Wählen Sie ein VES aus einem Repository aus"), sBody);
+      assertTrue (sBody.contains ("Gruppen-ID"), sBody);
+      assertTrue (sBody.contains ("Gültig ab"), sBody);
+      assertTrue (sBody.contains ("Auflösung von"), sBody);
+      assertTrue (sBody.contains ("Als veraltet markieren"), sBody);
+      assertTrue (sBody.contains ("Status hochladen"), sBody);
+      assertFalse (sBody.contains ("Status of"), sBody);
+      assertFalse (sBody.contains ("Select a VES of a repository"), sBody);
+      assertFalse (sBody.contains ("Valid from"), sBody);
+
+      // Without the confirmation nothing happens
+      aResp = _postForm (aClient, WRITABLE_REPOSITORY_ID, "order", "1", Map.of ("do", "deprecate", "reason", "r"));
+      assertTrue (aResp.body ().contains ("Bitte kreuzen Sie die Bestätigung an"), aResp.body ());
+
+      // A refused operation: the result is shown in German, nothing is written
+      aResp = _postForm (aClient, WRITABLE_REPOSITORY_ID, "order", "1", Map.of ("do", "validity", "confirm", "true"));
+      assertTrue (aResp.body ().contains ("Gültigkeitsdaten festlegen - Abgelehnt"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Mindestens einer der Werte Beginn und Ende der Gültigkeit ist erforderlich"),
+                  aResp.body ());
+      assertFalse (aResp.body ().contains ("At least one of the start"));
+
+      // A wrong date
+      aResp = _postForm (aClient,
+                         WRITABLE_REPOSITORY_ID,
+                         "order",
+                         "1",
+                         Map.of ("do", "validity", "confirm", "true", "from", "nonsense"));
+      assertTrue (aResp.body ().contains ("ist kein gültiges Datum mit Uhrzeit und Offset"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Der Beginn der Gültigkeit"), aResp.body ());
+    }
+    finally
+    {
+      // The language is remembered in the session
+      final HttpResponse <String> aResp = get (aClient, PAGE + _selection (WRITABLE_REPOSITORY_ID, "order", "1") + "&locale=en_GB");
+      assertTrue (aResp.body ().contains (STATUS_TEXT));
+      assertFalse (aResp.body ().contains ("Status von"));
+    }
+  }
+
+  @Test
   public void testUploaderRoundTrip () throws Exception
   {
     final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
@@ -368,8 +418,8 @@ public final class VesStatusPageTest extends AbstractWebAppTest
     assertEquals (200, aResp.statusCode ());
     assertTrue (aResp.body ().contains ("The status of &#39;com.example:order-rules:1&#39; was uploaded"));
     assertTrue (_hasStatus ("order-rules", "1"));
-    // A second time: refused, the operations keep the history
+    // A second time: the existing status is replaced
     aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, _createStatusFile ("order-rules", "1"), true);
-    assertTrue (aResp.body ().contains ("already has a status"));
+    assertTrue (aResp.body ().contains ("was replaced"));
   }
 }

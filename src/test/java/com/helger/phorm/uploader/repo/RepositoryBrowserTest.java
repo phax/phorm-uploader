@@ -313,7 +313,7 @@ public final class RepositoryBrowserTest
                                                          false,
                                                          ERepositoryAccess.NO,
                                                          ERepositoryAccess.NO,
-                                                         new com.helger.collection.commons.CommonsArrayList <> ("failed"),
+                                                         new com.helger.collection.commons.CommonsArrayList <> (com.helger.phorm.uploader.text.LocalizedMessage.plain ("failed")),
                                                          new com.helger.collection.commons.CommonsArrayList <> (),
                                                          null);
     assertFalse (RepositoryBrowser.canEnumerate (aClosed));

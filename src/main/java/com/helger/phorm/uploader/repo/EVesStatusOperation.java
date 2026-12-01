@@ -16,9 +16,13 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
+import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.EVesStatusText;
 
 /**
  * The operations that change the status (the <code>.status</code> file) of a VES. They correspond
@@ -30,21 +34,21 @@ import com.helger.annotation.Nonempty;
 public enum EVesStatusOperation
 {
   /** Upload a new status file (<code>ves add-status</code>) */
-  ADD_STATUS ("add-status", "Add status file"),
+  ADD_STATUS ("add-status", EVesStatusText.OP_ADD_STATUS),
   /** Mark a VES as deprecated (<code>ves deprecate</code>) */
-  DEPRECATE ("deprecate", "Deprecate"),
+  DEPRECATE ("deprecate", EVesStatusText.OP_DEPRECATE),
   /** Revert the deprecation of a VES (<code>ves undeprecate</code>) */
-  REVERT_DEPRECATION ("undeprecate", "Revert deprecation"),
+  REVERT_DEPRECATION ("undeprecate", EVesStatusText.OP_REVERT_DEPRECATION),
   /** Set the validity dates of a VES (<code>ves validity</code>) */
-  VALIDITY ("validity", "Set validity dates");
+  VALIDITY ("validity", EVesStatusText.OP_VALIDITY);
 
   private final String m_sID;
-  private final String m_sDisplayText;
+  private final EVesStatusText m_eDisplayText;
 
-  EVesStatusOperation (@NonNull @Nonempty final String sID, @NonNull @Nonempty final String sDisplayText)
+  EVesStatusOperation (@NonNull @Nonempty final String sID, @NonNull final EVesStatusText eDisplayText)
   {
     m_sID = sID;
-    m_sDisplayText = sDisplayText;
+    m_eDisplayText = eDisplayText;
   }
 
   /**
@@ -57,10 +61,25 @@ public enum EVesStatusOperation
     return m_sID;
   }
 
+  /**
+   * @return The English display text.
+   */
   @NonNull
   @Nonempty
   public String getDisplayText ()
   {
-    return m_sDisplayText;
+    return getDisplayText (CApp.DEFAULT_LOCALE);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the text in. May not be <code>null</code>.
+   * @return The display text in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @Nonempty
+  public String getDisplayText (@NonNull final Locale aDisplayLocale)
+  {
+    return m_eDisplayText.getDisplayText (aDisplayLocale);
   }
 }

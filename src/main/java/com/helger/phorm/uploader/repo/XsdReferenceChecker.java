@@ -43,6 +43,8 @@ import com.helger.phive.xml.zip.InMemoryZipContent;
 import com.helger.xml.EXMLParserFeature;
 import com.helger.xml.serialize.read.DOMReader;
 import com.helger.xml.serialize.read.DOMReaderSettings;
+import com.helger.phorm.uploader.text.EWizardMessageText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * Checks the references of XML Schemas to other XML Schemas (<code>include</code>,
@@ -114,19 +116,17 @@ final class XsdReferenceChecker
    * @param aErrors
    *        The list that receives the errors. May not be <code>null</code>.
    */
-  static void checkSingleXsd (@NonNull final byte [] aContent, @NonNull final ICommonsList <String> aErrors)
+  static void checkSingleXsd (@NonNull final byte [] aContent, @NonNull final ICommonsList <LocalizedMessage> aErrors)
   {
     try (final InputStream aIS = new NonBlockingByteArrayInputStream (aContent))
     {
       for (final String sLocation : _getSchemaLocations (parseXML (aIS)))
-        aErrors.add ("The XML Schema references '" +
-                     sLocation +
-                     "' (include, import, redefine or override). phive does not resolve references for a single XSD - upload a ZIP that contains all XML Schemas instead");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_REF_SINGLE, sLocation));
     }
     catch (final IOException ex)
     {
       // Cannot happen for a byte array
-      aErrors.add ("The XML Schema could not be read");
+      aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_NOT_READ));
     }
   }
 
@@ -162,8 +162,8 @@ final class XsdReferenceChecker
    */
   static void checkZip (@NonNull final InMemoryZipContent aZip,
                         @NonNull final String sMain,
-                        @NonNull final ICommonsList <String> aErrors,
-                        @NonNull final ICommonsList <String> aWarnings)
+                        @NonNull final ICommonsList <LocalizedMessage> aErrors,
+                        @NonNull final ICommonsList <LocalizedMessage> aWarnings)
   {
     final Set <String> aVisited = new HashSet <> ();
     final Deque <String> aQueue = new ArrayDeque <> ();
@@ -177,19 +177,19 @@ final class XsdReferenceChecker
       {
         if (aIS == null)
         {
-          aErrors.add ("The ZIP contains no entry '" + sPath + "'");
+          aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_NO_ENTRY, sPath));
           continue;
         }
         aDoc = parseXML (aIS);
       }
       catch (final IOException ex)
       {
-        aErrors.add ("The ZIP entry '" + sPath + "' could not be read");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_ENTRY_NOT_READ, sPath));
         continue;
       }
       if (aDoc == null)
       {
-        aErrors.add ("The ZIP entry '" + sPath + "' is not well-formed XML");
+        aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_ZIP_ENTRY_NOT_XML, sPath));
         continue;
       }
 
@@ -197,11 +197,7 @@ final class XsdReferenceChecker
       {
         if (sLocation.contains (":") || sLocation.startsWith ("/") || sLocation.startsWith ("\\"))
         {
-          aErrors.add ("The XML Schema '" +
-                       sPath +
-                       "' references '" +
-                       sLocation +
-                       "' outside of the ZIP. Add the XML Schema to the ZIP and reference it by a relative path");
+          aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_REF_OUTSIDE_ZIP, sPath, sLocation));
           continue;
         }
         String sBasePath = FilenameHelper.getPath (sPath);
@@ -211,11 +207,7 @@ final class XsdReferenceChecker
                                                                                                  sLocation));
         if (!aZip.containsEntry (sResolved))
         {
-          aErrors.add ("The XML Schema '" +
-                       sPath +
-                       "' references '" +
-                       sLocation +
-                       "' which is not contained in the ZIP");
+          aErrors.add (LocalizedMessage.of (EWizardMessageText.XSD_REF_NOT_IN_ZIP, sPath, sLocation));
           continue;
         }
         if (aVisited.add (sResolved))
@@ -226,7 +218,7 @@ final class XsdReferenceChecker
     // Not an error, but most likely a mistake
     for (final String sXsd : getAllXsdEntries (aZip))
       if (!aVisited.contains (InMemoryZipContent.getUnifiedPath (sXsd)))
-        aWarnings.add ("The XML Schema '" + sXsd + "' in the ZIP is not referenced by the main XML Schema");
+        aWarnings.add (LocalizedMessage.of (EWizardMessageText.XSD_NOT_REFERENCED, sXsd));
   }
 
   /**
@@ -237,8 +229,8 @@ final class XsdReferenceChecker
    * @param aTarget
    *        The list to add the texts to. May not be <code>null</code>.
    */
-  static void addAll (@NonNull final ErrorList aErrorList, @NonNull final ICommonsList <String> aTarget)
+  static void addAll (@NonNull final ErrorList aErrorList, @NonNull final ICommonsList <LocalizedMessage> aTarget)
   {
-    aErrorList.forEach (x -> aTarget.add (x.getAsStringLocaleIndepdent ()));
+    aErrorList.forEach (x -> aTarget.add (LocalizedMessage.plain (x.getAsStringLocaleIndepdent ())));
   }
 }

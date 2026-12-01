@@ -37,8 +37,10 @@ import com.helger.text.locale.LocaleCache;
 public final class CApp
 {
   public static final Locale DEFAULT_LOCALE = LocaleCache.getInstance ().getLocale ("en", "GB");
+  /** The German locale, the second language of the user interface */
+  public static final Locale LOCALE_DE = LocaleCache.getInstance ().getLocale ("de", "DE");
 
-  private static final String APPLICATION_TITLE = "phorm-uploader";
+  private static final String APPLICATION_TITLE = "phorm uploader";
 
   // Security roles (see ADR 0002)
   public static final String ROLE_VIEWER_ID = "viewer";
@@ -49,9 +51,13 @@ public final class CApp
   public static final String ROLE_UPLOADER_NAME = "Uploader";
   public static final String ROLE_UPLOADER_DESCRIPTION = "Validate, upload, create VES and change the VES status";
   public static final ICommonsMap <String, String> ROLE_UPLOADER_CUSTOMATTRS = null;
+  public static final String ROLE_PUBLISHER_ID = "publisher";
+  public static final String ROLE_PUBLISHER_NAME = "Publisher";
+  public static final String ROLE_PUBLISHER_DESCRIPTION = "Reload phorm after changes of the repositories";
+  public static final ICommonsMap <String, String> ROLE_PUBLISHER_CUSTOMATTRS = null;
   public static final String ROLE_ADMIN_ID = "admin";
   public static final String ROLE_ADMIN_NAME = "Admin";
-  public static final String ROLE_ADMIN_DESCRIPTION = "Users, settings and phorm reload";
+  public static final String ROLE_ADMIN_DESCRIPTION = "Users and settings";
   public static final ICommonsMap <String, String> ROLE_ADMIN_CUSTOMATTRS = null;
 
   /** Every user that may log in needs at least the viewer role */
@@ -67,6 +73,10 @@ public final class CApp
   public static final String USERGROUP_UPLOADERS_NAME = "Uploaders";
   public static final String USERGROUP_UPLOADERS_DESCRIPTION = null;
   public static final ICommonsMap <String, String> USERGROUP_UPLOADERS_CUSTOMATTRS = null;
+  public static final String USERGROUP_PUBLISHERS_ID = "ugpublish";
+  public static final String USERGROUP_PUBLISHERS_NAME = "Publishers";
+  public static final String USERGROUP_PUBLISHERS_DESCRIPTION = null;
+  public static final ICommonsMap <String, String> USERGROUP_PUBLISHERS_CUSTOMATTRS = null;
   public static final String USERGROUP_VIEWERS_ID = "ugview";
   public static final String USERGROUP_VIEWERS_NAME = "Viewers";
   public static final String USERGROUP_VIEWERS_DESCRIPTION = null;

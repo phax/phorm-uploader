@@ -16,6 +16,8 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -24,6 +26,7 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of the content check of a single file, see {@link ValidateService}.
@@ -36,23 +39,23 @@ public final class ValidationResult
   private final String m_sFileName;
   private final String m_sFileExt;
   private final boolean m_bValid;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final String m_sSha256;
   private final ICommonsList <String> m_aDetails;
 
   ValidationResult (@Nullable final String sFileName,
                     @Nullable final String sFileExt,
                     final boolean bValid,
-                    @NonNull final String sMessage,
+                    @NonNull final LocalizedMessage aMessage,
                     @Nullable final String sSha256,
                     @NonNull final ICommonsList <String> aDetails)
   {
-    ValueEnforcer.notNull (sMessage, "Message");
+    ValueEnforcer.notNull (aMessage, "Message");
     ValueEnforcer.notNull (aDetails, "Details");
     m_sFileName = sFileName;
     m_sFileExt = sFileExt;
     m_bValid = bValid;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_sSha256 = sSha256;
     m_aDetails = new CommonsArrayList <> (aDetails);
   }
@@ -78,10 +81,24 @@ public final class ValidationResult
     return m_bValid;
   }
 
+  /**
+   * @return The message in English, as used in the log. Never <code>null</code>.
+   */
   @NonNull
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The message in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 
   /**

@@ -44,6 +44,7 @@ public final class PhormPageTest extends AbstractWebAppTest
 {
   private static final String VIEWER_LOGIN = "phorm-viewer@example.org";
   private static final String UPLOADER_LOGIN = "phorm-uploader@example.org";
+  private static final String UPLOADER_ONLY_LOGIN = "phorm-uploader-only@example.org";
   private static final String PASSWORD = "Test-Passw0rd-1";
   private static final String PAGE = "/secure?menuitem=" + CMenuSecure.MENU_PHORM;
   private static final String START = "/secure?menuitem=" + CMenuSecure.MENU_START;
@@ -75,6 +76,23 @@ public final class PhormPageTest extends AbstractWebAppTest
       assertNotNull (aUploader);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_VIEWERS_ID, aUploader.getID ());
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploader.getID ());
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, aUploader.getID ());
+    }
+    if (aUserMgr.getUserOfLoginName (UPLOADER_ONLY_LOGIN) == null)
+    {
+      // Has the role uploader but not the role publisher
+      final IUser aUploaderOnly = aUserMgr.createNewUser (UPLOADER_ONLY_LOGIN,
+                                                          UPLOADER_ONLY_LOGIN,
+                                                          PASSWORD,
+                                                          null,
+                                                          null,
+                                                          null,
+                                                          CApp.DEFAULT_LOCALE,
+                                                          null,
+                                                          false);
+      assertNotNull (aUploaderOnly);
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_VIEWERS_ID, aUploaderOnly.getID ());
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploaderOnly.getID ());
     }
     FAKE_PHORM.setReady (true);
   }
@@ -119,7 +137,21 @@ public final class PhormPageTest extends AbstractWebAppTest
   }
 
   @Test
-  public void testUploaderCanReload () throws Exception
+  public void testUploaderWithoutPublisherRoleCannotReload () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_ONLY_LOGIN, PASSWORD);
+    HttpResponse <String> aResp = get (aClient, PAGE);
+    assertEquals (200, aResp.statusCode ());
+    assertFalse (aResp.body ().contains ("Reload phorm</"));
+
+    final int nBefore = FAKE_PHORM.getReloadRequestCount ();
+    aResp = post (aClient, PAGE, "action=reload");
+    assertTrue (aResp.body ().contains ("You need the role"));
+    assertEquals (nBefore, FAKE_PHORM.getReloadRequestCount ());
+  }
+
+  @Test
+  public void testPublisherCanReload () throws Exception
   {
     final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
     HttpResponse <String> aResp = get (aClient, PAGE);
@@ -134,6 +166,39 @@ public final class PhormPageTest extends AbstractWebAppTest
     assertTrue (aResp.body ().contains ("com.example:old:1"));
     assertTrue (aResp.body ().contains ("Last reload by this application"));
     assertFalse (aResp.body ().contains (FakePhorm.ADMIN_TOKEN));
+  }
+
+  @Test
+  public void testPageAndReloadAreAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    try
+    {
+      HttpResponse <String> aResp = get (aClient, PAGE + "&locale=de_DE");
+      assertEquals (200, aResp.statusCode ());
+      assertTrue (aResp.body ().contains ("Bereit"), aResp.body ());
+      assertTrue (aResp.body ().contains ("phorm ist bereit"), aResp.body ());
+      assertTrue (aResp.body ().contains ("phorm-Version"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Repositories aus Sicht von phorm"), aResp.body ());
+      assertTrue (aResp.body ().contains ("phorm neu laden"), aResp.body ());
+      assertFalse (aResp.body ().contains ("phorm version"));
+      assertFalse (aResp.body ().contains ("phorm is ready"));
+
+      final int nBefore = FAKE_PHORM.getReloadRequestCount ();
+      aResp = post (aClient, PAGE, "action=reload");
+      assertEquals (nBefore + 1, FAKE_PHORM.getReloadRequestCount ());
+      assertTrue (aResp.body ().contains ("phorm hat seine Repositories neu geladen"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Hinzugefügte VESIDs"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Entfernte VESIDs"), aResp.body ());
+      assertTrue (aResp.body ().contains ("Letztes Neuladen durch diese Anwendung"), aResp.body ());
+      assertFalse (aResp.body ().contains ("Added VESIDs"));
+    }
+    finally
+    {
+      final HttpResponse <String> aResp = get (aClient, PAGE + "&locale=en_GB");
+      assertTrue (aResp.body ().contains ("phorm version"));
+      assertFalse (aResp.body ().contains ("phorm-Version"));
+    }
   }
 
   @Test

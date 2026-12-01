@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.phorm;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +27,7 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of reloading the repositories of phorm.
@@ -36,7 +38,7 @@ import com.helger.collection.commons.ICommonsList;
 public final class PhormReloadResult
 {
   private final boolean m_bSuccess;
-  private final String m_sMessage;
+  private final LocalizedMessage m_aMessage;
   private final ICommonsList <String> m_aAdded;
   private final ICommonsList <String> m_aRemoved;
   private final ICommonsList <String> m_aErrors;
@@ -44,18 +46,18 @@ public final class PhormReloadResult
   private final String m_sUserID;
 
   public PhormReloadResult (final boolean bSuccess,
-                            @NonNull final String sMessage,
+                            @NonNull final LocalizedMessage aMessage,
                             @NonNull final Iterable <String> aAdded,
                             @NonNull final Iterable <String> aRemoved,
                             @NonNull final Iterable <String> aErrors,
                             @Nullable final String sUserID)
   {
-    ValueEnforcer.notNull (sMessage, "Message");
+    ValueEnforcer.notNull (aMessage, "Message");
     ValueEnforcer.notNull (aAdded, "Added");
     ValueEnforcer.notNull (aRemoved, "Removed");
     ValueEnforcer.notNull (aErrors, "Errors");
     m_bSuccess = bSuccess;
-    m_sMessage = sMessage;
+    m_aMessage = aMessage;
     m_aAdded = new CommonsArrayList <> (aAdded);
     m_aRemoved = new CommonsArrayList <> (aRemoved);
     m_aErrors = new CommonsArrayList <> (aErrors);
@@ -72,12 +74,24 @@ public final class PhormReloadResult
   }
 
   /**
-   * @return A message that is safe to show, never <code>null</code>.
+   * @return A message in English that is safe to show, as used in the log and the audit trail.
+   *         Never <code>null</code>.
    */
   @NonNull
   public String getMessage ()
   {
-    return m_sMessage;
+    return m_aMessage.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return A message in the locale that is safe to show, never <code>null</code>.
+   */
+  @NonNull
+  public String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 
   /**

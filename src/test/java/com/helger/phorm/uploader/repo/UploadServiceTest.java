@@ -141,6 +141,41 @@ public final class UploadServiceTest
   }
 
   @Test
+  public void testUploadIntoEmptyRepositoryCreatesTheTopToc () throws Exception
+  {
+    // A new repository is an empty directory (the uploader never creates the base directory)
+    final Path aEmptyDir = Files.createDirectories (m_aTempDir.resolve ("empty-repo"));
+    final RepositoryRegistry aRegistry = _createRegistry ("empty", aEmptyDir, true);
+    try
+    {
+      final UploadService aService = new UploadService (aRegistry, MAX_SIZE, LOCK_TIMEOUT);
+      final UploadResult aResult = aService.upload (new UploadRequest ("empty",
+                                                                       "com.example:first-xsd:1",
+                                                                       "first.xsd",
+                                                                       m_aXSD.length,
+                                                                       () -> m_aXSD,
+                                                                       null,
+                                                                       false));
+      assertEquals (EUploadOutcome.UPLOADED, aResult.getOutcome (), aResult.getMessage ());
+      assertTrue (Files.isRegularFile (aEmptyDir.resolve ("toptoc-diver.xml")));
+      assertTrue (Files.isRegularFile (aEmptyDir.resolve ("com/example/first-xsd/toc-diver.xml")));
+    }
+    finally
+    {
+      aRegistry.onBeforeDestroy (null);
+    }
+  }
+
+  @Test
+  public void testUploadLowerCasesTheFileExtension () throws IOException
+  {
+    final UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:3", "My.XSD", m_aXSD, null, false));
+    assertEquals (EUploadOutcome.UPLOADED, aResult.getOutcome (), aResult.getMessage ());
+    assertEquals (".xsd", aResult.getFileExt ());
+    assertArrayEquals (m_aXSD, Files.readAllBytes (_file ("order-xsd", "3", ".xsd")));
+  }
+
+  @Test
   public void testUploadNewRelease () throws IOException
   {
     final UploadResult aResult = _upload ("com.example:order-xsd:2", m_aXSD);

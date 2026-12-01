@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -51,6 +52,8 @@ import com.helger.phorm.uploader.repo.VesLatestInfo;
 import com.helger.phorm.uploader.repo.VesStatusInfo;
 import com.helger.phorm.uploader.repo.VesStatusResult;
 import com.helger.phorm.uploader.repo.VesStatusService;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.EVesStatusText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.bootstrap5.button.BootstrapSubmitButton;
 import com.helger.photon.bootstrap5.form.BootstrapForm;
@@ -63,13 +66,14 @@ import com.helger.photon.security.user.IUser;
 import com.helger.photon.security.util.SecurityHelper;
 import com.helger.photon.uicore.html.select.HCExtSelect;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
+import com.helger.text.display.IHasDisplayTextWithArgs;
 import com.helger.url.SimpleURL;
 import com.helger.web.fileupload.IFileItem;
 
 /**
  * The one page for everything that concerns the status of a VES: the current status, add-status,
- * deprecate, revert the deprecation, validity dates and the resolution of
- * <code>latest</code>, <code>latest-release</code> and <code>latest-active</code> (the CLI commands
+ * deprecate, revert the deprecation, validity dates and the resolution of <code>latest</code>,
+ * <code>latest-release</code> and <code>latest-active</code> (the CLI commands
  * <code>ves add-status</code>, <code>ves deprecate</code>, <code>ves undeprecate</code>,
  * <code>ves validity</code>, <code>ves latest*</code>). It only works on the VES of the selected
  * repository, never on built-in ones. Reading is possible for every user, changing needs the role
@@ -98,16 +102,51 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
   private static final String DO_UNDEPRECATE = "undeprecate";
   private static final String DO_VALIDITY = "validity";
   private static final String DO_ADD_STATUS = "add-status";
+  /** The first of the marker characters of {@link #_divWithCodes} */
+  private static final char CODE_MARKER_BASE = '\uE000';
 
   public PageSecureVesStatus (@NonNull @Nonempty final String sID)
   {
-    super (sID, "VES status");
+    super (sID, EVesStatusText.PAGE_NAME);
   }
 
   @NonNull
-  private static String _yesNo (final boolean b)
+  private static String _yesNo (@NonNull final Locale aDisplayLocale, final boolean b)
   {
-    return b ? "Yes" : "No";
+    return (b ? ECommonText.YES : ECommonText.NO).getDisplayText (aDisplayLocale);
+  }
+
+  /**
+   * Like {@link #divWithCode} but with several codes: the arguments <code>{0}</code>,
+   * <code>{1}</code> and so on of the text are shown as the codes.
+   */
+  @NonNull
+  private static HCDiv _divWithCodes (@NonNull final Locale aDisplayLocale,
+                                      @NonNull final IHasDisplayTextWithArgs aText,
+                                      @NonNull final String... aCodes)
+  {
+    final Object [] aMarkers = new Object [aCodes.length];
+    for (int i = 0; i < aCodes.length; ++i)
+      aMarkers[i] = String.valueOf ((char) (CODE_MARKER_BASE + i));
+    final String sResolved = aText.getDisplayTextWithArgs (aDisplayLocale, aMarkers);
+    final HCDiv ret = new HCDiv ();
+    final StringBuilder aSB = new StringBuilder ();
+    for (final char c : sResolved.toCharArray ())
+    {
+      final int nIndex = c - CODE_MARKER_BASE;
+      if (nIndex >= 0 && nIndex < aCodes.length)
+      {
+        if (aSB.length () > 0)
+          ret.addChild (aSB.toString ());
+        aSB.setLength (0);
+        ret.addChild (new HCCode ().addChild (aCodes[nIndex]));
+      }
+      else
+        aSB.append (c);
+    }
+    if (aSB.length () > 0)
+      ret.addChild (aSB.toString ());
+    return ret;
   }
 
   @NonNull
@@ -125,9 +164,10 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
 
   @Nullable
   private OffsetDateTime _parseDateTime (@NonNull final HCNodeList aNodeList,
-                                          @NonNull final String sLabel,
-                                          @Nullable final String sValue,
-                                          @NonNull final boolean [] aValid)
+                                         @NonNull final Locale aDisplayLocale,
+                                         @NonNull final EVesStatusText eLabel,
+                                         @Nullable final String sValue,
+                                         @NonNull final boolean [] aValid)
   {
     if (StringHelper.isEmpty (sValue))
       return null;
@@ -138,11 +178,9 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     catch (final DateTimeParseException ex)
     {
       aValid[0] = false;
-      aNodeList.addChild (error ("The " +
-                                 sLabel +
-                                 " '" +
-                                 sValue +
-                                 "' is not a valid date and time with offset, e.g. 2026-12-31T23:59:59Z."));
+      aNodeList.addChild (error (EVesStatusText.ERR_DATETIME.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                     eLabel.getDisplayText (aDisplayLocale),
+                                                                                     sValue)));
       return null;
     }
   }
@@ -151,16 +189,17 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                             @NonNull final HCNodeList aNodeList,
                             @NonNull final VesStatusResult aResult)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final HCDiv aBox = new HCDiv ();
-    aBox.addChild (new HCDiv ().addChild (aResult.getOperation ().getDisplayText () +
+    aBox.addChild (new HCDiv ().addChild (aResult.getOperation ().getDisplayText (aDisplayLocale) +
                                           " - " +
-                                          aResult.getOutcome ().getDisplayText () +
+                                          aResult.getOutcome ().getDisplayText (aDisplayLocale) +
                                           ": " +
-                                          aResult.getMessage ()));
+                                          aResult.getMessage (aDisplayLocale)));
     final ICommonsList <String> aDetails = aResult.getAllDetails ();
     if (aDetails.isNotEmpty ())
     {
-      aBox.addChild (new HCDiv ().addChild ("Findings of the check:"));
+      aBox.addChild (new HCDiv ().addChild (EVesStatusText.FINDINGS.getDisplayText (aDisplayLocale)));
       final HCUL aFindings = new HCUL ();
       for (final String sDetail : aDetails)
         aFindings.addItem (sDetail);
@@ -184,10 +223,12 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
   }
 
   @NonNull
-  private static BootstrapFormGroup _confirmGroup (@NonNull final String sConfirmText)
+  private static BootstrapFormGroup _confirmGroup (@NonNull final Locale aDisplayLocale,
+                                                   @NonNull final String sConfirmText)
   {
-    // Not bound to the request: the confirmation is never pre-selected, every operation needs its own
-    return new BootstrapFormGroup ().setLabelMandatory ("Confirmation")
+    // Not bound to the request: the confirmation is never pre-selected, every operation needs its
+    // own
+    return new BootstrapFormGroup ().setLabelMandatory (EVesStatusText.LABEL_CONFIRMATION.getDisplayText (aDisplayLocale))
                                     .setCtrl (new HCCheckBox ().setName (PARAM_CONFIRM).setValue ("true"))
                                     .setHelpText (sConfirmText);
   }
@@ -204,23 +245,23 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                                @Nullable final String sArtifact,
                                @Nullable final String sVersion)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final HCExtSelect aRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO, aEntry.getID ()));
     for (final RepositoryEntry aOne : aOpen)
       aRepoSelect.addOption (aOne.getID (), aOne.getID () + " (" + aOne.getType () + ")");
 
     final BootstrapForm aForm = aNodeList.addAndReturnChild (new BootstrapForm (aWPEC));
-    aForm.addChild (new HCDiv ().addChild ("Select a VES of a repository. The VESID is ")
-                                .addChild (new HCCode ().addChild ("groupID:artifactID:version"))
-                                .addChild (". Built-in VES of phorm are not shown here: their status is not changed by this application."));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Repository").setCtrl (aRepoSelect));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Group ID")
+    aForm.addChild (divWithCode (aDisplayLocale, EVesStatusText.INTRO_SELECT, "groupID:artifactID:version"));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale))
+                                                 .setCtrl (aRepoSelect));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_GROUP_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_GROUP, sGroup))));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Artifact ID")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_ARTIFACT_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_ARTIFACT, sArtifact))));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Version")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_VERSION.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_VERSION, sVersion)))
-                                                 .setHelpText ("A static version; leave it empty to only resolve latest, latest-release and latest-active"));
-    aForm.addChild (new BootstrapSubmitButton ().addChild ("Show"));
+                                                 .setHelpText (EVesStatusText.HELP_VERSION.getDisplayText (aDisplayLocale)));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EVesStatusText.BUTTON_SHOW.getDisplayText (aDisplayLocale)));
   }
 
   @NonNull
@@ -235,13 +276,12 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                                @Nullable final String sGroup,
                                @Nullable final String sArtifact) throws RepositoryAccessException
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final RepositoryRegistry aRegistry = RepositoryRegistry.getInstance ();
     final String sRepoID = aEntry.getID ();
     if (!RepositoryBrowser.canEnumerate (aEntry))
     {
-      aNodeList.addChild (info ("The repository '" +
-                                sRepoID +
-                                "' has no top-level table of contents, so groups and artifacts cannot be listed. Enter the group ID, the artifact ID and the version instead."));
+      aNodeList.addChild (info (EVesStatusText.INFO_NO_TOC.getDisplayTextWithArgs (aDisplayLocale, sRepoID)));
       return;
     }
 
@@ -252,28 +292,31 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
       final ICommonsList <String> aArtifacts;
       if (StringHelper.isEmpty (sGroup))
       {
-        aDiv.addChild (new HCDiv ().addChild ("Top level groups:"));
+        aDiv.addChild (new HCDiv ().addChild (EVesStatusText.TOP_LEVEL_GROUPS.getDisplayText (aDisplayLocale)));
         aGroups = aRegistry.withReadAccess (sRepoID, RepositoryBrowser::getTopLevelGroups);
         aArtifacts = null;
       }
       else
       {
-        aDiv.addChild (new HCDiv ().addChild ("Group ").addChild (new HCCode ().addChild (sGroup)).addChild (":"));
+        aDiv.addChild (divWithCode (aDisplayLocale, EVesStatusText.GROUP_HEADER, sGroup));
         aGroups = aRegistry.withReadAccess (sRepoID, e -> RepositoryBrowser.getSubGroups (e, sGroup));
         aArtifacts = aRegistry.withReadAccess (sRepoID, e -> RepositoryBrowser.getArtifacts (e, sGroup));
       }
       if (aGroups.isEmpty () && (aArtifacts == null || aArtifacts.isEmpty ()))
-        aDiv.addChild (new HCDiv ().addChild ("Nothing found."));
+        aDiv.addChild (new HCDiv ().addChild (EVesStatusText.NOTHING_FOUND.getDisplayText (aDisplayLocale)));
       for (final String sSubGroup : aGroups)
-        aDiv.addChild (new HCDiv ().addChild ("Group: ")
-                                   .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sSubGroup)).addChild (sSubGroup)));
+        aDiv.addChild (new HCDiv ().addChild (EVesStatusText.GROUP_PREFIX.getDisplayText (aDisplayLocale))
+                                   .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sSubGroup)).addChild (
+                                                                                                                    sSubGroup)));
       if (aArtifacts != null)
         for (final String sOneArtifact : aArtifacts)
-          aDiv.addChild (new HCDiv ().addChild ("Artifact: ")
+          aDiv.addChild (new HCDiv ().addChild (EVesStatusText.ARTIFACT_PREFIX.getDisplayText (aDisplayLocale))
                                      .addChild (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sGroup)
-                                                                    .add (PARAM_ARTIFACT, sOneArtifact)).addChild (sOneArtifact)));
+                                                                             .add (PARAM_ARTIFACT, sOneArtifact))
+                                                                                                                 .addChild (sOneArtifact)));
       if (StringHelper.isNotEmpty (sGroup))
-        aDiv.addChild (new HCDiv ().addChild (new HCA (_url (aWPEC, aEntry)).addChild ("Back to the top level")));
+        aDiv.addChild (new HCDiv ().addChild (new HCA (_url (aWPEC, aEntry)).addChild (EVesStatusText.BACK_TO_TOP
+                                                                                                                 .getDisplayText (aDisplayLocale))));
       aNodeList.addChild (aDiv);
     }
   }
@@ -284,6 +327,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                               @NonNull final String sGroup,
                               @NonNull final String sArtifact) throws RepositoryAccessException
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final ICommonsList <RepositoryVersionInfo> aVersions = RepositoryRegistry.getInstance ()
                                                                              .withReadAccess (aEntry.getID (),
                                                                                               e -> RepositoryBrowser.getVersions (e,
@@ -291,14 +335,17 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                                                                                                                                   sArtifact));
     if (aVersions.isEmpty ())
     {
-      aNodeList.addChild (warn ("The repository contains no version of '" + sGroup + ":" + sArtifact + "'."));
+      aNodeList.addChild (warn (EVesStatusText.WARN_NO_VERSION.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                       sGroup + ":" + sArtifact)));
       return;
     }
-    aNodeList.addChild (new HCDiv ().addChild ("Versions of ")
-                                    .addChild (new HCCode ().addChild (sGroup + ":" + sArtifact))
-                                    .addChild (":"));
+    aNodeList.addChild (divWithCode (aDisplayLocale, EVesStatusText.VERSIONS_OF, sGroup + ":" + sArtifact));
     final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star (), HCCol.star (), HCCol.star ());
-    aTable.addHeaderRow ().addCells ("Coordinate", "Published", "Latest", "");
+    aTable.addHeaderRow ()
+          .addCells (EVesStatusText.TH_COORDINATE.getDisplayText (aDisplayLocale),
+                     EVesStatusText.TH_PUBLISHED.getDisplayText (aDisplayLocale),
+                     EVesStatusText.TH_LATEST.getDisplayText (aDisplayLocale),
+                     "");
     for (final RepositoryVersionInfo aVersion : aVersions)
     {
       final HCRow aRow = aTable.addBodyRow ();
@@ -306,13 +353,14 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
       aRow.addCell (_format (aVersion.getPublishedDT ()));
       String sLatest = "";
       if (aVersion.isLatest ())
-        sLatest = "latest";
+        sLatest = EVesStatusText.VAL_LATEST.getDisplayText (aDisplayLocale);
       if (aVersion.isLatestRelease ())
-        sLatest += (sLatest.isEmpty () ? "" : ", ") + "latest release";
+        sLatest += (sLatest.isEmpty () ? "" : ", ") + EVesStatusText.VAL_LATEST_RELEASE.getDisplayText (aDisplayLocale);
       aRow.addCell (sLatest);
       aRow.addCell (new HCA (_url (aWPEC, aEntry).add (PARAM_GROUP, sGroup)
                                                  .add (PARAM_ARTIFACT, sArtifact)
-                                                 .add (PARAM_VERSION, aVersion.getVersion ())).addChild ("Select"));
+                                                 .add (PARAM_VERSION, aVersion.getVersion ())).addChild (
+                                                                                                         EVesStatusText.LINK_SELECT.getDisplayText (aDisplayLocale)));
     }
     aNodeList.addChild (aTable);
   }
@@ -329,88 +377,104 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                             @NonNull final String sArtifact,
                             @Nullable final String sVersion) throws RepositoryAccessException
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final String sAt = aWPEC.params ().getAsStringTrimmed (PARAM_AT);
     final boolean [] aValid = { true };
-    final OffsetDateTime aAt = _parseDateTime (aNodeList, "time for latest-active", sAt, aValid);
+    final OffsetDateTime aAt = _parseDateTime (aNodeList, aDisplayLocale, EVesStatusText.DT_LATEST_ACTIVE, sAt, aValid);
     if (!aValid[0])
       return;
 
     final VesLatestInfo aInfo = aService.getLatest (aEntry.getID (), sGroup, sArtifact, aAt);
-    aNodeList.addChild (new HCDiv ().addChild ("Resolution of ")
-                                    .addChild (new HCCode ().addChild (sGroup + ":" + sArtifact))
-                                    .addChild (" (like ")
-                                    .addChild (new HCCode ().addChild ("ves latest"))
-                                    .addChild (", ")
-                                    .addChild (new HCCode ().addChild ("latest-release"))
-                                    .addChild (", ")
-                                    .addChild (new HCCode ().addChild ("latest-active"))
-                                    .addChild (")"));
+    aNodeList.addChild (_divWithCodes (aDisplayLocale,
+                                       EVesStatusText.RESOLUTION,
+                                       sGroup + ":" + sArtifact,
+                                       "ves latest",
+                                       "latest-release",
+                                       "latest-active"));
     final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star ());
-    aTable.addBodyRow ().addCells ("latest (including SNAPSHOT versions)", _orNone (aInfo.getLatest ()));
-    aTable.addBodyRow ().addCells ("latest-release (no SNAPSHOT versions)", _orNone (aInfo.getLatestRelease ()));
     aTable.addBodyRow ()
-          .addCells ("latest-active at " + _format (aInfo.getCheckDateTime ()) + " (deprecated, not yet valid and expired versions are skipped; a version without status is active)",
-                     _orNone (aInfo.getLatestActive ()));
+          .addCells (EVesStatusText.ROW_LATEST.getDisplayText (aDisplayLocale),
+                     _orNone (aDisplayLocale, aInfo.getLatest ()));
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.ROW_LATEST_RELEASE.getDisplayText (aDisplayLocale),
+                     _orNone (aDisplayLocale, aInfo.getLatestRelease ()));
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.ROW_LATEST_ACTIVE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                              _format (aInfo.getCheckDateTime ())),
+                     _orNone (aDisplayLocale, aInfo.getLatestActive ()));
     aNodeList.addChild (aTable);
 
     final BootstrapForm aForm = aNodeList.addAndReturnChild (new BootstrapForm (aWPEC));
     _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Check time for latest-active")
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_CHECK_TIME.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_AT, sAt)))
-                                                 .setHelpText ("Optional, e.g. 2026-06-01T00:00:00Z. Default: now"));
-    aForm.addChild (new BootstrapSubmitButton ().addChild ("Resolve"));
+                                                 .setHelpText (EVesStatusText.HELP_CHECK_TIME.getDisplayText (aDisplayLocale)));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EVesStatusText.BUTTON_RESOLVE.getDisplayText (aDisplayLocale)));
   }
 
   @NonNull
-  private static String _orNone (@Nullable final String s)
+  private static String _orNone (@NonNull final Locale aDisplayLocale, @Nullable final String s)
   {
-    return s == null ? "none" : s;
+    return s == null ? EVesStatusText.VAL_NONE.getDisplayText (aDisplayLocale) : s;
   }
 
   // ---------------------------------------------------------------------------------------------
   // Status
   // ---------------------------------------------------------------------------------------------
 
-  private void _showStatus (@NonNull final HCNodeList aNodeList, @NonNull final VesStatusInfo aInfo)
+  private void _showStatus (@NonNull final Locale aDisplayLocale,
+                            @NonNull final HCNodeList aNodeList,
+                            @NonNull final VesStatusInfo aInfo)
   {
-    aNodeList.addChild (new HCDiv ().addChild ("Status of ").addChild (new HCCode ().addChild (aInfo.getVESID ())).addChild (":"));
+    aNodeList.addChild (divWithCode (aDisplayLocale, EVesStatusText.STATUS_OF, aInfo.getVESID ()));
     if (!aInfo.isVESExisting ())
     {
-      aNodeList.addChild (warn ("The VES '" +
-                                aInfo.getVESID () +
-                                "' does not exist in the repository '" +
-                                aInfo.getRepositoryID () +
-                                "'. The status is only handled for VES of the selected repository, never for built-in ones."));
+      aNodeList.addChild (warn (EVesStatusText.WARN_VES_NOT_FOUND.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                          aInfo.getVESID (),
+                                                                                          aInfo.getRepositoryID ())));
       return;
     }
     if (aInfo.getWarning () != null)
-      aNodeList.addChild (warn (aInfo.getWarning ()));
+      aNodeList.addChild (warn (aInfo.getWarning (aDisplayLocale)));
 
     final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star ());
-    aTable.addBodyRow ().addCells ("Repository", aInfo.getRepositoryID ());
-    aTable.addBodyRow ().addCells ("VESID", aInfo.getVESID ());
-    aTable.addBodyRow ().addCells ("Status file", aInfo.isStatusExisting () ? "Exists" : "None - the VES is active");
-    aTable.addBodyRow ().addCells ("Deprecated", _yesNo (aInfo.isDeprecated ()));
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale), aInfo.getRepositoryID ());
+    aTable.addBodyRow ().addCells (EVesStatusText.ROW_VESID.getDisplayText (aDisplayLocale), aInfo.getVESID ());
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.ROW_STATUS_FILE.getDisplayText (aDisplayLocale),
+                     (aInfo.isStatusExisting () ? EVesStatusText.VAL_STATUS_EXISTS : EVesStatusText.VAL_STATUS_NONE)
+                                                                                                                    .getDisplayText (aDisplayLocale));
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.ROW_DEPRECATED.getDisplayText (aDisplayLocale),
+                     _yesNo (aDisplayLocale, aInfo.isDeprecated ()));
     if (aInfo.isDeprecated ())
     {
       aTable.addBodyRow ()
-            .addCells ("Deprecation reason",
+            .addCells (EVesStatusText.ROW_DEPRECATION_REASON.getDisplayText (aDisplayLocale),
                        StringHelper.isEmpty (aInfo.getDeprecationReason ()) ? "-" : aInfo.getDeprecationReason ());
       aTable.addBodyRow ()
-            .addCells ("Replacement",
+            .addCells (EVesStatusText.ROW_REPLACEMENT.getDisplayText (aDisplayLocale),
                        aInfo.getReplacementVESID () == null ? "-" : aInfo.getReplacementVESID ());
     }
-    aTable.addBodyRow ().addCells ("Valid from", _format (aInfo.getValidFrom ()));
-    aTable.addBodyRow ().addCells ("Valid to", _format (aInfo.getValidTo ()));
-    aTable.addBodyRow ().addCells ("Status last modified", _format (aInfo.getStatusLastModified ()));
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.ROW_VALID_FROM.getDisplayText (aDisplayLocale), _format (aInfo.getValidFrom ()));
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.ROW_VALID_TO.getDisplayText (aDisplayLocale), _format (aInfo.getValidTo ()));
+    aTable.addBodyRow ()
+          .addCells (EVesStatusText.ROW_LAST_MODIFIED.getDisplayText (aDisplayLocale),
+                     _format (aInfo.getStatusLastModified ()));
     aNodeList.addChild (aTable);
 
     final ICommonsList <VesStatusInfo.HistoryEntry> aHistory = aInfo.getAllHistory ();
     if (aHistory.isNotEmpty ())
     {
-      aNodeList.addChild (new HCDiv ().addChild ("History:"));
+      aNodeList.addChild (new HCDiv ().addChild (EVesStatusText.HISTORY.getDisplayText (aDisplayLocale)));
       final BootstrapTable aHistoryTable = new BootstrapTable (HCCol.star (), HCCol.star (), HCCol.star ());
-      aHistoryTable.addHeaderRow ().addCells ("Date and time", "Author", "Change");
+      aHistoryTable.addHeaderRow ()
+                   .addCells (EVesStatusText.TH_DATETIME.getDisplayText (aDisplayLocale),
+                              EVesStatusText.TH_AUTHOR.getDisplayText (aDisplayLocale),
+                              EVesStatusText.TH_CHANGE.getDisplayText (aDisplayLocale));
       for (final VesStatusInfo.HistoryEntry aEntry : aHistory)
         aHistoryTable.addBodyRow ()
                      .addCells (_format (aEntry.getChangeDateTime ()),
@@ -432,31 +496,36 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                              @NonNull final String sArtifact,
                              @NonNull final String sVersion)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final String sVESID = aInfo.getVESID ();
 
     if (!aInfo.isDeprecated ())
     {
       final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
-      aForm.addChild (new HCDiv ().addChild ("Deprecate this VES (like ").addChild (new HCCode ().addChild ("ves deprecate")).addChild (")."));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Reason")
+      aForm.addChild (divWithCode (aDisplayLocale, EVesStatusText.DEPRECATE_INTRO, "ves deprecate"));
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_REASON.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_REASON, ""))));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Replacement")
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.ROW_REPLACEMENT.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_REPLACEMENT, "")))
-                                                   .setHelpText ("Optional VESID of the VES that replaces this one; it must exist in this repository"));
-      aForm.addFormGroup (_confirmGroup ("Tick to confirm: '" +
-                                         sVESID +
-                                         "' is marked as deprecated. A deprecated VES is no longer used as latest-active. The change can be reverted."));
-      aForm.addChild (new BootstrapSubmitButton ().addChild ("Deprecate").setName (PARAM_DO).setValue (DO_DEPRECATE));
+                                                   .setHelpText (EVesStatusText.HELP_REPLACEMENT.getDisplayText (aDisplayLocale)));
+      aForm.addFormGroup (_confirmGroup (aDisplayLocale,
+                                         EVesStatusText.CONFIRM_DEPRECATE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                  sVESID)));
+      aForm.addChild (new BootstrapSubmitButton ().addChild (EVesStatusText.BUTTON_DEPRECATE.getDisplayText (aDisplayLocale))
+                                                  .setName (PARAM_DO)
+                                                  .setValue (DO_DEPRECATE));
       aNodeList.addChild (aForm);
     }
     else
     {
       final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
-      aForm.addChild (new HCDiv ().addChild ("Revert the deprecation of this VES (like ").addChild (new HCCode ().addChild ("ves undeprecate")).addChild ("). The deprecation reason and the replacement are removed."));
-      aForm.addFormGroup (_confirmGroup ("Tick to confirm: the deprecation of '" + sVESID + "' is reverted."));
-      aForm.addChild (new BootstrapSubmitButton ().addChild ("Revert deprecation")
+      aForm.addChild (divWithCode (aDisplayLocale, EVesStatusText.UNDEPRECATE_INTRO, "ves undeprecate"));
+      aForm.addFormGroup (_confirmGroup (aDisplayLocale,
+                                         EVesStatusText.CONFIRM_UNDEPRECATE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                    sVESID)));
+      aForm.addChild (new BootstrapSubmitButton ().addChild (EVesStatusText.BUTTON_UNDEPRECATE.getDisplayText (aDisplayLocale))
                                                   .setName (PARAM_DO)
                                                   .setValue (DO_UNDEPRECATE));
       aNodeList.addChild (aForm);
@@ -465,15 +534,19 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     {
       final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
       _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
-      aForm.addChild (new HCDiv ().addChild ("Set the validity dates of this VES (like ").addChild (new HCCode ().addChild ("ves validity")).addChild ("). At least one date is required; a date that is left empty is not changed."));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Valid from")
+      aForm.addChild (divWithCode (aDisplayLocale, EVesStatusText.VALIDITY_INTRO, "ves validity"));
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.ROW_VALID_FROM.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_FROM, "")))
-                                                   .setHelpText ("e.g. 2026-01-01T00:00:00Z"));
-      aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Valid to")
+                                                   .setHelpText (EVesStatusText.HELP_VALID_FROM.getDisplayText (aDisplayLocale)));
+      aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.ROW_VALID_TO.getDisplayText (aDisplayLocale))
                                                    .setCtrl (new HCEdit (new RequestField (PARAM_TO, "")))
-                                                   .setHelpText ("e.g. 2026-12-31T23:59:59Z"));
-      aForm.addFormGroup (_confirmGroup ("Tick to confirm: the validity dates of '" + sVESID + "' are changed."));
-      aForm.addChild (new BootstrapSubmitButton ().addChild ("Set validity").setName (PARAM_DO).setValue (DO_VALIDITY));
+                                                   .setHelpText (EVesStatusText.HELP_VALID_TO.getDisplayText (aDisplayLocale)));
+      aForm.addFormGroup (_confirmGroup (aDisplayLocale,
+                                         EVesStatusText.CONFIRM_VALIDITY.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                 sVESID)));
+      aForm.addChild (new BootstrapSubmitButton ().addChild (EVesStatusText.BUTTON_VALIDITY.getDisplayText (aDisplayLocale))
+                                                  .setName (PARAM_DO)
+                                                  .setValue (DO_VALIDITY));
       aNodeList.addChild (aForm);
     }
   }
@@ -486,24 +559,24 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                                    @Nullable final String sArtifact,
                                    @Nullable final String sVersion)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final BootstrapForm aForm = createFormSelfWithNonce (aWPEC);
     aForm.setEncTypeFileUpload ();
     _addHidden (aForm, aEntry, sGroup, sArtifact, sVersion);
-    aForm.addChild (new HCDiv ().addChild ("Upload a status file for a VES that has no status yet (like ")
-                                .addChild (new HCCode ().addChild ("ves add-status"))
-                                .addChild ("). The VESID is taken from the file. To change an existing status use the operations for that VES: they keep its history. The maximum file size is " +
-                                           aService.getMaxSize () +
-                                           " bytes."));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory ("Status file")
-                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE,
-                                                                                    aWPEC.getDisplayLocale ()).setCustomPlaceholder ("No file selected")));
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabel ("Expected SHA-256")
+    aForm.addChild (divWithCode (aDisplayLocale,
+                                 EVesStatusText.ADD_STATUS_INTRO,
+                                 "ves add-status",
+                                 Long.toString (aService.getMaxSize ())));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EVesStatusText.LABEL_STATUS_FILE.getDisplayText (aDisplayLocale))
+                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE, aDisplayLocale)
+                                                                                                               .setCustomPlaceholder (EVesStatusText.NO_FILE_SELECTED.getDisplayText (aDisplayLocale))));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EVesStatusText.LABEL_EXPECTED_SHA256.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_SHA256, "")))
-                                                 .setHelpText ("Optional: the upload is refused if the file has a different hash value"));
-    aForm.addFormGroup (_confirmGroup ("Tick to confirm that the status file is stored in the repository '" +
-                                       aEntry.getID () +
-                                       "'."));
-    aForm.addChild (new BootstrapSubmitButton ().addChild ("Upload status")
+                                                 .setHelpText (EVesStatusText.HELP_EXPECTED_SHA256.getDisplayText (aDisplayLocale)));
+    aForm.addFormGroup (_confirmGroup (aDisplayLocale,
+                                       EVesStatusText.CONFIRM_ADD_STATUS.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                 aEntry.getID ())));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EVesStatusText.BUTTON_ADD_STATUS.getDisplayText (aDisplayLocale))
                                                 .setName (PARAM_DO)
                                                 .setValue (DO_ADD_STATUS));
     aNodeList.addChild (aForm);
@@ -520,9 +593,10 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
                                   @NonNull final String sRepoID,
                                   @NonNull final String sVESID)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     if (!aWPEC.params ().isCheckBoxCheckedNoHiddenField (PARAM_CONFIRM))
     {
-      aNodeList.addChild (error ("The operation was not executed: please tick the confirmation."));
+      aNodeList.addChild (error (EVesStatusText.ERR_NOT_CONFIRMED.getDisplayText (aDisplayLocale)));
       return;
     }
 
@@ -544,11 +618,13 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
       {
         final boolean [] aValid = { true };
         final OffsetDateTime aFrom = _parseDateTime (aNodeList,
-                                                     "start of the validity",
+                                                     aDisplayLocale,
+                                                     EVesStatusText.DT_VALID_FROM,
                                                      aWPEC.params ().getAsStringTrimmed (PARAM_FROM),
                                                      aValid);
         final OffsetDateTime aTo = _parseDateTime (aNodeList,
-                                                   "end of the validity",
+                                                   aDisplayLocale,
+                                                   EVesStatusText.DT_VALID_TO,
                                                    aWPEC.params ().getAsStringTrimmed (PARAM_TO),
                                                    aValid);
         if (!aValid[0])
@@ -561,9 +637,8 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
         final IFileItem aFile = aWPEC.params ().getAsFileItem (PARAM_FILE);
         if (aFile == null || StringHelper.isEmpty (aFile.getNameSecure ()))
         {
-          aNodeList.addChild (error ("No file was received. Select a file - it may also be larger than the allowed " +
-                                     aService.getMaxSize () +
-                                     " bytes."));
+          aNodeList.addChild (error (EVesStatusText.ERR_NO_FILE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                        String.valueOf (aService.getMaxSize ()))));
           return;
         }
         aResult = aService.addStatus (sRepoID, aFile.getSize (), () -> {
@@ -575,7 +650,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
         break;
       }
       default:
-        aNodeList.addChild (error ("Unknown operation."));
+        aNodeList.addChild (error (EVesStatusText.ERR_UNKNOWN_OPERATION.getDisplayText (aDisplayLocale)));
         return;
     }
     _showResult (aWPEC, aNodeList, aResult);
@@ -589,11 +664,14 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     final RepositoryLoadResult aLoadResult = RepositoryRegistry.getInstance ().getLoadResult ();
     final ICommonsList <RepositoryEntry> aOpen = aLoadResult.getAllEntries ().getAll (RepositoryEntry::isOpen);
     if (aOpen.isEmpty ())
     {
-      aNodeList.addChild (warn ("No repository is available. See the page 'Repositories'."));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC,
+                                                    EVesStatusText.WARN_NO_REPOSITORY_BEFORE,
+                                                    EVesStatusText.WARN_NO_REPOSITORY_AFTER));
       return;
     }
 
@@ -614,7 +692,7 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
     if (StringHelper.isNotEmpty (sDo) && isPostWithValidNonce (aWPEC))
     {
       if (!bMayWrite)
-        aNodeList.addChild (error ("You need the role 'uploader' to change the status of a VES."));
+        aNodeList.addChild (error (EVesStatusText.ERR_ROLE_UPLOADER.getDisplayText (aDisplayLocale)));
       else
       {
         // The VESID of the operation: add-status takes it from the file
@@ -637,16 +715,15 @@ public final class PageSecureVesStatus extends AbstractAppWebPage
       if (bHasVESID)
       {
         final VesStatusInfo aInfo = aService.readStatus (aEntry.getID (), sGroup + ":" + sArtifact + ":" + sVersion);
-        _showStatus (aNodeList, aInfo);
+        _showStatus (aDisplayLocale, aNodeList, aInfo);
         if (aInfo.isVESExisting ())
         {
           if (!bMayWrite)
-            aNodeList.addChild (info ("You need the role 'uploader' to change the status of a VES."));
+            aNodeList.addChild (info (EVesStatusText.ERR_ROLE_UPLOADER.getDisplayText (aDisplayLocale)));
           else
             if (!bRepoWritable)
-              aNodeList.addChild (info ("The repository '" +
-                                        aEntry.getID () +
-                                        "' is read-only: the status cannot be changed."));
+              aNodeList.addChild (info (EVesStatusText.INFO_REPO_READ_ONLY.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                   aEntry.getID ())));
             else
               _showActions (aWPEC, aNodeList, aEntry, aInfo, sGroup, sArtifact, sVersion);
         }

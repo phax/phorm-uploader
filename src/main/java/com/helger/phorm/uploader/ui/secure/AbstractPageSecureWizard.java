@@ -16,6 +16,7 @@
  */
 package com.helger.phorm.uploader.ui.secure;
 
+import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -47,6 +48,7 @@ import com.helger.phorm.uploader.repo.WizardPlan;
 import com.helger.phorm.uploader.repo.WizardPlanItem;
 import com.helger.phorm.uploader.repo.WizardResult;
 import com.helger.phorm.uploader.repo.WizardStepResult;
+import com.helger.phorm.uploader.text.EWizardText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.bootstrap5.form.BootstrapFormGroup;
 import com.helger.photon.core.form.RequestField;
@@ -56,6 +58,7 @@ import com.helger.photon.security.util.SecurityHelper;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
 import com.helger.web.fileupload.IFileItem;
 import com.helger.web.scope.ISessionWebScope;
+import com.helger.text.display.IHasDisplayTextWithArgs;
 import com.helger.web.scope.mgr.WebScopeManager;
 import com.helger.xml.microdom.MicroQName;
 
@@ -108,9 +111,9 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     }
   }
 
-  protected AbstractPageSecureWizard (@NonNull @Nonempty final String sID, @NonNull final String sName)
+  protected AbstractPageSecureWizard (@NonNull @Nonempty final String sID, @NonNull final IHasDisplayTextWithArgs aName)
   {
-    super (sID, sName);
+    super (sID, aName);
   }
 
   @Nullable
@@ -162,19 +165,23 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
   /**
    * Check the role and the repositories.
    *
+   * @param aRoleError
+   *        The text of the error if the current user does not have the role. May not be
+   *        <code>null</code>.
    * @return The writable repositories, <code>null</code> if the wizard cannot be shown (the reason
    *         was added to the node list).
    */
   @Nullable
   protected final ICommonsList <RepositoryEntry> getWritableRepositoriesOrShowError (@NonNull final WebPageExecutionContext aWPEC,
-                                                                                       @NonNull final String sWhat)
+                                                                                       @NonNull final IHasDisplayTextWithArgs aRoleError)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
 
     // Also checked here, in addition to the display filter of the menu item
     if (!SecurityHelper.hasCurrentUserRole (CApp.ROLE_UPLOADER_ID))
     {
-      aNodeList.addChild (error ("You need the role 'uploader' to publish " + sWhat + "."));
+      aNodeList.addChild (error (aRoleError.getDisplayText (aDisplayLocale)));
       return null;
     }
 
@@ -185,21 +192,24 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                                                                      x.getWritable () != ERepositoryAccess.NO);
     if (aWritable.isEmpty ())
     {
-      aNodeList.addChild (warn ("No writable repository is available. A repository must be configured with writable=\"true\" - see the page 'Repositories'."));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EWizardText.WARN_NO_WRITABLE_REPOSITORY_BEFORE, EWizardText.WARN_NO_WRITABLE_REPOSITORY_AFTER));
       return null;
     }
     return aWritable;
   }
 
-  protected final void showPlan (@NonNull final HCNodeList aNodeList, @NonNull final WizardPlan aPlan)
+  protected final void showPlan (@NonNull final Locale aDisplayLocale,
+                                 @NonNull final HCNodeList aNodeList,
+                                 @NonNull final WizardPlan aPlan)
   {
     if (aPlan.getAllErrors ().isNotEmpty ())
-      aNodeList.addChild (error (new HCDiv ().addChild ("The checks found problems - nothing can be written:")
-                                             .addChild (list (aPlan.getAllErrors ()))));
+      aNodeList.addChild (error (new HCDiv ().addChild (EWizardText.PLAN_ERRORS.getDisplayText (aDisplayLocale))
+                                             .addChild (list (aPlan.getAllErrors (aDisplayLocale)))));
     if (aPlan.getAllWarnings ().isNotEmpty ())
-      aNodeList.addChild (warn (new HCDiv ().addChild ("Warnings:").addChild (list (aPlan.getAllWarnings ()))));
+      aNodeList.addChild (warn (new HCDiv ().addChild (EWizardText.PLAN_WARNINGS.getDisplayText (aDisplayLocale))
+                                            .addChild (list (aPlan.getAllWarnings (aDisplayLocale)))));
     if (aPlan.getAllInfos ().isNotEmpty ())
-      aNodeList.addChild (info (list (aPlan.getAllInfos ())));
+      aNodeList.addChild (info (list (aPlan.getAllInfos (aDisplayLocale))));
 
     if (aPlan.getAllItems ().isNotEmpty ())
     {
@@ -208,35 +218,42 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                                         HCCol.star (),
                                                         HCCol.star (),
                                                         HCCol.star ());
-      aTable.addHeaderRow ().addCells ("Step", "Artefact", "Size", "SHA-256", "State");
+      aTable.addHeaderRow ()
+            .addCells (EWizardText.TH_STEP.getDisplayText (aDisplayLocale),
+                       EWizardText.TH_ARTEFACT.getDisplayText (aDisplayLocale),
+                       EWizardText.TH_SIZE.getDisplayText (aDisplayLocale),
+                       EWizardText.TH_SHA256.getDisplayText (aDisplayLocale),
+                       EWizardText.TH_STATE.getDisplayText (aDisplayLocale));
       int nStep = 0;
       for (final WizardPlanItem aItem : aPlan.getAllItems ())
       {
         ++nStep;
         aTable.addBodyRow ()
-              .addCells (nStep + (aItem.isVES () ? " (last): VES" : ": resource"),
+              .addCells ((aItem.isVES () ? EWizardText.PLAN_STEP_VES : EWizardText.PLAN_STEP_RESOURCE).getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                                              Integer.toString (nStep)),
                          aItem.getCoordinate () + " " + aItem.getFileExt (),
-                         Long.toString (aItem.getSize ()) + " bytes",
+                         EWizardText.PLAN_SIZE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                       Long.toString (aItem.getSize ())),
                          aItem.getSha256 (),
-                         aItem.getState ().getDisplayText ());
+                         aItem.getState ().getDisplayText (aDisplayLocale));
       }
-      aNodeList.addChild (new HCDiv ().addChild ("What would be written - the resource first, the VES last:"));
+      aNodeList.addChild (new HCDiv ().addChild (EWizardText.PLAN_WHAT_IS_WRITTEN.getDisplayText (aDisplayLocale)));
       aNodeList.addChild (aTable);
     }
     if (aPlan.getVesXml () != null)
     {
-      aNodeList.addChild (new HCDiv ().addChild ("The generated VES:"));
+      aNodeList.addChild (new HCDiv ().addChild (EWizardText.PLAN_GENERATED_VES.getDisplayText (aDisplayLocale)));
       aNodeList.addChild (new HCPre ().addChild (aPlan.getVesXml ()));
     }
     if (aPlan.isOK ())
     {
       if (aPlan.isNothingToDo ())
-        aNodeList.addChild (success ("Everything is already present with identical content - there is nothing to publish."));
+        aNodeList.addChild (success (EWizardText.PLAN_NOTHING_TO_DO.getDisplayText (aDisplayLocale)));
       else
         if (aPlan.isOverwriteConfirmationNeeded ())
-          aNodeList.addChild (warn ("An existing SNAPSHOT artefact would be replaced. Tick the confirmation to publish."));
+          aNodeList.addChild (warn (EWizardText.PLAN_OVERWRITE_CONFIRM.getDisplayText (aDisplayLocale)));
         else
-          aNodeList.addChild (success ("All checks passed. Nothing was written yet - click 'Publish' to write the files."));
+          aNodeList.addChild (success (EWizardText.PLAN_ALL_OK.getDisplayText (aDisplayLocale)));
     }
   }
 
@@ -244,16 +261,22 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                    @NonNull final HCNodeList aNodeList,
                                    @NonNull final WizardResult aResult)
   {
-    final HCDiv aBox = new HCDiv ().addChild (aResult.getOutcome ().getDisplayText () + ": " + aResult.getMessage ());
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
+    final HCDiv aBox = new HCDiv ().addChild (aResult.getOutcome ().getDisplayText (aDisplayLocale) +
+                                              ": " +
+                                              aResult.getMessage (aDisplayLocale));
     if (aResult.getAllSteps ().isNotEmpty ())
     {
       final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star (), HCCol.star ());
-      aTable.addHeaderRow ().addCells ("Artefact", "Result", "Details");
+      aTable.addHeaderRow ()
+            .addCells (EWizardText.TH_ARTEFACT.getDisplayText (aDisplayLocale),
+                       EWizardText.TH_RESULT.getDisplayText (aDisplayLocale),
+                       EWizardText.TH_DETAILS.getDisplayText (aDisplayLocale));
       for (final WizardStepResult aStep : aResult.getAllSteps ())
         aTable.addBodyRow ()
               .addCells (aStep.getItem ().getCoordinate () + " " + aStep.getItem ().getFileExt (),
-                         aStep.getState ().getDisplayText (),
-                         aStep.getMessage () == null ? "" : aStep.getMessage ());
+                         aStep.getState ().getDisplayText (aDisplayLocale),
+                         aStep.getMessage (aDisplayLocale) == null ? "" : aStep.getMessage (aDisplayLocale));
       aBox.addChild (aTable);
     }
     if (aResult.getOutcome ().isSuccess ())
@@ -265,7 +288,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     {
       aNodeList.addChild (error (aBox));
       if (aResult.getPlan ().getAllErrors ().isNotEmpty ())
-        aNodeList.addChild (error (new HCDiv ().addChild ("Problems:").addChild (list (aResult.getPlan ().getAllErrors ()))));
+        aNodeList.addChild (error (new HCDiv ().addChild (EWizardText.RESULT_PROBLEMS.getDisplayText (aDisplayLocale))
+                                               .addChild (list (aResult.getPlan ().getAllErrors (aDisplayLocale)))));
     }
   }
 
@@ -279,7 +303,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
    *        The node list that receives the errors. May not be <code>null</code>.
    * @param nMaxSize
    *        The maximum size of the file in bytes.
-   * @param sFileKinds
+   * @param aFileKinds
    *        The text for the error message if there is no file, e.g. <code>an .xsd or .zip
    *        file</code>. May not be <code>null</code>.
    * @return <code>null</code> if there is no usable file (the error was added to the node list).
@@ -288,25 +312,24 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
   protected final WizardDraft getDraftOrShowError (@NonNull final WebPageExecutionContext aWPEC,
                                                    @NonNull final HCNodeList aActionNodes,
                                                    final long nMaxSize,
-                                                   @NonNull final String sFileKinds)
+                                                   @NonNull final IHasDisplayTextWithArgs aFileKinds)
   {
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
     WizardDraft aDraft = getDraft ();
     final IFileItem aFile = aWPEC.params ().getAsFileItem (PARAM_FILE);
     if (aFile != null && StringHelper.isNotEmpty (aFile.getNameSecure ()))
     {
       if (aFile.getSize () > nMaxSize)
       {
-        aActionNodes.addChild (error ("The file has " +
-                                      aFile.getSize () +
-                                      " bytes but at most " +
-                                      nMaxSize +
-                                      " bytes are allowed."));
+        aActionNodes.addChild (error (EWizardText.ERR_FILE_TOO_LARGE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                             Long.toString (aFile.getSize ()),
+                                                                                             Long.toString (nMaxSize))));
         return null;
       }
       final byte [] aBytes = aFile.directGet ();
       if (aBytes == null)
       {
-        aActionNodes.addChild (error ("The file could not be read."));
+        aActionNodes.addChild (error (EWizardText.ERR_FILE_NOT_READ.getDisplayText (aDisplayLocale)));
         return null;
       }
       aDraft = new WizardDraft (getCurrentUserID (), aFile.getNameSecure (), aBytes);
@@ -314,11 +337,9 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     }
 
     if (aDraft == null)
-      aActionNodes.addChild (error ("No file was received. Select " +
-                                    sFileKinds +
-                                    " - it may also be larger than the allowed " +
-                                    nMaxSize +
-                                    " bytes."));
+      aActionNodes.addChild (error (EWizardText.ERR_NO_FILE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                    aFileKinds.getDisplayText (aDisplayLocale),
+                                                                                    Long.toString (nMaxSize))));
     return aDraft;
   }
 
@@ -355,14 +376,14 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     {
       final WizardPlan aPlan = aPlanSupplier.get ();
       aDraft.m_sCheckedFingerprint = aPlan.isOK () ? sFingerprint : null;
-      showPlan (aActionNodes, aPlan);
+      showPlan (aWPEC.getDisplayLocale (), aActionNodes, aPlan);
       return aPlan;
     }
 
     // Publish: only what was checked
     if (!sFingerprint.equals (aDraft.m_sCheckedFingerprint))
     {
-      aActionNodes.addChild (error ("The input was not checked successfully in this form (or it changed since). Click 'Check' first, look at the preview, then publish."));
+      aActionNodes.addChild (error (EWizardText.ERR_NOT_CHECKED.getDisplayText (aWPEC.getDisplayLocale ())));
       return null;
     }
     final WizardResult aResult = aCommitFunction.apply (Boolean.valueOf (aWPEC.params ()
@@ -384,6 +405,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
    * and the rule sets built into phorm (if phorm is connected) as suggestions; any other value can
    * still be typed.
    *
+   * @param aDisplayLocale
+   *        The locale to resolve the texts in. May not be <code>null</code>.
    * @param sRequires
    *        The current value. May be <code>null</code>.
    * @param sRepoID
@@ -391,7 +414,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
    * @return The form group. Never <code>null</code>.
    */
   @NonNull
-  protected static final BootstrapFormGroup createBaseVESFormGroup (@Nullable final String sRequires,
+  protected static final BootstrapFormGroup createBaseVESFormGroup (@NonNull final Locale aDisplayLocale,
+                                                                    @Nullable final String sRequires,
                                                                     @Nullable final String sRepoID)
   {
     final HCDataList aDataList = new HCDataList ();
@@ -406,7 +430,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
         for (final String sVESID : RepositoryRegistry.getInstance ()
                                                      .withReadAccess (sRepoID, BaseVESCandidates::getVESIDs))
         {
-          aDataList.addChild (new HCOption ().setValue (sVESID).setLabel ("this repository"));
+          aDataList.addChild (new HCOption ().setValue (sVESID).setLabel (EWizardText.OPTION_THIS_REPOSITORY.getDisplayText (aDisplayLocale)));
           ++nSuggestions;
         }
       }
@@ -418,7 +442,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
 
     // Rule sets built into phorm
     final PhormService aPhorm = PhormService.getInstance ();
-    String sHelp = "Optional: a VES that is executed first (groupID:artifactID:version).";
+    String sHelp = EWizardText.HELP_BASE_VES.getDisplayText (aDisplayLocale);
     if (aPhorm.isConfigured ())
     {
       final PhormVESIDList aList = aPhorm.getVESIDs ();
@@ -428,42 +452,38 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
           if (!aVESID.isDeprecated ())
           {
             aDataList.addChild (new HCOption ().setValue (aVESID.getVESID ().getAsSingleID ())
-                                               .setLabel ("built into phorm"));
+                                               .setLabel (EWizardText.OPTION_BUILT_IN.getDisplayText (aDisplayLocale)));
             ++nSuggestions;
           }
-        sHelp += " A VES of this repository or a rule set built into phorm.";
+        sHelp += " " + EWizardText.HELP_BASE_VES_BOTH.getDisplayText (aDisplayLocale);
       }
       else
-        sHelp += " A VES of this repository. The rule sets built into phorm are not available right now: " +
-                 aList.getMessage ();
+        sHelp += " " + EWizardText.HELP_BASE_VES_UNAVAILABLE.getDisplayTextWithArgs (aDisplayLocale, aList.getMessage ());
     }
     else
-      sHelp += " A VES of this repository. Rule sets built into phorm need the configuration property 'phorm.uploader.phorm.url'.";
+      sHelp += " " + EWizardText.HELP_BASE_VES_NOT_CONFIGURED.getDisplayText (aDisplayLocale);
     if (nSuggestions > 0)
-      sHelp += " Start typing to see the suggestions.";
+      sHelp += " " + EWizardText.HELP_BASE_VES_SUGGESTIONS.getDisplayText (aDisplayLocale);
 
     final HCEdit aEdit = new HCEdit (new RequestField (PARAM_REQUIRES, sRequires));
     aEdit.customAttrs ().put (new MicroQName ("list"), "requires-suggestions");
-    return new BootstrapFormGroup ().setLabel ("Base VES")
+    return new BootstrapFormGroup ().setLabel (EWizardText.LABEL_BASE_VES.getDisplayText (aDisplayLocale))
                                     .setCtrl (new HCNodeList ().addChild (aEdit).addChild (aDataList))
                                     .setHelpText (sHelp);
   }
 
   @Nullable
-  protected static final String getSuggestionText (@Nullable final VersionSuggestion aSuggestion)
+  protected static final String getSuggestionText (@NonNull final Locale aDisplayLocale,
+                                                   @Nullable final VersionSuggestion aSuggestion)
   {
     if (aSuggestion == null)
       return null;
     if (aSuggestion.getBase () == null)
-      return "No release version of this VES exists yet - suggestion: " + aSuggestion.getNextMajor ();
-    return "Highest release version: " +
-           aSuggestion.getBase () +
-           " - next micro: " +
-           aSuggestion.getNextMicro () +
-           ", next minor: " +
-           aSuggestion.getNextMinor () +
-           ", next major: " +
-           aSuggestion.getNextMajor () +
-           " (a SNAPSHOT version is never the base)";
+      return EWizardText.SUGGEST_NO_RELEASE.getDisplayTextWithArgs (aDisplayLocale, aSuggestion.getNextMajor ());
+    return EWizardText.SUGGEST_BASE.getDisplayTextWithArgs (aDisplayLocale,
+                                                            aSuggestion.getBase (),
+                                                            aSuggestion.getNextMicro (),
+                                                            aSuggestion.getNextMinor (),
+                                                            aSuggestion.getNextMajor ());
   }
 }

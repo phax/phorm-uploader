@@ -16,9 +16,13 @@
  */
 package com.helger.phorm.uploader.phorm;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
+import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.EPhormText;
 
 /**
  * The state of the connection to phorm.
@@ -28,30 +32,45 @@ import com.helger.annotation.Nonempty;
 public enum EPhormState
 {
   /** No phorm URL is configured - the integration is off */
-  NOT_CONFIGURED ("Not configured", false),
+  NOT_CONFIGURED (EPhormText.STATE_NOT_CONFIGURED, false),
   /** phorm cannot be reached */
-  UNREACHABLE ("Not reachable", false),
+  UNREACHABLE (EPhormText.STATE_UNREACHABLE, false),
   /** phorm is running but still loading its rules (it loads them in the background after the start) */
-  STARTING ("Starting - rules are still loading", false),
+  STARTING (EPhormText.STATE_STARTING, false),
   /** phorm is running and ready to serve validation requests */
-  READY ("Ready", true),
+  READY (EPhormText.STATE_READY, true),
   /** phorm answered in an unexpected way */
-  ERROR ("Error", false);
+  ERROR (EPhormText.STATE_ERROR, false);
 
-  private final String m_sDisplayText;
+  private final EPhormText m_eDisplayText;
   private final boolean m_bReady;
 
-  EPhormState (@NonNull @Nonempty final String sDisplayText, final boolean bReady)
+  EPhormState (@NonNull final EPhormText eDisplayText, final boolean bReady)
   {
-    m_sDisplayText = sDisplayText;
+    m_eDisplayText = eDisplayText;
     m_bReady = bReady;
   }
 
+  /**
+   * @return The English display text.
+   */
   @NonNull
   @Nonempty
   public String getDisplayText ()
   {
-    return m_sDisplayText;
+    return getDisplayText (CApp.DEFAULT_LOCALE);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the text in. May not be <code>null</code>.
+   * @return The display text in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @Nonempty
+  public String getDisplayText (@NonNull final Locale aDisplayLocale)
+  {
+    return m_eDisplayText.getDisplayText (aDisplayLocale);
   }
 
   /**

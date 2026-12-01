@@ -16,9 +16,12 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
-import com.helger.annotation.Nonempty;
+import com.helger.base.enforce.ValueEnforcer;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * Thrown if a repository cannot be browsed. The message is safe to show to the user and contains no
@@ -28,8 +31,31 @@ import com.helger.annotation.Nonempty;
  */
 public class RepositoryBrowseException extends RuntimeException
 {
-  public RepositoryBrowseException (@NonNull @Nonempty final String sMessage)
+  private final LocalizedMessage m_aMessage;
+
+  public RepositoryBrowseException (@NonNull final LocalizedMessage aMessage)
   {
-    super (sMessage);
+    super (ValueEnforcer.notNull (aMessage, "Message").getEnglish ());
+    m_aMessage = aMessage;
+  }
+
+  /**
+   * @return The localized message. Never <code>null</code>.
+   */
+  @NonNull
+  public final LocalizedMessage getMessageObject ()
+  {
+    return m_aMessage;
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the message in. May not be <code>null</code>.
+   * @return The message in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  public final String getMessage (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aMessage.getText (aDisplayLocale);
   }
 }

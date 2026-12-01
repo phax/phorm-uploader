@@ -99,6 +99,7 @@ public final class XsdWizardPageTest extends AbstractWebAppTest
                                                       false);
       assertNotNull (aUploader);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploader.getID ());
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, aUploader.getID ());
     }
     m_aXSD = Files.readAllBytes (new java.io.File (TestRepositories.getExampleDir (),
                                                    "example-rules/com/example/order-xsd/1/order-xsd-1.xsd").toPath ());
@@ -361,5 +362,67 @@ public final class XsdWizardPageTest extends AbstractWebAppTest
     assertTrue (aResp.body ().contains ("first, look at the preview"));
     assertFalse (_exists ("com.example:wzbad:1.0.0", ".ves"));
     assertFalse (_exists ("com.example:wzbad-xsd:1.0.0", ".xsd"));
+  }
+
+  @Test
+  public void testWizardIsAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+
+    HttpResponse <String> aResp = get (aClient, WIZARD_PAGE + "&locale=de_DE");
+    assertEquals (200, aResp.statusCode ());
+    assertTrue (aResp.body ().contains ("Das VES wird nach der Datei erzeugt und hochgeladen"), aResp.body ());
+    assertFalse (aResp.body ().contains (WIZARD_FORM_TEXT));
+    assertTrue (aResp.body ().contains ("Angemeldet als"));
+    assertTrue (aResp.body ().contains ("Gruppen-ID"));
+    assertTrue (aResp.body ().contains ("Artefakt-ID des VES"));
+    assertTrue (aResp.body ().contains ("Keine Datei ausgewählt"));
+    assertTrue (aResp.body ().contains ("Vorbefüllen"));
+    assertTrue (aResp.body ().contains ("Veröffentlichen"));
+
+    // The language is remembered in the session: the version suggestion of an existing VES
+    aResp = _postMultipart (aClient, _fields ("order", "9.9.9", "check"), "my.xsd", m_aXSD);
+    assertTrue (aResp.body ().contains ("Höchste Release-Version: 1.0.0"), aResp.body ());
+    assertTrue (aResp.body ().contains ("nächste Major-Version: 2.0.0"), aResp.body ());
+
+    // Publish without a check is refused
+    aResp = _postMultipart (aClient, _fields ("wzde", "1.0.0", "publish"), "my.xsd", m_aXSD);
+    assertTrue (aResp.body ().contains ("nicht erfolgreich geprüft"), aResp.body ());
+    assertFalse (aResp.body ().contains ("first, look at the preview"));
+
+    // Check, then publish
+    aResp = _postMultipart (aClient, _fields ("wzde", "1.0.0", "check"), "my.xsd", m_aXSD);
+    assertTrue (aResp.body ().contains ("Alle Prüfungen waren erfolgreich"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Das erzeugte VES:"), aResp.body ());
+    assertTrue (aResp.body ().contains ("(zuletzt): VES"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Neu"), aResp.body ());
+    assertFalse (aResp.body ().contains ("All checks passed"));
+    aResp = _postMultipart (aClient, _fields ("wzde", "1.0.0", "publish"), null, null);
+    assertTrue (aResp.body ().contains ("Abgeschlossen: Das XSD und das VES sind im Repository"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Geschrieben"), aResp.body ());
+    assertTrue (_exists ("com.example:wzde:1.0.0", ".ves"));
+
+    // The same input again: nothing to do
+    aResp = _postMultipart (aClient, _fields ("wzde", "1.0.0", "check"), "my.xsd", m_aXSD);
+    assertTrue (aResp.body ().contains ("es gibt nichts zu veröffentlichen"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Bereits mit identischem Inhalt vorhanden"), aResp.body ());
+
+    // Problems of the check
+    aResp = _postMultipart (aClient, _fields ("wzde2", "1.0.0", "check"), "my.xsd", "not xml".getBytes (StandardCharsets.UTF_8));
+    assertTrue (aResp.body ().contains ("Die Prüfungen haben Probleme gefunden"), aResp.body ());
+    assertTrue (aResp.body ().contains ("Die Datei ist nicht gültig:"), aResp.body ());
+
+    // The prefill error
+    final Map <String, String> aPrefill = new LinkedHashMap <> ();
+    aPrefill.put ("repo", WRITABLE_REPOSITORY_ID);
+    aPrefill.put ("prefillves", "com.example:order-rules:1.0.0");
+    aPrefill.put ("do", "prefill");
+    aResp = _postMultipart (aClient, aPrefill, null, null);
+    assertTrue (aResp.body ().contains ("enthält kein XSD"), aResp.body ());
+
+    // Back to English
+    aResp = get (aClient, WIZARD_PAGE + "&locale=en_GB");
+    assertTrue (aResp.body ().contains (WIZARD_FORM_TEXT));
+    assertFalse (aResp.body ().contains ("Das VES wird nach der Datei erzeugt und hochgeladen"));
   }
 }

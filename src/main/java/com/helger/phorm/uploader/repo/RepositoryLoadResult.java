@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.repo;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -27,6 +28,7 @@ import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.string.StringHelper;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The result of reading the repository configuration and opening all repositories in it.
@@ -37,12 +39,12 @@ import com.helger.collection.commons.ICommonsList;
 public final class RepositoryLoadResult
 {
   private final String m_sConfigFile;
-  private final ICommonsList <String> m_aErrors;
+  private final ICommonsList <LocalizedMessage> m_aErrors;
   private final ICommonsList <RepositoryEntry> m_aEntries;
   private final LocalDateTime m_aLoadDT;
 
   RepositoryLoadResult (@Nullable final String sConfigFile,
-                        @NonNull final ICommonsList <String> aErrors,
+                        @NonNull final ICommonsList <LocalizedMessage> aErrors,
                         @NonNull final ICommonsList <RepositoryEntry> aEntries,
                         @NonNull final LocalDateTime aLoadDT)
   {
@@ -81,7 +83,20 @@ public final class RepositoryLoadResult
   @ReturnsMutableCopy
   public ICommonsList <String> getAllErrors ()
   {
-    return m_aErrors.getClone ();
+    return m_aErrors.getAllMapped (LocalizedMessage::getEnglish);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the messages in. May not be <code>null</code>.
+   * @return The errors that are not specific to a single repository in the locale. Never
+   *         <code>null</code>.
+   */
+  @NonNull
+  @ReturnsMutableCopy
+  public ICommonsList <String> getAllErrors (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aErrors.getAllMapped (x -> x.getText (aDisplayLocale));
   }
 
   /**

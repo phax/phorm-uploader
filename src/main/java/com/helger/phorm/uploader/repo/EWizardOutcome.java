@@ -16,9 +16,15 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
+import com.helger.base.enforce.ValueEnforcer;
+import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.EWizardStateText;
+import com.helger.text.display.IHasDisplayTextWithArgs;
 
 /**
  * The overall outcome of the commit of a wizard. There is no transaction: if the resource was
@@ -30,28 +36,45 @@ import com.helger.annotation.Nonempty;
 public enum EWizardOutcome
 {
   /** Everything is in the repository now (written or already present) */
-  COMPLETED ("Completed", true),
+  COMPLETED (EWizardStateText.OUTCOME_COMPLETED, true),
   /** The checks failed, nothing was written */
-  REFUSED ("Refused - nothing was written", false),
+  REFUSED (EWizardStateText.OUTCOME_REFUSED, false),
   /** Something was written, but not everything. Run the wizard again with the same input. */
-  PARTIAL ("Partially written - run the wizard again with the same input", false),
+  PARTIAL (EWizardStateText.OUTCOME_PARTIAL, false),
   /** The first write failed, nothing was written */
-  FAILED ("Failed - nothing was written", false);
+  FAILED (EWizardStateText.OUTCOME_FAILED, false);
 
-  private final String m_sDisplayText;
+  private final IHasDisplayTextWithArgs m_aDisplayText;
   private final boolean m_bSuccess;
 
-  EWizardOutcome (@NonNull @Nonempty final String sDisplayText, final boolean bSuccess)
+  EWizardOutcome (@NonNull final IHasDisplayTextWithArgs aDisplayText, final boolean bSuccess)
   {
-    m_sDisplayText = sDisplayText;
+    m_aDisplayText = aDisplayText;
     m_bSuccess = bSuccess;
   }
 
+  /**
+   * @return The English display text, as used in the log and the audit trail.
+   */
   @NonNull
   @Nonempty
   public String getDisplayText ()
   {
-    return m_sDisplayText;
+    return getDisplayText (CApp.DEFAULT_LOCALE);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the text in. May not be <code>null</code>.
+   * @return The display text in the locale, the English text if there is none in that locale.
+   */
+  @NonNull
+  @Nonempty
+  public String getDisplayText (@NonNull final Locale aDisplayLocale)
+  {
+    ValueEnforcer.notNull (aDisplayLocale, "DisplayLocale");
+    final String ret = m_aDisplayText.getDisplayText (aDisplayLocale);
+    return ret != null ? ret : m_aDisplayText.getDisplayText (CApp.DEFAULT_LOCALE);
   }
 
   public boolean isSuccess ()

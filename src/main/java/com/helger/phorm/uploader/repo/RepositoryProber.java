@@ -32,6 +32,8 @@ import com.helger.base.enforce.ValueEnforcer;
 import com.helger.diver.repo.RepoStorageKey;
 import com.helger.diver.repo.config.ConfiguredRepoStorage;
 import com.helger.diver.repo.toc.RepoTopTocServiceRepoBasedXML;
+import com.helger.phorm.uploader.text.ERepositoryText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * Actively probes a repository, so that "not verified" can be replaced by a result. The ph-diver
@@ -67,10 +69,10 @@ public final class RepositoryProber
 
     final ConfiguredRepoStorage aStorage = aEntry.getStorage ();
     if (aStorage == null)
-      return new RepositoryProbeResult (ERepositoryAccess.NO, "The repository could not be opened.");
+      return new RepositoryProbeResult (ERepositoryAccess.NO, LocalizedMessage.of (ERepositoryText.PROBE_NOT_OPEN));
     if (!aStorage.hasTopTocService ())
       return new RepositoryProbeResult (ERepositoryAccess.UNKNOWN,
-                                        "Cannot be probed: the repository has no top-level table of contents (toptoc) that could be checked.");
+                                        LocalizedMessage.of (ERepositoryText.PROBE_NO_TOC));
 
     final RepoStorageKey aKey = new RepoStorageKey (RepoTopTocServiceRepoBasedXML.FILENAME_TOP_TOC_DIVER_XML);
     final ExecutorService aExecutor = Executors.newSingleThreadExecutor (r -> {
@@ -85,20 +87,20 @@ public final class RepositoryProber
       try
       {
         if (aFuture.get (nTimeoutMillis, TimeUnit.MILLISECONDS).booleanValue ())
-          return new RepositoryProbeResult (ERepositoryAccess.YES, "The top-level table of contents was read.");
+          return new RepositoryProbeResult (ERepositoryAccess.YES, LocalizedMessage.of (ERepositoryText.PROBE_OK));
         return new RepositoryProbeResult (ERepositoryAccess.NO,
-                                          "The top-level table of contents could not be read: the repository is not reachable, access is denied or the file does not exist.");
+                                          LocalizedMessage.of (ERepositoryText.PROBE_UNREACHABLE));
       }
       catch (final TimeoutException ex)
       {
         aFuture.cancel (true);
         return new RepositoryProbeResult (ERepositoryAccess.NO,
-                                          "The repository did not answer within " + nTimeoutMillis + " ms.");
+                                          LocalizedMessage.of (ERepositoryText.PROBE_TIMEOUT, Long.toString (nTimeoutMillis)));
       }
       catch (final InterruptedException ex)
       {
         Thread.currentThread ().interrupt ();
-        return new RepositoryProbeResult (ERepositoryAccess.UNKNOWN, "The probe was interrupted.");
+        return new RepositoryProbeResult (ERepositoryAccess.UNKNOWN, LocalizedMessage.of (ERepositoryText.PROBE_INTERRUPTED));
       }
       catch (final ExecutionException ex)
       {
@@ -107,7 +109,7 @@ public final class RepositoryProber
                      aEntry.getID () +
                      "': " +
                      (ex.getCause () == null ? ex : ex.getCause ()).getClass ().getSimpleName ());
-        return new RepositoryProbeResult (ERepositoryAccess.NO, "The probe failed.");
+        return new RepositoryProbeResult (ERepositoryAccess.NO, LocalizedMessage.of (ERepositoryText.PROBE_FAILED));
       }
     }
     finally

@@ -28,6 +28,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +103,7 @@ public final class UploadPagesTest extends AbstractWebAppTest
                                                       false);
       assertNotNull (aUploader);
       PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_UPLOADERS_ID, aUploader.getID ());
+      PhotonSecurityManager.getUserGroupMgr ().assignUserToUserGroup (CApp.USERGROUP_PUBLISHERS_ID, aUploader.getID ());
     }
     m_aXSD = Files.readAllBytes (new java.io.File (TestRepositories.getExampleDir (),
                                                    "example-rules/com/example/order-xsd/1/order-xsd-1.xsd").toPath ());
@@ -248,6 +250,90 @@ public final class UploadPagesTest extends AbstractWebAppTest
     assertTrue (aResp.body ().contains ("2 of 3 file(s) are not valid."));
     // Nothing was written
     assertFalse (_exists ("50"));
+  }
+
+  @Test
+  public void testNavbarHasLanguageDropdownAndLogoutButton () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    final HttpResponse <String> aResp = get (aClient, VALIDATE_PAGE + "&locale=en_GB");
+    final String sBody = aResp.body ();
+
+    // Language selector uses the ph-oton request parameter, once per link
+    assertTrue (sBody.contains ("dropdown-toggle"), sBody);
+    assertTrue (sBody.contains ("Deutsch"), sBody);
+    assertTrue (sBody.contains ("English"), sBody);
+    assertTrue (sBody.contains ("locale=de_DE"), sBody);
+    assertFalse (sBody.contains ("locale=en_GB&amp;locale=") || sBody.contains ("locale=en_GB&locale="), sBody);
+
+    // The flags of the languages (Famfam flags)
+    assertTrue (sBody.contains ("icon-famfam-flag"), sBody);
+
+    // Logout is a button and comes after the language selector
+    final int nLanguage = sBody.indexOf ("dropdown-toggle");
+    final int nLogout = sBody.indexOf ("class=\"btn btn-outline-secondary\"", nLanguage);
+    assertTrue (nLogout > nLanguage, sBody);
+  }
+
+  @Test
+  public void testNoWritableRepositoryWarningLinksToRepositoriesPage () throws Exception
+  {
+    final Path aConfig = Path.of (System.getProperty ("phorm.uploader.repository.config"));
+    final String sOriginal = Files.readString (aConfig, StandardCharsets.UTF_8);
+    try
+    {
+      // Only a read-only repository
+      final int nStart = sOriginal.indexOf ("<repository ", sOriginal.indexOf ("<repository ") + 1);
+      Files.writeString (aConfig,
+                         sOriginal.substring (0, nStart) + "</repositories>\n",
+                         StandardCharsets.UTF_8);
+      RepositoryRegistry.getInstance ().reload ();
+
+      final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+      HttpResponse <String> aResp = get (aClient, "/secure?menuitem=upload&locale=en_GB");
+      assertTrue (aResp.body ().contains ("A repository must be configured with writable="), aResp.body ());
+      assertTrue (aResp.body ().matches ("(?s).*see the page <a href=\"[^\"]*menuitem=repositories[^\"]*\">Repositories</a>\\..*"),
+                  aResp.body ());
+
+      aResp = get (aClient, "/secure?menuitem=upload&locale=de_DE");
+      assertTrue (aResp.body ().matches ("(?s).*siehe die Seite <a href=\"[^\"]*menuitem=repositories[^\"]*\">Repositories</a>\\..*"),
+                  aResp.body ());
+    }
+    finally
+    {
+      Files.writeString (aConfig, sOriginal, StandardCharsets.UTF_8);
+      RepositoryRegistry.getInstance ().reload ();
+    }
+  }
+
+  @Test
+  public void testValidatePageIsAvailableInGerman () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    HttpResponse <String> aResp = get (aClient, VALIDATE_PAGE + "&locale=de_DE");
+    assertEquals (200, aResp.statusCode ());
+    assertTrue (aResp.body ().contains ("Dateien prüfen, ohne sie hochzuladen"), aResp.body ());
+    assertFalse (aResp.body ().contains ("Check files without uploading them"));
+    assertTrue (aResp.body ().contains ("Angemeldet als"));
+    assertTrue (aResp.body ().contains ("locale=en_GB"));
+
+    // The language is remembered for the session
+    aResp = get (aClient, VALIDATE_PAGE);
+    assertTrue (aResp.body ().contains ("Dateien prüfen, ohne sie hochzuladen"), aResp.body ());
+
+    aResp = get (aClient, VALIDATE_PAGE + "&locale=en_GB");
+    assertTrue (aResp.body ().contains ("Check files without uploading them"));
+    assertFalse (aResp.body ().contains ("Dateien prüfen, ohne sie hochzuladen"));
+
+    aResp = _postMultipart (aClient,
+                            VALIDATE_PAGE + "&locale=de_DE",
+                            Map.of ("action", "perform", "repo", ""),
+                            "file",
+                            List.of ("good.xsd", "bad.xsd"),
+                            List.of (m_aXSD, "not xml".getBytes (StandardCharsets.UTF_8)));
+    assertEquals (200, aResp.statusCode ());
+    assertTrue (aResp.body ().contains ("Die Datei ist gültig"), aResp.body ());
+    assertTrue (aResp.body ().contains ("1 von 2 Datei(en) sind nicht gültig."), aResp.body ());
   }
 
   @Test

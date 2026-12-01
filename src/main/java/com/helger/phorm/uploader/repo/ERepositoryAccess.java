@@ -16,9 +16,15 @@
  */
 package com.helger.phorm.uploader.repo;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
+import com.helger.phorm.uploader.config.CApp;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.ERepositoryText;
+import com.helger.text.display.IHasDisplayTextWithArgs;
 
 /**
  * The result of checking whether a repository can be read or written.
@@ -28,23 +34,38 @@ import com.helger.annotation.Nonempty;
 public enum ERepositoryAccess
 {
   /** The access is possible */
-  YES ("Yes"),
+  YES (ECommonText.YES),
   /** The access is not possible */
-  NO ("No"),
+  NO (ECommonText.NO),
   /** The access is configured but cannot be verified without accessing the network */
-  UNKNOWN ("Not verified");
+  UNKNOWN (ERepositoryText.ACCESS_UNKNOWN);
 
-  private final String m_sDisplayText;
+  private final IHasDisplayTextWithArgs m_aText;
 
-  ERepositoryAccess (@NonNull @Nonempty final String sDisplayText)
+  ERepositoryAccess (@NonNull final IHasDisplayTextWithArgs aText)
   {
-    m_sDisplayText = sDisplayText;
+    m_aText = aText;
   }
 
+  /**
+   * @return The English display text.
+   */
   @NonNull
   @Nonempty
   public String getDisplayText ()
   {
-    return m_sDisplayText;
+    return getDisplayText (CApp.DEFAULT_LOCALE);
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the text in. May not be <code>null</code>.
+   * @return The display text in the locale. Never <code>null</code>.
+   */
+  @NonNull
+  @Nonempty
+  public String getDisplayText (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aText.getDisplayText (aDisplayLocale);
   }
 }

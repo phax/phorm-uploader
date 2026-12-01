@@ -16,6 +16,8 @@
  */
 package com.helger.phorm.uploader.ui.secure;
 
+import java.util.Locale;
+
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
@@ -26,6 +28,7 @@ import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.phorm.EPhormState;
 import com.helger.phorm.uploader.phorm.PhormService;
 import com.helger.phorm.uploader.phorm.PhormStatus;
+import com.helger.phorm.uploader.text.EStartText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
 import com.helger.photon.security.mgr.PhotonSecurityManager;
 import com.helger.photon.security.user.IUser;
@@ -40,13 +43,14 @@ public final class PageSecureStart extends AbstractAppWebPage
 {
   public PageSecureStart (@NonNull @Nonempty final String sID)
   {
-    super (sID, "Start");
+    super (sID, EStartText.PAGE_NAME);
   }
 
   @Override
   protected void fillContent (@NonNull final WebPageExecutionContext aWPEC)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
+    final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
 
     // Warn as long as the predefined administrator still uses the default password
     final IUser aUser = aWPEC.getLoggedInUser ();
@@ -55,18 +59,18 @@ public final class PageSecureStart extends AbstractAppWebPage
         PhotonSecurityManager.getUserMgr ()
                              .areUserIDAndPasswordValid (aUser.getID (), CApp.USER_ADMINISTRATOR_PASSWORD))
     {
-      aNodeList.addChild (warn ("You are using the default password of the administrator. Please ").addChild (new HCA (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_ACCOUNT_CHANGE_PASSWORD)).addChild ("change the password"))
-                                                                                                    .addChild (" now."));
+      aNodeList.addChild (warn (EStartText.WARN_DEFAULT_PASSWORD_PRE.getDisplayText (aDisplayLocale)).addChild (new HCA (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_ACCOUNT_CHANGE_PASSWORD)).addChild (EStartText.LINK_CHANGE_PASSWORD.getDisplayText (aDisplayLocale)))
+                                                                                                    .addChild (EStartText.WARN_DEFAULT_PASSWORD_POST.getDisplayText (aDisplayLocale)));
     }
-    aNodeList.addChild (p ("Welcome to the phorm-uploader. This is the start page of the secure application."));
+    aNodeList.addChild (p (EStartText.WELCOME.getDisplayText (aDisplayLocale)));
 
     // The state of phorm, if connected
     final PhormService aPhorm = PhormService.getInstance ();
     if (aPhorm.isConfigured ())
     {
       final PhormStatus aState = aPhorm.getCachedState ();
-      final HCDiv aText = new HCDiv ().addChild ("phorm: " + aState.getState ().getDisplayText () + " - ")
-                                      .addChild (new HCA (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_PHORM)).addChild ("details"));
+      final HCDiv aText = new HCDiv ().addChild ("phorm: " + aState.getState ().getDisplayText (aDisplayLocale) + " - ")
+                                      .addChild (new HCA (aWPEC.getLinkToMenuItem (CMenuSecure.MENU_PHORM)).addChild (EStartText.LINK_DETAILS.getDisplayText (aDisplayLocale)));
       aNodeList.addChild (aState.getState ().isReady () ? success (aText)
                                                         : aState.getState () == EPhormState.STARTING ? warn (aText)
                                                                                                      : error (aText));

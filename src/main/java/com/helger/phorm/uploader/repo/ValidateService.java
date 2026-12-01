@@ -35,6 +35,9 @@ import com.helger.diver.repo.toc.IRepoStorageWithToc;
 import com.helger.phive.ves.engine.load.IVESRequirementResolver;
 import com.helger.phorm.uploader.config.AppSettings;
 import com.helger.phorm.uploader.phorm.PhormService;
+import com.helger.phorm.uploader.text.ECommonText;
+import com.helger.phorm.uploader.text.EValidateText;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -101,10 +104,10 @@ public final class ValidateService
   @NonNull
   private static ValidationResult _invalid (@Nullable final String sFileName,
                                             @Nullable final String sFileExt,
-                                            @NonNull final String sMessage,
+                                            @NonNull final LocalizedMessage aMessage,
                                             @Nullable final String sSha256)
   {
-    return new ValidationResult (sFileName, sFileExt, false, sMessage, sSha256, new CommonsArrayList <> ());
+    return new ValidationResult (sFileName, sFileExt, false, aMessage, sSha256, new CommonsArrayList <> ());
   }
 
   @NonNull
@@ -117,7 +120,7 @@ public final class ValidateService
     final UploadContentValidator aValidator = UploadService.applyRequirementResolver (new UploadContentValidator (aRepo),
                                                                                        m_aRequirementResolver);
     if (!aValidator.hasValidatorForExtension (sFileExt))
-      return _invalid (sFileName, sFileExt, "There is no check for the file extension '" + sFileExt + "'", sSha256);
+      return _invalid (sFileName, sFileExt, LocalizedMessage.of (EValidateText.MSG_NO_CHECK, sFileExt), sSha256);
 
     final ICommonsList <String> aDetails = new CommonsArrayList <> ();
     try
@@ -126,14 +129,14 @@ public final class ValidateService
       return new ValidationResult (sFileName,
                                    sFileExt,
                                    bValid,
-                                   bValid ? "The file is valid" : "The file is not valid",
+                                   LocalizedMessage.of (bValid ? EValidateText.MSG_VALID : EValidateText.MSG_NOT_VALID),
                                    sSha256,
                                    aDetails);
     }
     catch (final IOException | RuntimeException ex)
     {
       LOGGER.warn ("Failed to check a file: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-      return _invalid (sFileName, sFileExt, "The file could not be checked: " + ex.getMessage (), sSha256);
+      return _invalid (sFileName, sFileExt, LocalizedMessage.of (EValidateText.MSG_COULD_NOT_CHECK, ex.getMessage ()), sSha256);
     }
   }
 
@@ -164,22 +167,18 @@ public final class ValidateService
     {
       final String sFileExt = UploadHelper.getFileExt (sFileName);
       if (sFileExt == null)
-        return _invalid (sFileName, null, "The file has no file extension, so there is no check for it", null);
+        return _invalid (sFileName, null, LocalizedMessage.of (ECommonText.FILE_NO_EXTENSION), null);
       if (nSize > m_nMaxSize)
         return _invalid (sFileName,
                          sFileExt,
-                         "The file has " + nSize + " bytes but at most " + m_nMaxSize + " bytes are allowed",
+                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Long.toString (nSize), Long.toString (m_nMaxSize)),
                          null);
 
       final byte [] aContent = aContentSupplier.get ();
       if (aContent.length > m_nMaxSize)
         return _invalid (sFileName,
                          sFileExt,
-                         "The file has " +
-                                  aContent.length +
-                                  " bytes but at most " +
-                                  m_nMaxSize +
-                                  " bytes are allowed",
+                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (aContent.length), Long.toString (m_nMaxSize)),
                          null);
       final String sSha256 = UploadHelper.getSha256Hex (aContent);
 
@@ -201,12 +200,12 @@ public final class ValidateService
     }
     catch (final RepositoryAccessException ex)
     {
-      return _invalid (sFileName, null, ex.getMessage (), null);
+      return _invalid (sFileName, null, LocalizedMessage.plain (ex.getMessage ()), null);
     }
     catch (final IOException | RuntimeException ex)
     {
       LOGGER.warn ("Failed to read a file to check: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-      return _invalid (sFileName, null, "The file could not be read", null);
+      return _invalid (sFileName, null, LocalizedMessage.of (ECommonText.FILE_NOT_READ), null);
     }
   }
 }

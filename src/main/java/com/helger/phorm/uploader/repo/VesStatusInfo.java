@@ -17,6 +17,7 @@
 package com.helger.phorm.uploader.repo;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -26,6 +27,7 @@ import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.phorm.uploader.text.LocalizedMessage;
 
 /**
  * The current state of a VES and of its status file (<code>.status</code>) in a repository. If a
@@ -87,7 +89,7 @@ public final class VesStatusInfo
   private final OffsetDateTime m_aValidTo;
   private final OffsetDateTime m_aStatusLastModified;
   private final ICommonsList <HistoryEntry> m_aHistory;
-  private final String m_sWarning;
+  private final LocalizedMessage m_aWarning;
 
   VesStatusInfo (@NonNull final String sRepositoryID,
                  @NonNull final String sVESID,
@@ -100,7 +102,7 @@ public final class VesStatusInfo
                  @Nullable final OffsetDateTime aValidTo,
                  @Nullable final OffsetDateTime aStatusLastModified,
                  @NonNull final ICommonsList <HistoryEntry> aHistory,
-                 @Nullable final String sWarning)
+                 @Nullable final LocalizedMessage aWarning)
   {
     ValueEnforcer.notNull (sRepositoryID, "RepositoryID");
     ValueEnforcer.notNull (sVESID, "VESID");
@@ -116,7 +118,7 @@ public final class VesStatusInfo
     m_aValidTo = aValidTo;
     m_aStatusLastModified = aStatusLastModified;
     m_aHistory = new CommonsArrayList <> (aHistory);
-    m_sWarning = sWarning;
+    m_aWarning = aWarning;
   }
 
   @NonNull
@@ -190,12 +192,24 @@ public final class VesStatusInfo
   }
 
   /**
-   * @return A warning if the status file cannot be read as a VES status, or if its hash value does
-   *         not match its content or could not be verified, otherwise <code>null</code>.
+   * @return A warning in English if the status file cannot be read as a VES status, or if its hash
+   *         value does not match its content or could not be verified, otherwise
+   *         <code>null</code>.
    */
   @Nullable
   public String getWarning ()
   {
-    return m_sWarning;
+    return m_aWarning == null ? null : m_aWarning.getEnglish ();
+  }
+
+  /**
+   * @param aDisplayLocale
+   *        The locale to resolve the warning in. May not be <code>null</code>.
+   * @return The warning in the locale, see {@link #getWarning()}, otherwise <code>null</code>.
+   */
+  @Nullable
+  public String getWarning (@NonNull final Locale aDisplayLocale)
+  {
+    return m_aWarning == null ? null : m_aWarning.getText (aDisplayLocale);
   }
 }

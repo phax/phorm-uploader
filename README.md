@@ -11,3 +11,4 @@ Status: early development, not yet released. Uses the released phorm-client 1.1.
 
 v0.1.0 - work in progress
 * Initial version
+* Added the Docker build script `docker/build-all.sh [version]` (image `phelger/phorm-uploader`, linux/amd64 and linux/arm64)

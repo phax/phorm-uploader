@@ -103,8 +103,8 @@ final class PhormUI
     _addList (aBox, EPhormText.RELOAD_ADDED.getDisplayText (aDisplayLocale), aResult.getAllAdded ());
     _addList (aBox, EPhormText.RELOAD_REMOVED.getDisplayText (aDisplayLocale), aResult.getAllRemoved ());
     _addList (aBox, EPhormText.RELOAD_REPORTED.getDisplayText (aDisplayLocale), aResult.getAllErrors ());
-    aNodeList.addChild (aResult.isSuccess () ? new BootstrapSuccessBox ().addChild (aBox)
-                                             : new BootstrapErrorBox ().addChild (aBox));
+    aNodeList.addChild (aResult.isSuccess () ? new BootstrapSuccessBox ().addChild (aBox) : new BootstrapErrorBox ()
+                                                                                                                    .addChild (aBox));
   }
 
   /**
@@ -138,7 +138,7 @@ final class PhormUI
     if (!aPhorm.isPhormBacked (sRepoID))
     {
       aNodeList.addChild (new BootstrapInfoBox ().addChild (EPhormText.RELOAD_INFO_NOT_BACKED.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                                                  String.valueOf (sRepoID))));
+                                                                                                                      String.valueOf (sRepoID))));
       return;
     }
     if (aPhorm.isAutoReload ())

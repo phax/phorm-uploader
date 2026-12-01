@@ -35,7 +35,9 @@ public enum EPhormState
   NOT_CONFIGURED (EPhormText.STATE_NOT_CONFIGURED, false),
   /** phorm cannot be reached */
   UNREACHABLE (EPhormText.STATE_UNREACHABLE, false),
-  /** phorm is running but still loading its rules (it loads them in the background after the start) */
+  /**
+   * phorm is running but still loading its rules (it loads them in the background after the start)
+   */
   STARTING (EPhormText.STATE_STARTING, false),
   /** phorm is running and ready to serve validation requests */
   READY (EPhormText.STATE_READY, true),

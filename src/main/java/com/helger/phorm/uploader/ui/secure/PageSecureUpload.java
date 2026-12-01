@@ -159,7 +159,9 @@ public final class PageSecureUpload extends AbstractAppWebPage
                                                                               x.getWritable () != ERepositoryAccess.NO);
     if (aWritable.isEmpty ())
     {
-      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EUploadText.WARN_NO_WRITABLE_BEFORE, EUploadText.WARN_NO_WRITABLE_AFTER));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC,
+                                                    EUploadText.WARN_NO_WRITABLE_BEFORE,
+                                                    EUploadText.WARN_NO_WRITABLE_AFTER));
       return;
     }
 
@@ -223,11 +225,12 @@ public final class PageSecureUpload extends AbstractAppWebPage
 
     final HCExtSelect aRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO,
                                                                        StringHelper.isEmpty (sRepoID) ? aWritable.getFirstOrNull ()
-                                                                                                                  .getID ()
+                                                                                                                 .getID ()
                                                                                                       : sRepoID));
     for (final RepositoryEntry aOne : aWritable)
       aRepoSelect.addOption (aOne.getID (), aOne.getID () + " (" + aOne.getType () + ")");
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale)).setCtrl (aRepoSelect));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale))
+                                                 .setCtrl (aRepoSelect));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_GROUP_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_GROUP, sGroup))));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_ARTIFACT_ID.getDisplayText (aDisplayLocale))
@@ -237,21 +240,25 @@ public final class PageSecureUpload extends AbstractAppWebPage
                                                  .setHelpText (EUploadText.HELP_VERSION.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EUploadText.LABEL_CLASSIFIER.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_CLASSIFIER,
-                                                                                          sClassifier)))
+                                                                                         sClassifier)))
                                                  .setHelpText (EUploadText.HELP_CLASSIFIER.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EUploadText.LABEL_FILE.getDisplayText (aDisplayLocale))
-                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE,
-                                                                                    aDisplayLocale).setCustomPlaceholder (EUploadText.NO_FILE_SELECTED.getDisplayText (aDisplayLocale)))
+                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE, aDisplayLocale)
+                                                                                                               .setCustomPlaceholder (EUploadText.NO_FILE_SELECTED.getDisplayText (aDisplayLocale)))
                                                  .setHelpText (EUploadText.HELP_FILE.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EUploadText.LABEL_SHA256.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_SHA256, sSha256)))
                                                  .setHelpText (EUploadText.HELP_SHA256.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EUploadText.LABEL_SNAPSHOT.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCCheckBox (new RequestFieldBoolean (PARAM_CONFIRM,
-                                                                                                     false)).setValue ("true"))
+                                                                                                    false)).setValue ("true"))
                                                  .setHelpText (EUploadText.HELP_SNAPSHOT.getDisplayText (aDisplayLocale)));
-    aForm.addChild (new BootstrapSubmitButton ().addChild (EUploadText.BUTTON_CHECK.getDisplayText (aDisplayLocale)).setName (PARAM_DO).setValue (DO_CHECK));
-    aForm.addChild (new BootstrapSubmitButton ().addChild (EUploadText.BUTTON_UPLOAD.getDisplayText (aDisplayLocale)).setName (PARAM_DO).setValue (DO_UPLOAD));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EUploadText.BUTTON_CHECK.getDisplayText (aDisplayLocale))
+                                                .setName (PARAM_DO)
+                                                .setValue (DO_CHECK));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EUploadText.BUTTON_UPLOAD.getDisplayText (aDisplayLocale))
+                                                .setName (PARAM_DO)
+                                                .setValue (DO_UPLOAD));
     aNodeList.addChild (aForm);
   }
 }

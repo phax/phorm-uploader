@@ -49,14 +49,14 @@ public final class WizardPlan
   private final VersionSuggestion m_aVersionSuggestion;
 
   WizardPlan (@NonNull final ICommonsList <LocalizedMessage> aErrors,
-                 @NonNull final ICommonsList <LocalizedMessage> aWarnings,
-                 @NonNull final ICommonsList <LocalizedMessage> aInfos,
-                 @NonNull final ICommonsList <WizardPlanItem> aItems,
-                 @Nullable final String sVesXml,
-                 final byte @Nullable [] aResourceBytes,
-                 @Nullable final String sMain,
-                 @NonNull final ICommonsList <String> aMainCandidates,
-                 @Nullable final VersionSuggestion aVersionSuggestion)
+              @NonNull final ICommonsList <LocalizedMessage> aWarnings,
+              @NonNull final ICommonsList <LocalizedMessage> aInfos,
+              @NonNull final ICommonsList <WizardPlanItem> aItems,
+              @Nullable final String sVesXml,
+              final byte @Nullable [] aResourceBytes,
+              @Nullable final String sMain,
+              @NonNull final ICommonsList <String> aMainCandidates,
+              @Nullable final VersionSuggestion aVersionSuggestion)
   {
     ValueEnforcer.notNull (aErrors, "Errors");
     ValueEnforcer.notNull (aWarnings, "Warnings");
@@ -92,8 +92,8 @@ public final class WizardPlan
   }
 
   /**
-   * @return <code>true</code> if there is nothing to write, because everything is already
-   *         present with identical content.
+   * @return <code>true</code> if there is nothing to write, because everything is already present
+   *         with identical content.
    */
   public boolean isNothingToDo ()
   {
@@ -177,8 +177,8 @@ public final class WizardPlan
   }
 
   /**
-   * @return The artefacts in the order they are written: the resource first, the VES last. Empty
-   *         if the check failed before the artefacts were known.
+   * @return The artefacts in the order they are written: the resource first, the VES last. Empty if
+   *         the check failed before the artefacts were known.
    */
   @NonNull
   @ReturnsMutableCopy
@@ -206,8 +206,8 @@ public final class WizardPlan
   }
 
   /**
-   * @return The path of the main file (XML Schema or Schematron) inside the ZIP that is used. <code>null</code> for a
-   *         single file or if it is not known.
+   * @return The path of the main file (XML Schema or Schematron) inside the ZIP that is used.
+   *         <code>null</code> for a single file or if it is not known.
    */
   @Nullable
   public String getMain ()
@@ -216,8 +216,8 @@ public final class WizardPlan
   }
 
   /**
-   * @return The paths of all candidates for the main file inside the uploaded ZIP (XML Schemas or Schematrons), to select the main one from.
-   *         Empty for a single file.
+   * @return The paths of all candidates for the main file inside the uploaded ZIP (XML Schemas or
+   *         Schematrons), to select the main one from. Empty for a single file.
    */
   @NonNull
   @ReturnsMutableCopy

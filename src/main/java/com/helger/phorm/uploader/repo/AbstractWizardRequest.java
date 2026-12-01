@@ -29,8 +29,9 @@ import com.helger.base.string.StringHelper;
 /**
  * The common input of the publishing wizards: a file (or a ZIP) and the data of the VES that is
  * generated for it. The resource is stored as <code>&lt;group&gt;:&lt;resource
- * artifact&gt;:&lt;resource version&gt;</code>, the VES as <code>&lt;group&gt;:&lt;artifact&gt;:&lt;version&gt;</code>.
- * All texts are trimmed; empty texts are <code>null</code>.
+ * artifact&gt;:&lt;resource version&gt;</code>, the VES as
+ * <code>&lt;group&gt;:&lt;artifact&gt;:&lt;version&gt;</code>. All texts are trimmed; empty texts
+ * are <code>null</code>.
  *
  * @author Philip Helger
  */
@@ -80,9 +81,8 @@ public abstract class AbstractWizardRequest
    *        The optional name of the license of the rules. May be <code>null</code>; if the SPDX ID
    *        is given it is taken from the SPDX list.
    * @param sRequires
-   *        The optional VES that is executed first, as
-   *        <code>groupID:artifactID:version</code>. It must exist in the target repository. May be
-   *        <code>null</code>.
+   *        The optional VES that is executed first, as <code>groupID:artifactID:version</code>. It
+   *        must exist in the target repository. May be <code>null</code>.
    * @param sResourceArtifactID
    *        The artifact ID of the resource. May be <code>null</code>, then
    *        <code>&lt;artifact&gt;</code> plus the default suffix of the wizard is used.
@@ -93,25 +93,25 @@ public abstract class AbstractWizardRequest
    *        The path of the main XML Schema inside the ZIP. May be <code>null</code> - if the ZIP
    *        contains exactly one XML Schema, that is used. Ignored for a single XSD.
    * @param sFileName
-   *        The name of the uploaded file; the extension
-   *        selects the resource type. May be <code>null</code> if not provided.
+   *        The name of the uploaded file; the extension selects the resource type. May be
+   *        <code>null</code> if not provided.
    * @param aContent
    *        The content of the uploaded file. May not be <code>null</code>.
    */
   protected AbstractWizardRequest (@Nullable final String sRepositoryID,
-                           @Nullable final String sGroupID,
-                           @Nullable final String sArtifactID,
-                           @Nullable final String sVersion,
-                           @Nullable final String sName,
-                           @Nullable final String sReleased,
-                           @Nullable final String sLicenseSpdxID,
-                           @Nullable final String sLicenseName,
-                           @Nullable final String sRequires,
-                           @Nullable final String sResourceArtifactID,
-                           @Nullable final String sResourceVersion,
-                           @Nullable final String sMain,
-                           @Nullable final String sFileName,
-                           @NonNull final byte [] aContent)
+                                   @Nullable final String sGroupID,
+                                   @Nullable final String sArtifactID,
+                                   @Nullable final String sVersion,
+                                   @Nullable final String sName,
+                                   @Nullable final String sReleased,
+                                   @Nullable final String sLicenseSpdxID,
+                                   @Nullable final String sLicenseName,
+                                   @Nullable final String sRequires,
+                                   @Nullable final String sResourceArtifactID,
+                                   @Nullable final String sResourceVersion,
+                                   @Nullable final String sMain,
+                                   @Nullable final String sFileName,
+                                   @NonNull final byte [] aContent)
   {
     ValueEnforcer.notNull (aContent, "Content");
     m_sRepositoryID = _trim (sRepositoryID);

@@ -94,8 +94,7 @@ public final class WormPolicy
    * @return <code>true</code> if the artefact may be overwritten: it is a SNAPSHOT version or a
    *         status file.
    */
-  public static boolean isOverwriteAllowed (@NonNull final DVRCoordinate aCoordinate,
-                                            @Nullable final String sFileExt)
+  public static boolean isOverwriteAllowed (@NonNull final DVRCoordinate aCoordinate, @Nullable final String sFileExt)
   {
     return isStatusFile (sFileExt) || isSnapshot (aCoordinate);
   }

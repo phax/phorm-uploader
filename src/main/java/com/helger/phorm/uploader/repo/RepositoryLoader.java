@@ -78,8 +78,7 @@ public final class RepositoryLoader
   }
 
   @NonNull
-  private static ICommonsList <LocalizedMessage> _getTexts (@NonNull final ErrorList aErrorList,
-                                                            final boolean bErrors)
+  private static ICommonsList <LocalizedMessage> _getTexts (@NonNull final ErrorList aErrorList, final boolean bErrors)
   {
     // The texts of the libraries are not translated
     final ICommonsList <LocalizedMessage> ret = new CommonsArrayList <> ();
@@ -103,7 +102,8 @@ public final class RepositoryLoader
       final URI aURI = new URI (sURL);
       if (aURI.getScheme () == null || aURI.getHost () == null)
         return "(invalid URL)";
-      return new URI (aURI.getScheme (), null, aURI.getHost (), aURI.getPort (), aURI.getPath (), null, null).toString ();
+      return new URI (aURI.getScheme (), null, aURI.getHost (), aURI.getPort (), aURI.getPath (), null, null)
+                                                                                                             .toString ();
     }
     catch (final Exception ex)
     {
@@ -125,7 +125,8 @@ public final class RepositoryLoader
       return sBaseDir == null ? null : aDefinition.getResolvedFile (sBaseDir).getAbsolutePath ();
     }
     if (RepoStorageFactoryHttp.TYPE.equals (sType))
-      return _getSafeURL (RepoStorageFactoryHelper.getPropertyOrNull (aDefinition, RepoStorageFactoryHttp.PROPERTY_URL));
+      return _getSafeURL (RepoStorageFactoryHelper.getPropertyOrNull (aDefinition,
+                                                                      RepoStorageFactoryHttp.PROPERTY_URL));
     if (RepoStorageFactoryS3.TYPE.equals (sType))
     {
       final String sBucket = RepoStorageFactoryHelper.getPropertyOrNull (aDefinition,
@@ -201,7 +202,7 @@ public final class RepositoryLoader
     try
     {
       aStorages = new RepoStorageConfig (new CommonsArrayList <> (aDefinition)).createAllRepoStorages (aFactoryRegistry,
-                                                                                                      aErrorList);
+                                                                                                       aErrorList);
     }
     catch (final Exception ex)
     {

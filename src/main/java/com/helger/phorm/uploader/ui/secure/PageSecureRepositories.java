@@ -80,8 +80,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
     final boolean bIsAdmin = SecurityHelper.hasCurrentUserRole (CApp.ROLE_ADMIN_ID);
 
     // Reloading is only possible by POST and only for administrators
-    if (aWPEC.hasAction (CPageParam.ACTION_PERFORM) &&
-        isPostWithValidNonce (aWPEC))
+    if (aWPEC.hasAction (CPageParam.ACTION_PERFORM) && isPostWithValidNonce (aWPEC))
     {
       if (!bIsAdmin)
       {
@@ -97,7 +96,7 @@ public final class PageSecureRepositories extends AbstractAppWebPage
         {
           AuditHelper.onAuditExecuteSuccess (AUDIT_RELOAD, Integer.toString (nTotal));
           aNodeList.addChild (success (ERepositoryText.OK_RELOADED.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                         String.valueOf (nTotal))));
+                                                                                           String.valueOf (nTotal))));
         }
         else
         {
@@ -174,8 +173,8 @@ public final class PageSecureRepositories extends AbstractAppWebPage
           // Replace "Not verified" with the result of the probe
           final HCDiv aReadable = new HCDiv ();
           aReadable.addChild (aProbeResult.getReadable ().getDisplayText (aDisplayLocale) +
-                              (aProbeResult.getReadable () == ERepositoryAccess.UNKNOWN ? ""
-                                                                                        : ERepositoryText.PROBED.getDisplayText (aDisplayLocale)));
+                              (aProbeResult.getReadable () == ERepositoryAccess.UNKNOWN ? "" : ERepositoryText.PROBED
+                                                                                                                     .getDisplayText (aDisplayLocale)));
           aRow.addCell (aReadable);
         }
         else

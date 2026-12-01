@@ -25,8 +25,9 @@ import com.helger.annotation.concurrent.Immutable;
  * The input of the wizard "Publish XSD": an XML Schema (single <code>.xsd</code>) or a ZIP with the
  * XML Schema and everything it includes or imports (<code>.zip</code>), and the data of the VES
  * that is generated for it. The resource is stored as <code>&lt;group&gt;:&lt;resource
- * artifact&gt;:&lt;resource version&gt;</code>, the VES as <code>&lt;group&gt;:&lt;artifact&gt;:&lt;version&gt;</code>.
- * All texts are trimmed; empty texts are <code>null</code>.
+ * artifact&gt;:&lt;resource version&gt;</code>, the VES as
+ * <code>&lt;group&gt;:&lt;artifact&gt;:&lt;version&gt;</code>. All texts are trimmed; empty texts
+ * are <code>null</code>.
  *
  * @author Philip Helger
  */
@@ -55,9 +56,8 @@ public final class XsdWizardRequest extends AbstractWizardRequest
    *        The optional name of the license of the rules. May be <code>null</code>; if the SPDX ID
    *        is given it is taken from the SPDX list.
    * @param sRequires
-   *        The optional VES that is executed first, as
-   *        <code>groupID:artifactID:version</code>. It must exist in the target repository. May be
-   *        <code>null</code>.
+   *        The optional VES that is executed first, as <code>groupID:artifactID:version</code>. It
+   *        must exist in the target repository. May be <code>null</code>.
    * @param sResourceArtifactID
    *        The artifact ID of the resource. May be <code>null</code>, then
    *        <code>&lt;artifact&gt;-xsd</code> is used.

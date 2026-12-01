@@ -177,12 +177,14 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
     final HCExtSelect aPrefillRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO, sRepoID));
     for (final RepositoryEntry aOne : aWritable)
       aPrefillRepoSelect.addOption (aOne.getID (), aOne.getID () + " (" + aOne.getType () + ")");
-    aPrefillForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale)).setCtrl (aPrefillRepoSelect));
+    aPrefillForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale))
+                                                        .setCtrl (aPrefillRepoSelect));
     aPrefillForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_EXISTING_VES.getDisplayText (aDisplayLocale))
-                                                        .setCtrl (new HCEdit (new RequestField (PARAM_PREFILL_VES,
-                                                                                                  "")))
+                                                        .setCtrl (new HCEdit (new RequestField (PARAM_PREFILL_VES, "")))
                                                         .setHelpText (EWizardText.HELP_PREFILL_SCHEMATRON.getDisplayText (aDisplayLocale)));
-    aPrefillForm.addChild (new BootstrapSubmitButton ().addChild (EWizardText.BUTTON_PREFILL.getDisplayText (aDisplayLocale)).setName (PARAM_DO).setValue (DO_PREFILL));
+    aPrefillForm.addChild (new BootstrapSubmitButton ().addChild (EWizardText.BUTTON_PREFILL.getDisplayText (aDisplayLocale))
+                                                       .setName (PARAM_DO)
+                                                       .setValue (DO_PREFILL));
     aNodeList.addChild (aPrefillForm);
 
     // The wizard form
@@ -197,19 +199,22 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
                                 .addChild (" " + EWizardText.INTRO_SCHEMATRON_OR.getDisplayText (aDisplayLocale) + " ")
                                 .addChild (new HCCode ().addChild (".xsl"))
                                 .addChild (EWizardText.INTRO_SCHEMATRON_4.getDisplayText (aDisplayLocale)));
-    aForm.addChild (info (EWizardText.INFO_SCHEMATRON.getDisplayTextWithArgs (aDisplayLocale, Long.toString (nMaxSize))));
+    aForm.addChild (info (EWizardText.INFO_SCHEMATRON.getDisplayTextWithArgs (aDisplayLocale,
+                                                                              Long.toString (nMaxSize))));
 
     final HCExtSelect aRepoSelect = new HCExtSelect (new RequestField (PARAM_REPO, sRepoID));
     for (final RepositoryEntry aOne : aWritable)
       aRepoSelect.addOption (aOne.getID (), aOne.getID () + " (" + aOne.getType () + ")");
-    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale)).setCtrl (aRepoSelect));
+    aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_REPOSITORY.getDisplayText (aDisplayLocale))
+                                                 .setCtrl (aRepoSelect));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_GROUP_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_GROUP, sGroup)))
                                                  .setHelpText (EWizardText.HELP_GROUP_ID.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_VES_ARTIFACT_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_ARTIFACT, sArtifact))));
 
-    final VersionSuggestion aSuggestion = aLastPlan != null && aLastPlan.getVersionSuggestion () != null ? aLastPlan.getVersionSuggestion ()
+    final VersionSuggestion aSuggestion = aLastPlan != null && aLastPlan.getVersionSuggestion () != null ? aLastPlan
+                                                                                                                    .getVersionSuggestion ()
                                                                                                          : aService.suggestVersion (sRepoID,
                                                                                                                                     sGroup,
                                                                                                                                     sArtifact);
@@ -217,8 +222,7 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_VES_VERSION.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_VERSION, sVersion)))
                                                  .setHelpText (EWizardText.HELP_VERSION.getDisplayText (aDisplayLocale) +
-                                                               (sSuggestionText == null ? ""
-                                                                                        : " " + sSuggestionText)));
+                                                               (sSuggestionText == null ? "" : " " + sSuggestionText)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_NAME.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_NAME, sName)))
                                                  .setHelpText (EWizardText.HELP_NAME.getDisplayText (aDisplayLocale)));
@@ -246,16 +250,16 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
                                                  .setHelpText (EWizardText.HELP_SPDX.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_LICENSE_NAME.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_LICENSE_NAME,
-                                                                                          sLicenseName)))
+                                                                                         sLicenseName)))
                                                  .setHelpText (EWizardText.HELP_LICENSE_NAME.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (createBaseVESFormGroup (aDisplayLocale, sRequires, sRepoID));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_RES_ARTIFACT_ID.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_RES_ARTIFACT,
-                                                                                          sResArtifact)))
+                                                                                         sResArtifact)))
                                                  .setHelpText (EWizardText.HELP_RES_ARTIFACT_ID_SCHEMATRON.getDisplayText (aDisplayLocale)));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_RES_VERSION.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_RES_VERSION,
-                                                                                          sResVersion)))
+                                                                                         sResVersion)))
                                                  .setHelpText (EWizardText.HELP_RES_VERSION.getDisplayText (aDisplayLocale)));
 
     final WizardDraft aCurrentDraft = getDraft ();
@@ -269,18 +273,23 @@ public final class PageSecureSchematronWizard extends AbstractPageSecureWizard
                                                  .setCtrl (new HCEdit (new RequestField (PARAM_MAIN, sMain)))
                                                  .setHelpText (sMainHelp));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabelMandatory (EWizardText.LABEL_FILE.getDisplayText (aDisplayLocale))
-                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE,
-                                                                                    aDisplayLocale).setCustomPlaceholder (EWizardText.PLACEHOLDER_NO_FILE.getDisplayText (aDisplayLocale)))
-                                                 .setHelpText (aCurrentDraft == null ? EWizardText.HELP_FILE_SCHEMATRON.getDisplayText (aDisplayLocale)
+                                                 .setCtrl (new BootstrapFileUpload (PARAM_FILE, aDisplayLocale)
+                                                                                                               .setCustomPlaceholder (EWizardText.PLACEHOLDER_NO_FILE.getDisplayText (aDisplayLocale)))
+                                                 .setHelpText (aCurrentDraft == null ? EWizardText.HELP_FILE_SCHEMATRON
+                                                                                                                       .getDisplayText (aDisplayLocale)
                                                                                      : EWizardText.HELP_FILE_KEPT.getDisplayTextWithArgs (aDisplayLocale,
                                                                                                                                           aCurrentDraft.m_sFileName,
                                                                                                                                           Integer.toString (aCurrentDraft.m_aContent.length))));
     aForm.addFormGroup (new BootstrapFormGroup ().setLabel (EWizardText.LABEL_SNAPSHOT.getDisplayText (aDisplayLocale))
                                                  .setCtrl (new HCCheckBox (new RequestFieldBoolean (PARAM_CONFIRM,
-                                                                                                     false)).setValue ("true"))
+                                                                                                    false)).setValue ("true"))
                                                  .setHelpText (EWizardText.HELP_SNAPSHOT.getDisplayText (aDisplayLocale)));
-    aForm.addChild (new BootstrapSubmitButton ().addChild (EWizardText.BUTTON_CHECK.getDisplayText (aDisplayLocale)).setName (PARAM_DO).setValue (DO_CHECK));
-    aForm.addChild (new BootstrapSubmitButton ().addChild (EWizardText.BUTTON_PUBLISH.getDisplayText (aDisplayLocale)).setName (PARAM_DO).setValue (DO_PUBLISH));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EWizardText.BUTTON_CHECK.getDisplayText (aDisplayLocale))
+                                                .setName (PARAM_DO)
+                                                .setValue (DO_CHECK));
+    aForm.addChild (new BootstrapSubmitButton ().addChild (EWizardText.BUTTON_PUBLISH.getDisplayText (aDisplayLocale))
+                                                .setName (PARAM_DO)
+                                                .setValue (DO_PUBLISH));
     aNodeList.addChild (aForm);
   }
 }

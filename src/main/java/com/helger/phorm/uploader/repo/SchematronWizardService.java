@@ -72,9 +72,9 @@ import com.helger.text.display.IHasDisplayTextWithArgs;
 
 /**
  * The service behind the wizard "Publish Schematron / XSLT": a Schematron (a single
- * <code>.sch</code> or a <code>.zip</code> with the Schematron and the files it includes) or an XSLT
- * is uploaded as resource and a VES that refers to it is generated and uploaded. The flow is the one
- * of the {@link XsdWizardService}:
+ * <code>.sch</code> or a <code>.zip</code> with the Schematron and the files it includes) or an
+ * XSLT is uploaded as resource and a VES that refers to it is generated and uploaded. The flow is
+ * the one of the {@link XsdWizardService}:
  * <ul>
  * <li>{@link #plan(SchematronWizardRequest)} is the check (dry run): nothing is written.</li>
  * <li>{@link #commit(SchematronWizardRequest, boolean)} checks again under the write lock of the
@@ -257,7 +257,7 @@ public final class SchematronWizardService
     {
       final TransformerFactory aTF = TransformerFactory.newInstance (SAXON_TRANSFORMER_FACTORY, null);
       aTF.setFeature (XMLConstants.FEATURE_SECURE_PROCESSING, true);
-      aTF.setURIResolver ( (sHref, sBase) -> {
+      aTF.setURIResolver ((sHref, sBase) -> {
         throw new TransformerException ("The XSLT refers to '" +
                                         sHref +
                                         "'. Only a single XSLT file is supported, without xsl:include or xsl:import");
@@ -302,16 +302,16 @@ public final class SchematronWizardService
     {
       final Document aDoc = XsdReferenceChecker.parseXML (aIS);
       if (aDoc != null && aDoc.getDocumentElement () != null)
-        for (Node aChild = aDoc.getDocumentElement ().getFirstChild (); aChild != null; aChild = aChild.getNextSibling ())
+        for (Node aChild = aDoc.getDocumentElement ().getFirstChild (); aChild != null; aChild = aChild
+                                                                                                       .getNextSibling ())
           if (aChild.getNodeType () == Node.ELEMENT_NODE && XSL_NAMESPACE_URI.equals (aChild.getNamespaceURI ()))
           {
             final String sName = aChild.getLocalName ();
             if ("include".equals (sName) || "import".equals (sName))
             {
-              final String sHref = aChild.getAttributes ().getNamedItem ("href") == null ? ""
-                                                                                         : aChild.getAttributes ()
-                                                                                                 .getNamedItem ("href")
-                                                                                                 .getNodeValue ();
+              final String sHref = aChild.getAttributes ().getNamedItem ("href") == null ? "" : aChild.getAttributes ()
+                                                                                                      .getNamedItem ("href")
+                                                                                                      .getNodeValue ();
               aErrors.add (LocalizedMessage.of (EWizardMessageText.XSLT_USES_INCLUDE, sName, sHref));
             }
           }
@@ -451,12 +451,14 @@ public final class SchematronWizardService
 
       public void error (final TransformerException ex)
       {
-        aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_MESSAGE, ex.getMessageAndLocation ()));
+        aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_MESSAGE,
+                                                    ex.getMessageAndLocation ()));
       }
 
       public void fatalError (final TransformerException ex)
       {
-        aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_MESSAGE, ex.getMessageAndLocation ()));
+        aConversionErrors.add (LocalizedMessage.of (EWizardMessageText.CONVERSION_MESSAGE,
+                                                    ex.getMessageAndLocation ()));
       }
     };
 
@@ -465,13 +467,12 @@ public final class SchematronWizardService
     try
     {
       final SchematronEngineSettings aSettings = new SchematronEngineSettings ().setEngine (eEngine.getEngine ());
-      final String sXslt = new SchematronXsltCreator (aSettings,
-                                                      ILogHandler.createNoOp ()).setXsltHeader (sHeader)
-                                                                                .createXsltString (new ReadableResourceByteArray ("schematron-" +
-                                                                                                                                  UploadHelper.getSha256Hex (aSchBytes) +
-                                                                                                                                  ".sch",
-                                                                                                                                  aSchBytes),
-                                                                                                   aListener);
+      final String sXslt = new SchematronXsltCreator (aSettings, ILogHandler.createNoOp ()).setXsltHeader (sHeader)
+                                                                                           .createXsltString (new ReadableResourceByteArray ("schematron-" +
+                                                                                                                                             UploadHelper.getSha256Hex (aSchBytes) +
+                                                                                                                                             ".sch",
+                                                                                                                                             aSchBytes),
+                                                                                                              aListener);
       if (aConversionErrors.isEmpty ())
       {
         final byte [] ret = sXslt.getBytes (StandardCharsets.UTF_8);
@@ -594,7 +595,8 @@ public final class SchematronWizardService
                                                         @NonNull final String sHeader,
                                                         @NonNull final ICommonsList <LocalizedMessage> aInfos)
   {
-    final RepoStorageKeyOfArtefact aKey = RepoStorageKeyOfArtefact.of (aResCoord, ESchematronWizardMode.TRANSPILE.getResourceFileExt ());
+    final RepoStorageKeyOfArtefact aKey = RepoStorageKeyOfArtefact.of (aResCoord,
+                                                                       ESchematronWizardMode.TRANSPILE.getResourceFileExt ());
     final IRepoStorageReadItem aItem = aStorage.exists (aKey) ? aStorage.read (aKey) : null;
     if (aItem == null)
       return aNewXslt;
@@ -656,8 +658,8 @@ public final class SchematronWizardService
 
     // The version suggestion is also useful if the input is not yet complete
     final VersionSuggestion aSuggestion = WizardSupport.createSuggestion (aEntry,
-                                                                         aRequest.getGroupID (),
-                                                                         aRequest.getArtifactID ());
+                                                                          aRequest.getGroupID (),
+                                                                          aRequest.getArtifactID ());
 
     // Coordinates
     final DVRCoordinate aVesCoord = WizardSupport.parseCoordinate (true,
@@ -672,9 +674,7 @@ public final class SchematronWizardService
                                                                    aErrors);
     if (aRequest.getName () == null)
       aErrors.add (LocalizedMessage.of (EWizardMessageText.NAME_MISSING));
-    if (aVesCoord != null &&
-        aResCoord != null &&
-        aVesCoord.getArtifactID ().equals (aResCoord.getArtifactID ()))
+    if (aVesCoord != null && aResCoord != null && aVesCoord.getArtifactID ().equals (aResCoord.getArtifactID ()))
       aErrors.add (LocalizedMessage.of (EWizardMessageText.RES_ARTIFACT_SAME));
 
     // File and mode
@@ -700,12 +700,12 @@ public final class SchematronWizardService
 
     // Requires: a VES of the same repository or a rule set built into phorm
     final DVRCoordinate aRequires = WizardSupport.checkRequires (aRequest,
-                                                                  aVesCoord,
-                                                                  aStorage,
-                                                                  sRepoID,
-                                                                  m_aUploadService.getBuiltInResolver (),
-                                                                  aErrors,
-                                                                  aInfos);
+                                                                 aVesCoord,
+                                                                 aStorage,
+                                                                 sRepoID,
+                                                                 m_aUploadService.getBuiltInResolver (),
+                                                                 aErrors,
+                                                                 aInfos);
 
     // Content of the file
     final UploadContentValidator aValidator = m_aUploadService.createContentValidator (aStorage);
@@ -713,7 +713,14 @@ public final class SchematronWizardService
     final String [] aHeaderOut = new String [1];
     byte [] aResBytes = null;
     if (aErrors.isEmpty ())
-      aResBytes = _prepareResource (aValidator, aRequest, aErrors, aWarnings, aInfos, aCandidates, aMainOut, aHeaderOut);
+      aResBytes = _prepareResource (aValidator,
+                                    aRequest,
+                                    aErrors,
+                                    aWarnings,
+                                    aInfos,
+                                    aCandidates,
+                                    aMainOut,
+                                    aHeaderOut);
     if (aResBytes != null && aHeaderOut[0] != null && aResCoord != null)
       aResBytes = _adoptEquivalentXslt (aStorage, aResCoord, aResBytes, aHeaderOut[0], aInfos);
 
@@ -737,7 +744,7 @@ public final class SchematronWizardService
           // The same checks as ph-scuba runs on upload of a VES, on a view of the repository that
           // contains the resource already
           final PendingArtefactsOverlayStorage aOverlay = new PendingArtefactsOverlayStorage (aStorage).addPending (RepoStorageKeyOfArtefact.of (aResCoord,
-                                                                                                                                              sResExt),
+                                                                                                                                                 sResExt),
                                                                                                                     aResBytes,
                                                                                                                     aResSha256);
           _validateContent (m_aUploadService.createContentValidator (aOverlay),
@@ -924,8 +931,7 @@ public final class SchematronWizardService
       return m_aRegistry.withReadAccess (sRepositoryID, aEntry -> {
         final IRepoStorageReadItem aItem = aEntry.getStorage ()
                                                  .getRepoStorage ()
-                                                 .read (RepoStorageKeyOfArtefact.of (aCoord,
-                                                                                     VESLoader.FILE_EXT_VES));
+                                                 .read (RepoStorageKeyOfArtefact.of (aCoord, VESLoader.FILE_EXT_VES));
         if (aItem == null)
           return WizardPrefill.createError (LocalizedMessage.of (EWizardMessageText.PREFILL_NO_VES,
                                                                  aEntry.getID (),

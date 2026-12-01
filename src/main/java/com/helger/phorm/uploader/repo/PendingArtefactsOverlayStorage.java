@@ -36,10 +36,10 @@ import com.helger.diver.repo.toc.IRepoStorageWithToc;
 
 /**
  * A read-only view on a repository storage, that additionally contains artefacts that are not yet
- * written. It is used to check a VES before its resources were uploaded: the checks of the VES
- * (the same as ph-scuba runs on upload) read the resources from the repository, but the guided
- * wizards upload the resources first and the VES last. Nothing is ever written to or deleted from
- * the underlying storage through this class.
+ * written. It is used to check a VES before its resources were uploaded: the checks of the VES (the
+ * same as ph-scuba runs on upload) read the resources from the repository, but the guided wizards
+ * upload the resources first and the VES last. Nothing is ever written to or deleted from the
+ * underlying storage through this class.
  *
  * @author Philip Helger
  */

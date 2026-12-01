@@ -88,8 +88,8 @@ public final class PageSecurePhorm extends AbstractAppWebPage
 
     final PhormStatus aStatus = aPhorm.getStatus ();
     final HCDiv aState = new HCDiv ().addChild (aStatus.getState ().getDisplayText (aDisplayLocale) +
-                                                  ": " +
-                                                  aStatus.getMessage (aDisplayLocale));
+                                                ": " +
+                                                aStatus.getMessage (aDisplayLocale));
     switch (aStatus.getState ())
     {
       case READY:
@@ -124,12 +124,12 @@ public final class PageSecurePhorm extends AbstractAppWebPage
                        aStatus.getVESIDCount () < 0 ? sUnknown : Integer.toString (aStatus.getVESIDCount ()));
       aTable.addBodyRow ()
             .addCells (EPhormText.ROW_ADMIN_API.getDisplayText (aDisplayLocale),
-                       (aPhorm.isReloadPossible () ? EPhormText.VAL_CONFIGURED
-                                                   : EPhormText.VAL_NOT_CONFIGURED).getDisplayText (aDisplayLocale));
+                       (aPhorm.isReloadPossible () ? EPhormText.VAL_CONFIGURED : EPhormText.VAL_NOT_CONFIGURED)
+                                                                                                               .getDisplayText (aDisplayLocale));
       aTable.addBodyRow ()
             .addCells (EPhormText.ROW_RELOAD_MODE.getDisplayText (aDisplayLocale),
-                       (aPhorm.isAutoReload () ? EPhormText.VAL_AUTOMATIC
-                                               : EPhormText.VAL_MANUAL).getDisplayText (aDisplayLocale));
+                       (aPhorm.isAutoReload () ? EPhormText.VAL_AUTOMATIC : EPhormText.VAL_MANUAL).getDisplayText (
+                                                                                                                   aDisplayLocale));
       aTable.addBodyRow ()
             .addCells (EPhormText.ROW_CHECKED_AT.getDisplayText (aDisplayLocale), _format (aStatus.getCheckedAt ()));
       aNodeList.addChild (aTable);
@@ -151,16 +151,18 @@ public final class PageSecurePhorm extends AbstractAppWebPage
         }
       }
       else
-        aNodeList.addChild (info (aStatus.getRepositoriesMessage () == null ? EPhormText.NOT_AVAILABLE.getDisplayText (aDisplayLocale)
-                                                                     : aStatus.getRepositoriesMessage (aDisplayLocale)));
+        aNodeList.addChild (info (aStatus.getRepositoriesMessage () == null ? EPhormText.NOT_AVAILABLE.getDisplayText (
+                                                                                                                       aDisplayLocale)
+                                                                            : aStatus.getRepositoriesMessage (aDisplayLocale)));
 
       final PhormReloadResult aLast = aPhorm.getLastReload ();
       if (aLast != null)
       {
         final String sLastTime = _format (aLast.getTime ());
-        aNodeList.addChild (new HCDiv ().addChild (aLast.getUserID () == null ? EPhormText.LAST_RELOAD.getDisplayTextWithArgs (aDisplayLocale,
-                                                                                                                              sLastTime)
-                                                                               : EPhormText.LAST_RELOAD_USER.getDisplayTextWithArgs (aDisplayLocale,
+        aNodeList.addChild (new HCDiv ().addChild (aLast.getUserID () == null ? EPhormText.LAST_RELOAD
+                                                                                                      .getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                                               sLastTime)
+                                                                              : EPhormText.LAST_RELOAD_USER.getDisplayTextWithArgs (aDisplayLocale,
                                                                                                                                     sLastTime,
                                                                                                                                     aLast.getUserID ())));
         PhormUI.showReloadResult (aNodeList, aLast, aDisplayLocale);
@@ -178,8 +180,8 @@ public final class PageSecurePhorm extends AbstractAppWebPage
         }
         else
           aNodeList.addChild (info (divWithCode (aDisplayLocale,
-                                          EPhormText.INFO_CANNOT_RELOAD,
-                                          "phorm.uploader.phorm.admin-token")));
+                                                 EPhormText.INFO_CANNOT_RELOAD,
+                                                 "phorm.uploader.phorm.admin-token")));
       }
     }
     else

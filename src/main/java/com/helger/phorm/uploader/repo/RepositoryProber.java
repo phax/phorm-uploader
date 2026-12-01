@@ -71,8 +71,7 @@ public final class RepositoryProber
     if (aStorage == null)
       return new RepositoryProbeResult (ERepositoryAccess.NO, LocalizedMessage.of (ERepositoryText.PROBE_NOT_OPEN));
     if (!aStorage.hasTopTocService ())
-      return new RepositoryProbeResult (ERepositoryAccess.UNKNOWN,
-                                        LocalizedMessage.of (ERepositoryText.PROBE_NO_TOC));
+      return new RepositoryProbeResult (ERepositoryAccess.UNKNOWN, LocalizedMessage.of (ERepositoryText.PROBE_NO_TOC));
 
     final RepoStorageKey aKey = new RepoStorageKey (RepoTopTocServiceRepoBasedXML.FILENAME_TOP_TOC_DIVER_XML);
     final ExecutorService aExecutor = Executors.newSingleThreadExecutor (r -> {
@@ -82,7 +81,7 @@ public final class RepositoryProber
     });
     try
     {
-      final Future <Boolean> aFuture = aExecutor.submit ( () -> Boolean.valueOf (aStorage.getRepoStorage ()
+      final Future <Boolean> aFuture = aExecutor.submit (() -> Boolean.valueOf (aStorage.getRepoStorage ()
                                                                                         .exists (aKey)));
       try
       {
@@ -95,12 +94,14 @@ public final class RepositoryProber
       {
         aFuture.cancel (true);
         return new RepositoryProbeResult (ERepositoryAccess.NO,
-                                          LocalizedMessage.of (ERepositoryText.PROBE_TIMEOUT, Long.toString (nTimeoutMillis)));
+                                          LocalizedMessage.of (ERepositoryText.PROBE_TIMEOUT,
+                                                               Long.toString (nTimeoutMillis)));
       }
       catch (final InterruptedException ex)
       {
         Thread.currentThread ().interrupt ();
-        return new RepositoryProbeResult (ERepositoryAccess.UNKNOWN, LocalizedMessage.of (ERepositoryText.PROBE_INTERRUPTED));
+        return new RepositoryProbeResult (ERepositoryAccess.UNKNOWN,
+                                          LocalizedMessage.of (ERepositoryText.PROBE_INTERRUPTED));
       }
       catch (final ExecutionException ex)
       {

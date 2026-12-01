@@ -198,8 +198,8 @@ public final class RepositoryRegistry extends AbstractGlobalSingleton
    * @throws RepositoryAccessException
    *         If the repository does not exist or is not open
    */
-  public <T> T withReadAccess (@Nullable final String sID,
-                               @NonNull final IRepositoryAction <T> aAction) throws RepositoryAccessException
+  public <T> T withReadAccess (@Nullable final String sID, @NonNull final IRepositoryAction <T> aAction)
+                                                                                                         throws RepositoryAccessException
   {
     m_aLifecycleLock.readLock ().lock ();
     try

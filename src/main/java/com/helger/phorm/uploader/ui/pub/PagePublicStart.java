@@ -49,6 +49,6 @@ public final class PagePublicStart extends AbstractAppWebPage
     aNodeList.addChild (p (EPublicText.INTRO.getDisplayText (aDisplayLocale)));
     aNodeList.addChild (divWithCodes (aDisplayLocale, EPublicText.MONITORING, "/ping", "/ready"));
     aNodeList.addChild (p ().addChild (new HCA (new SimpleURL (LinkHelper.getURLWithContext (aWPEC.getRequestScope (),
-                                                                                          "/secure"))).addChild (EPublicText.LINK_LOGIN.getDisplayText (aDisplayLocale))));
+                                                                                             "/secure"))).addChild (EPublicText.LINK_LOGIN.getDisplayText (aDisplayLocale))));
   }
 }

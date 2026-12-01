@@ -109,8 +109,8 @@ public final class PhormRequirementResolver implements IVESRequirementResolver
       {
         LOGGER.info ("The required VESID '" + aVESID.getAsSingleID () + "' is built into phorm");
         yield new ValidationExecutorSet <> (aVESID,
-                                                                      aVESID.getAsSingleID (),
-                                                                      ValidationExecutorSetStatus.createValidNow ());
+                                            aVESID.getAsSingleID (),
+                                            ValidationExecutorSetStatus.createValidNow ());
       }
       case UNAVAILABLE ->
       {

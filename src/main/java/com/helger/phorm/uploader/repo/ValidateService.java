@@ -41,8 +41,8 @@ import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
- * Checks files like the ph-scuba CLI command <code>validate</code>: the content check is selected by
- * the file extension, nothing is written and nothing is audited. If a repository is selected,
+ * Checks files like the ph-scuba CLI command <code>validate</code>: the content check is selected
+ * by the file extension, nothing is written and nothing is audited. If a repository is selected,
  * references in the file are resolved against it; otherwise against an empty repository.
  *
  * @author Philip Helger
@@ -76,14 +76,14 @@ public final class ValidateService
   @NonNull
   public static ValidateService createDefault ()
   {
-    return new ValidateService (RepositoryRegistry.getInstance (),
-                                AppSettings.getUploadMaxSize ()).setRequirementResolver (PhormService.getInstance ()
-                                                                                                    .getRequirementResolver ());
+    return new ValidateService (RepositoryRegistry.getInstance (), AppSettings.getUploadMaxSize ())
+                                                                                                   .setRequirementResolver (PhormService.getInstance ()
+                                                                                                                                        .getRequirementResolver ());
   }
 
   /**
-   * Set the resolver that is used when a VES is checked, so that the rule sets built into phorm
-   * can be required.
+   * Set the resolver that is used when a VES is checked, so that the rule sets built into phorm can
+   * be required.
    *
    * @param aRequirementResolver
    *        The resolver. May be <code>null</code>.
@@ -112,13 +112,13 @@ public final class ValidateService
 
   @NonNull
   private ValidationResult _check (@NonNull final IRepoStorageWithToc aRepo,
-                                          @Nullable final String sFileName,
-                                          @NonNull final String sFileExt,
-                                          @NonNull final byte [] aContent,
-                                          @NonNull final String sSha256)
+                                   @Nullable final String sFileName,
+                                   @NonNull final String sFileExt,
+                                   @NonNull final byte [] aContent,
+                                   @NonNull final String sSha256)
   {
     final UploadContentValidator aValidator = UploadService.applyRequirementResolver (new UploadContentValidator (aRepo),
-                                                                                       m_aRequirementResolver);
+                                                                                      m_aRequirementResolver);
     if (!aValidator.hasValidatorForExtension (sFileExt))
       return _invalid (sFileName, sFileExt, LocalizedMessage.of (EValidateText.MSG_NO_CHECK, sFileExt), sSha256);
 
@@ -136,7 +136,10 @@ public final class ValidateService
     catch (final IOException | RuntimeException ex)
     {
       LOGGER.warn ("Failed to check a file: " + ex.getClass ().getName () + " - " + ex.getMessage ());
-      return _invalid (sFileName, sFileExt, LocalizedMessage.of (EValidateText.MSG_COULD_NOT_CHECK, ex.getMessage ()), sSha256);
+      return _invalid (sFileName,
+                       sFileExt,
+                       LocalizedMessage.of (EValidateText.MSG_COULD_NOT_CHECK, ex.getMessage ()),
+                       sSha256);
     }
   }
 
@@ -144,8 +147,8 @@ public final class ValidateService
    * Check a single file.
    *
    * @param sRepositoryID
-   *        The ID of the repository to resolve references against. May be <code>null</code> or empty
-   *        to use an empty repository.
+   *        The ID of the repository to resolve references against. May be <code>null</code> or
+   *        empty to use an empty repository.
    * @param sFileName
    *        The name of the file. Its extension selects the check. May be <code>null</code>.
    * @param nSize
@@ -171,14 +174,18 @@ public final class ValidateService
       if (nSize > m_nMaxSize)
         return _invalid (sFileName,
                          sFileExt,
-                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Long.toString (nSize), Long.toString (m_nMaxSize)),
+                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                              Long.toString (nSize),
+                                              Long.toString (m_nMaxSize)),
                          null);
 
       final byte [] aContent = aContentSupplier.get ();
       if (aContent.length > m_nMaxSize)
         return _invalid (sFileName,
                          sFileExt,
-                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (aContent.length), Long.toString (m_nMaxSize)),
+                         LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                              Integer.toString (aContent.length),
+                                              Long.toString (m_nMaxSize)),
                          null);
       final String sSha256 = UploadHelper.getSha256Hex (aContent);
 

@@ -48,18 +48,18 @@ public final class WizardPrefill
   private final String m_sEngine;
 
   WizardPrefill (@Nullable final LocalizedMessage aError,
-                    @Nullable final String sGroupID,
-                    @Nullable final String sArtifactID,
-                    @Nullable final String sVersion,
-                    @Nullable final String sName,
-                    @Nullable final String sReleased,
-                    @Nullable final String sLicenseSpdxID,
-                    @Nullable final String sLicenseName,
-                    @Nullable final String sRequires,
-                    @Nullable final String sResourceArtifactID,
-                    @Nullable final String sMain,
-                    @Nullable final String sResourceType,
-                    @Nullable final String sEngine)
+                 @Nullable final String sGroupID,
+                 @Nullable final String sArtifactID,
+                 @Nullable final String sVersion,
+                 @Nullable final String sName,
+                 @Nullable final String sReleased,
+                 @Nullable final String sLicenseSpdxID,
+                 @Nullable final String sLicenseName,
+                 @Nullable final String sRequires,
+                 @Nullable final String sResourceArtifactID,
+                 @Nullable final String sMain,
+                 @Nullable final String sResourceType,
+                 @Nullable final String sEngine)
   {
     m_aError = aError;
     m_sGroupID = sGroupID;

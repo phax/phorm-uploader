@@ -28,7 +28,8 @@ import com.helger.text.resolve.DefaultTextResolver;
 import com.helger.text.util.TextHelper;
 
 /**
- * Texts of the states and outcomes of the publishing wizards and of the modes of the Schematron wizard.<br>
+ * Texts of the states and outcomes of the publishing wizards and of the modes of the Schematron
+ * wizard.<br>
  * Texts with arguments use the <code>MessageFormat</code> syntax, so single quotes must be doubled
  * (<code>''</code>) in these texts only.
  *
@@ -37,36 +38,25 @@ import com.helger.text.util.TextHelper;
 @Translatable
 public enum EWizardStateText implements IHasDisplayTextWithArgs
 {
-  OUTCOME_COMPLETED ("Abgeschlossen",
-                     "Completed"),
-  OUTCOME_REFUSED ("Abgelehnt - es wurde nichts geschrieben",
-                   "Refused - nothing was written"),
+  OUTCOME_COMPLETED ("Abgeschlossen", "Completed"),
+  OUTCOME_REFUSED ("Abgelehnt - es wurde nichts geschrieben", "Refused - nothing was written"),
   OUTCOME_PARTIAL ("Teilweise geschrieben - starten Sie den Assistenten erneut mit denselben Eingaben",
                    "Partially written - run the wizard again with the same input"),
-  OUTCOME_FAILED ("Fehlgeschlagen - es wurde nichts geschrieben",
-                  "Failed - nothing was written"),
-  ITEM_NEW ("Neu",
-            "New"),
-  ITEM_IDENTICAL ("Bereits mit identischem Inhalt vorhanden",
-                  "Already present with identical content"),
-  ITEM_OVERWRITE ("Vorhandenes SNAPSHOT-Artefakt wird überschrieben",
-                  "Existing SNAPSHOT artefact is overwritten"),
+  OUTCOME_FAILED ("Fehlgeschlagen - es wurde nichts geschrieben", "Failed - nothing was written"),
+  ITEM_NEW ("Neu", "New"),
+  ITEM_IDENTICAL ("Bereits mit identischem Inhalt vorhanden", "Already present with identical content"),
+  ITEM_OVERWRITE ("Vorhandenes SNAPSHOT-Artefakt wird überschrieben", "Existing SNAPSHOT artefact is overwritten"),
   ITEM_CONFLICT ("Mit anderem Inhalt vorhanden - kann nicht überschrieben werden",
                  "Exists with different content - cannot be overwritten"),
-  STEP_DONE ("Geschrieben",
-             "Written"),
-  STEP_ALREADY_PRESENT ("Bereits vorhanden, identisch",
-                        "Already present, identical"),
-  STEP_FAILED ("Fehlgeschlagen",
-               "Failed"),
-  STEP_SKIPPED ("Übersprungen",
-                "Skipped"),
+  STEP_DONE ("Geschrieben", "Written"),
+  STEP_ALREADY_PRESENT ("Bereits vorhanden, identisch", "Already present, identical"),
+  STEP_FAILED ("Fehlgeschlagen", "Failed"),
+  STEP_SKIPPED ("Übersprungen", "Skipped"),
   MODE_AS_IS ("Schematron unverändert (phorm transpiliert es beim Laden des VES)",
               "Schematron as is (phorm transpiles it when it loads the VES)"),
   MODE_TRANSPILE ("Vor dem Hochladen in XSLT transpilieren (nur das XSLT wird hochgeladen)",
                   "Transpile to XSLT before the upload (only the XSLT is uploaded)"),
-  MODE_XSLT ("XSLT unverändert (eine einzelne Datei)",
-             "XSLT as is (a single file)");
+  MODE_XSLT ("XSLT unverändert (eine einzelne Datei)", "XSLT as is (a single file)");
 
   private final IMultilingualText m_aTP;
 

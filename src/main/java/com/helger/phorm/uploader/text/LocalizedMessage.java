@@ -106,8 +106,8 @@ public final class LocalizedMessage
    *        text must be doubled (rule of <code>MessageFormat</code>).
    * @param aArgs
    *        The arguments of the text. They must be strings (use <code>Integer.toString</code> and
-   *        the like for numbers - no boxing) or a {@link LocalizedMessage}, which is resolved in the
-   *        locale of the text. May be empty.
+   *        the like for numbers - no boxing) or a {@link LocalizedMessage}, which is resolved in
+   *        the locale of the text. May be empty.
    * @return The message. Never <code>null</code>.
    */
   @NonNull

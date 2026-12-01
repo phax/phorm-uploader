@@ -67,9 +67,9 @@ public final class BaseVESCandidates
   /**
    * @param aEntry
    *        The open repository. May not be <code>null</code>.
-   * @return The IDs of the VES in the repository as <code>groupID:artifactID:version</code>, at most
-   *         {@link #MAX_RESULTS}. Empty if the repository has no top-level table of contents or the
-   *         walk failed.
+   * @return The IDs of the VES in the repository as <code>groupID:artifactID:version</code>, at
+   *         most {@link #MAX_RESULTS}. Empty if the repository has no top-level table of contents
+   *         or the walk failed.
    */
   @NonNull
   @ReturnsMutableCopy

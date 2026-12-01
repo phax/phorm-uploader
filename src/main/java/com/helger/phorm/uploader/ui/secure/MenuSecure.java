@@ -87,7 +87,8 @@ public final class MenuSecure
     aMenuTree.createRootItem (new PageSecureSchematronWizard (CMenuSecure.MENU_PUBLISH_SCHEMATRON))
              .setDisplayFilter (aFilterUploader);
 
-    // The status of a VES can be read by every user, the changes inside the page need the role "uploader"
+    // The status of a VES can be read by every user, the changes inside the page need the role
+    // "uploader"
     aMenuTree.createRootItem (new PageSecureVesStatus (CMenuSecure.MENU_VES_STATUS));
 
     // The state of phorm can be read by every user, the reload needs the role "publisher"
@@ -98,8 +99,7 @@ public final class MenuSecure
       final IMenuItemPage aAccount = aMenuTree.createRootItem (new BasePageShowChildren <> (CMenuSecure.MENU_ACCOUNT,
                                                                                             _getMLT (EMenuText.ACCOUNT),
                                                                                             aMenuTree));
-      aMenuTree.createItem (aAccount,
-                            new BasePageSecurityChangePassword <> (CMenuSecure.MENU_ACCOUNT_CHANGE_PASSWORD));
+      aMenuTree.createItem (aAccount, new BasePageSecurityChangePassword <> (CMenuSecure.MENU_ACCOUNT_CHANGE_PASSWORD));
     }
 
     // Administration
@@ -194,21 +194,29 @@ public final class MenuSecure
                                                                                       EWebPageText.PAGE_NAME_SYSINFO.getAsMLT (),
                                                                                       aMenuTree))
                                             .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoCACerts <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_CACERTS))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoCACerts <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_CACERTS))
              .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoEnvironmentVariables <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_ENVVARS))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoEnvironmentVariables <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_ENVVARS))
              .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoNetwork <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_NETWORK))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoNetwork <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_NETWORK))
              .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoRequest <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_REQUEST))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoRequest <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_REQUEST))
              .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoSecurity <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_SECURITY))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoSecurity <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_SECURITY))
              .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoSystemProperties <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_SYSPROPS))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoSystemProperties <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_SYSPROPS))
              .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoThirdPartyLibraries <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_THIRDPARTYLIBS))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoThirdPartyLibraries <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_THIRDPARTYLIBS))
              .setDisplayFilter (aFilter);
-    aMenuTree.createItem (aSysInfo, new BasePageSysInfoThreads <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_THREADS))
+    aMenuTree.createItem (aSysInfo,
+                          new BasePageSysInfoThreads <> (BootstrapPagesMenuConfigurator.MENU_ADMIN_SYSINFO_THREADS))
              .setDisplayFilter (aFilter);
   }
 }

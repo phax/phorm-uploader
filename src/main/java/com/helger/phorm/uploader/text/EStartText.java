@@ -37,18 +37,14 @@ import com.helger.text.util.TextHelper;
 @Translatable
 public enum EStartText implements IHasDisplayTextWithArgs
 {
-  PAGE_NAME ("Start",
-             "Start"),
+  PAGE_NAME ("Start", "Start"),
   WARN_DEFAULT_PASSWORD_PRE ("Sie verwenden das Standardpasswort des Administrators. Bitte ",
                              "You are using the default password of the administrator. Please "),
-  LINK_CHANGE_PASSWORD ("ändern Sie das Passwort",
-                        "change the password"),
-  WARN_DEFAULT_PASSWORD_POST (" jetzt.",
-                              " now."),
+  LINK_CHANGE_PASSWORD ("ändern Sie das Passwort", "change the password"),
+  WARN_DEFAULT_PASSWORD_POST (" jetzt.", " now."),
   WELCOME ("Willkommen beim phorm-uploader. Dies ist die Startseite der gesicherten Anwendung.",
            "Welcome to the phorm-uploader. This is the start page of the secure application."),
-  LINK_DETAILS ("Details",
-                "details");
+  LINK_DETAILS ("Details", "details");
 
   private final IMultilingualText m_aTP;
 

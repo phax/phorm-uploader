@@ -59,8 +59,7 @@ public abstract class AbstractAppWebPage extends AbstractBootstrapWebPage <WebPa
    */
   public AbstractAppWebPage (@NonNull @Nonempty final String sID, @NonNull final IHasDisplayTextWithArgs aName)
   {
-    super (sID,
-           TextHelper.create_DE_EN (aName.getDisplayText (TextHelper.DE), aName.getDisplayText (TextHelper.EN)));
+    super (sID, TextHelper.create_DE_EN (aName.getDisplayText (TextHelper.DE), aName.getDisplayText (TextHelper.EN)));
   }
 
   /**
@@ -218,8 +217,7 @@ public abstract class AbstractAppWebPage extends AbstractBootstrapWebPage <WebPa
     if (getCSRFHandler ().checkCSRFNonce (aWPEC).isBreak ())
     {
       AuditHelper.onAuditExecuteFailure ("csrf-check", getID ());
-      aWPEC.getNodeList ()
-           .addChild (error (EAppPageText.ERR_CSRF.getDisplayText (aWPEC.getDisplayLocale ())));
+      aWPEC.getNodeList ().addChild (error (EAppPageText.ERR_CSRF.getDisplayText (aWPEC.getDisplayLocale ())));
       return false;
     }
     return true;

@@ -45,10 +45,10 @@ import com.helger.photon.security.mgr.PhotonSecurityManager;
  * <li>the repository configuration was read and at least one repository is open, and</li>
  * <li>the user data and the audit data of ph-oton are usable.</li>
  * </ul>
- * The reachability of phorm and the writability of single repositories are deliberately not part
- * of it: the uploader works without phorm, and these states are shown on the status pages. The
- * checks are cheap (no network access, no repository access) and run in a separate thread with a
- * time limit, so that a readiness request never blocks an HTTP thread indefinitely.
+ * The reachability of phorm and the writability of single repositories are deliberately not part of
+ * it: the uploader works without phorm, and these states are shown on the status pages. The checks
+ * are cheap (no network access, no repository access) and run in a separate thread with a time
+ * limit, so that a readiness request never blocks an HTTP thread indefinitely.
  *
  * @author Philip Helger
  */
@@ -159,6 +159,6 @@ public final class AppReadiness
    */
   public static boolean isReady ()
   {
-    return runWithTimeout ( () -> Boolean.valueOf (areAllChecksSuccessful ()), AppSettings.getReadyTimeout ());
+    return runWithTimeout (() -> Boolean.valueOf (areAllChecksSuccessful ()), AppSettings.getReadyTimeout ());
   }
 }

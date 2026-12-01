@@ -41,9 +41,9 @@ public final class WizardResult
   private final ICommonsList <WizardStepResult> m_aSteps;
 
   WizardResult (@NonNull final EWizardOutcome eOutcome,
-                   @NonNull final LocalizedMessage aMessage,
-                   @NonNull final WizardPlan aPlan,
-                   @NonNull final ICommonsList <WizardStepResult> aSteps)
+                @NonNull final LocalizedMessage aMessage,
+                @NonNull final WizardPlan aPlan,
+                @NonNull final ICommonsList <WizardStepResult> aSteps)
   {
     ValueEnforcer.notNull (eOutcome, "Outcome");
     ValueEnforcer.notNull (aMessage, "Message");

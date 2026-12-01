@@ -37,10 +37,8 @@ import com.helger.text.util.TextHelper;
 @Translatable
 public enum EMenuText implements IHasDisplayTextWithArgs
 {
-  ACCOUNT ("Konto",
-           "Account"),
-  ADMINISTRATION ("Administration",
-                  "Administration");
+  ACCOUNT ("Konto", "Account"),
+  ADMINISTRATION ("Administration", "Administration");
 
   private final IMultilingualText m_aTP;
 

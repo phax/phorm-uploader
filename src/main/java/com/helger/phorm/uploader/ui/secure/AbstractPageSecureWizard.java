@@ -63,9 +63,9 @@ import com.helger.web.scope.mgr.WebScopeManager;
 import com.helger.xml.microdom.MicroQName;
 
 /**
- * The shared parts of the publishing wizards (XSD and Schematron/XSLT): the file that is kept in the
- * session between the check and the publish, the display of the check and of the result, and the
- * selection of the writable repositories.
+ * The shared parts of the publishing wizards (XSD and Schematron/XSLT): the file that is kept in
+ * the session between the check and the publish, the display of the check and of the result, and
+ * the selection of the writable repositories.
  *
  * @author Philip Helger
  */
@@ -132,7 +132,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
   protected final WizardDraft getDraft ()
   {
     final ISessionWebScope aSessionScope = WebScopeManager.getSessionScope (false);
-    if (aSessionScope != null && aSessionScope.attrs ().getValue (_getSessionAttrName ()) instanceof final WizardDraft aDraft)
+    if (aSessionScope != null &&
+        aSessionScope.attrs ().getValue (_getSessionAttrName ()) instanceof final WizardDraft aDraft)
     {
       // Never use the file of somebody else
       if (StringHelper.isEmpty (aDraft.m_sUserID) || aDraft.m_sUserID.equals (getCurrentUserID ()))
@@ -173,7 +174,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
    */
   @Nullable
   protected final ICommonsList <RepositoryEntry> getWritableRepositoriesOrShowError (@NonNull final WebPageExecutionContext aWPEC,
-                                                                                       @NonNull final IHasDisplayTextWithArgs aRoleError)
+                                                                                     @NonNull final IHasDisplayTextWithArgs aRoleError)
   {
     final HCNodeList aNodeList = aWPEC.getNodeList ();
     final Locale aDisplayLocale = aWPEC.getDisplayLocale ();
@@ -189,10 +190,13 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                                                        .getLoadResult ()
                                                                        .getAllEntries ()
                                                                        .getAll (x -> x.isOpen () &&
-                                                                                     x.getWritable () != ERepositoryAccess.NO);
+                                                                                     x.getWritable () !=
+                                                                                                    ERepositoryAccess.NO);
     if (aWritable.isEmpty ())
     {
-      aNodeList.addChild (warnWithRepositoriesLink (aWPEC, EWizardText.WARN_NO_WRITABLE_REPOSITORY_BEFORE, EWizardText.WARN_NO_WRITABLE_REPOSITORY_AFTER));
+      aNodeList.addChild (warnWithRepositoriesLink (aWPEC,
+                                                    EWizardText.WARN_NO_WRITABLE_REPOSITORY_BEFORE,
+                                                    EWizardText.WARN_NO_WRITABLE_REPOSITORY_AFTER));
       return null;
     }
     return aWritable;
@@ -229,8 +233,9 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
       {
         ++nStep;
         aTable.addBodyRow ()
-              .addCells ((aItem.isVES () ? EWizardText.PLAN_STEP_VES : EWizardText.PLAN_STEP_RESOURCE).getDisplayTextWithArgs (aDisplayLocale,
-                                                                                                                              Integer.toString (nStep)),
+              .addCells ((aItem.isVES () ? EWizardText.PLAN_STEP_VES : EWizardText.PLAN_STEP_RESOURCE)
+                                                                                                      .getDisplayTextWithArgs (aDisplayLocale,
+                                                                                                                               Integer.toString (nStep)),
                          aItem.getCoordinate () + " " + aItem.getFileExt (),
                          EWizardText.PLAN_SIZE.getDisplayTextWithArgs (aDisplayLocale,
                                                                        Long.toString (aItem.getSize ())),
@@ -294,8 +299,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
   }
 
   /**
-   * Get the file of the wizard: a newly selected file replaces the one of the session, else the
-   * one of the session is used.
+   * Get the file of the wizard: a newly selected file replaces the one of the session, else the one
+   * of the session is used.
    *
    * @param aWPEC
    *        The context. May not be <code>null</code>.
@@ -387,8 +392,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
       return null;
     }
     final WizardResult aResult = aCommitFunction.apply (Boolean.valueOf (aWPEC.params ()
-                                                                               .isCheckBoxChecked (PARAM_CONFIRM,
-                                                                                                   false)));
+                                                                              .isCheckBoxChecked (PARAM_CONFIRM,
+                                                                                                  false)));
     showResult (aWPEC, aActionNodes, aResult);
     if (aResult.getOutcome ().isSuccess ())
       clearDraft ();
@@ -430,7 +435,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
         for (final String sVESID : RepositoryRegistry.getInstance ()
                                                      .withReadAccess (sRepoID, BaseVESCandidates::getVESIDs))
         {
-          aDataList.addChild (new HCOption ().setValue (sVESID).setLabel (EWizardText.OPTION_THIS_REPOSITORY.getDisplayText (aDisplayLocale)));
+          aDataList.addChild (new HCOption ().setValue (sVESID)
+                                             .setLabel (EWizardText.OPTION_THIS_REPOSITORY.getDisplayText (aDisplayLocale)));
           ++nSuggestions;
         }
       }
@@ -458,7 +464,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
         sHelp += " " + EWizardText.HELP_BASE_VES_BOTH.getDisplayText (aDisplayLocale);
       }
       else
-        sHelp += " " + EWizardText.HELP_BASE_VES_UNAVAILABLE.getDisplayTextWithArgs (aDisplayLocale, aList.getMessage ());
+        sHelp += " " +
+                 EWizardText.HELP_BASE_VES_UNAVAILABLE.getDisplayTextWithArgs (aDisplayLocale, aList.getMessage ());
     }
     else
       sHelp += " " + EWizardText.HELP_BASE_VES_NOT_CONFIGURED.getDisplayText (aDisplayLocale);

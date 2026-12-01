@@ -25,9 +25,10 @@ import com.helger.annotation.concurrent.Immutable;
  * The input of the wizard "Publish Schematron / XSLT": a Schematron (<code>.sch</code>), a ZIP with
  * a Schematron and the files it includes (<code>.zip</code>) or an XSLT (<code>.xslt</code>,
  * <code>.xsl</code>), the mode, the engine, and the data of the VES that is generated for it. The
- * resource is stored as <code>&lt;group&gt;:&lt;resource artifact&gt;:&lt;resource version&gt;</code>,
- * the VES as <code>&lt;group&gt;:&lt;artifact&gt;:&lt;version&gt;</code>. All texts are trimmed;
- * empty texts are <code>null</code>.
+ * resource is stored as
+ * <code>&lt;group&gt;:&lt;resource artifact&gt;:&lt;resource version&gt;</code>, the VES as
+ * <code>&lt;group&gt;:&lt;artifact&gt;:&lt;version&gt;</code>. All texts are trimmed; empty texts
+ * are <code>null</code>.
  *
  * @author Philip Helger
  */

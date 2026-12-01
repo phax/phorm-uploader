@@ -92,11 +92,13 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
     UnifiedResponseDefaultSettings.setAllowMimeSniffing (false);
     UnifiedResponseDefaultSettings.setXFrameOptions (EXFrameOptionType.DENY, null);
     UnifiedResponseDefaultSettings.setReferrerPolicy (EHttpReferrerPolicy.SAME_ORIGIN);
-    // The default HSTS header of ph-oton is sent even for plain HTTP; the SecurityHeadersFilter sends
+    // The default HSTS header of ph-oton is sent even for plain HTTP; the SecurityHeadersFilter
+    // sends
     // it for HTTPS requests only and only if enabled in the configuration
     UnifiedResponseDefaultSettings.removeStrictTransportSecurity ();
 
-    // Limit the size of a request with uploads, before the content is processed: one file per upload
+    // Limit the size of a request with uploads, before the content is processed: one file per
+    // upload
     // page and up to MAX_VALIDATE_FILES files on the validate page, plus some space for the form
     // fields. The size of a single file is checked by the pages.
     RequestMultipartHelper.setMaxRequestSize (AppSettings.getUploadMaxSize () * AppSettings.MAX_VALIDATE_FILES +
@@ -216,7 +218,8 @@ public final class AppWebAppListener extends WebAppListenerBootstrap
                                                CApp.USERGROUP_VIEWERS_CUSTOMATTRS);
     aUserGroupMgr.assignRoleToUserGroup (CApp.USERGROUP_VIEWERS_ID, CApp.ROLE_VIEWER_ID);
 
-    // Also checked for an existing administrator user, because the password may never have been changed
+    // Also checked for an existing administrator user, because the password may never have been
+    // changed
     final boolean bDefaultPassword = aUserMgr.areUserIDAndPasswordValid (CApp.USER_ADMINISTRATOR_ID,
                                                                          CApp.USER_ADMINISTRATOR_PASSWORD);
     if (shouldRefuseStart (bDefaultPassword,

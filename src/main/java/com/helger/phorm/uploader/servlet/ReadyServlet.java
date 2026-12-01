@@ -21,8 +21,8 @@ import com.helger.xservlet.AbstractXServlet;
 
 /**
  * The servlet to answer the readiness check: HTTP 200 and <code>{"ready":true}</code> if the
- * application can currently serve requests, HTTP 503 and <code>{"ready":false}</code> otherwise.
- * It needs no authentication and does not disclose why the application is not ready.
+ * application can currently serve requests, HTTP 503 and <code>{"ready":false}</code> otherwise. It
+ * needs no authentication and does not disclose why the application is not ready.
  *
  * @author Philip Helger
  * @see AppReadiness

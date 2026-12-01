@@ -771,7 +771,9 @@ public final class VesStatusService
       if (nSize > m_nMaxSize)
         ret = _result (eOp,
                        EVesStatusOutcome.TOO_LARGE,
-                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Long.toString (nSize), Long.toString (m_nMaxSize)),
+                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                            Long.toString (nSize),
+                                            Long.toString (m_nMaxSize)),
                        sRepositoryID,
                        null,
                        aDetails);
@@ -802,7 +804,9 @@ public final class VesStatusService
       if (ret == null && aContent.length > m_nMaxSize)
         ret = _result (eOp,
                        EVesStatusOutcome.TOO_LARGE,
-                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE, Integer.toString (aContent.length), Long.toString (m_nMaxSize)),
+                       LocalizedMessage.of (ECommonText.FILE_TOO_LARGE,
+                                            Integer.toString (aContent.length),
+                                            Long.toString (m_nMaxSize)),
                        sRepositoryID,
                        null,
                        aDetails);

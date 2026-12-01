@@ -38,11 +38,11 @@ public final class WizardPlanItem
   private final EWizardItemState m_eState;
 
   WizardPlanItem (final boolean bVES,
-                     @NonNull @Nonempty final String sCoordinate,
-                     @NonNull @Nonempty final String sFileExt,
-                     final long nSize,
-                     @NonNull @Nonempty final String sSha256,
-                     @NonNull final EWizardItemState eState)
+                  @NonNull @Nonempty final String sCoordinate,
+                  @NonNull @Nonempty final String sFileExt,
+                  final long nSize,
+                  @NonNull @Nonempty final String sSha256,
+                  @NonNull final EWizardItemState eState)
   {
     ValueEnforcer.notEmpty (sCoordinate, "Coordinate");
     ValueEnforcer.notEmpty (sFileExt, "FileExt");

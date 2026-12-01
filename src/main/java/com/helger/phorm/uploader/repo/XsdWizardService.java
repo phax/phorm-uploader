@@ -368,9 +368,10 @@ public final class XsdWizardService
             LOGGER.warn ("Failed to check the generated VES: " + ex.getClass ().getName () + " - " + ex.getMessage ());
             aErrors.add (LocalizedMessage.of (EWizardMessageText.GENERATED_VES_NOT_CHECKED_EX,
                                               ex.getClass ().getSimpleName () +
-                                                                                (ex.getMessage () == null ? ""
-                                                                                                          : " - " +
-                                                                                                            ex.getMessage ())));
+                                                                                               (ex.getMessage () == null
+                                                                                                                         ? ""
+                                                                                                                         : " - " +
+                                                                                                                           ex.getMessage ())));
           }
 
           if (aErrors.isEmpty ())

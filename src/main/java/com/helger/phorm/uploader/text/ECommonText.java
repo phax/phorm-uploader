@@ -40,9 +40,11 @@ public enum ECommonText implements IHasDisplayTextWithArgs
   YES ("Ja", "Yes"),
   NO ("Nein", "No"),
   NONE ("Keine", "None"),
-  FILE_TOO_LARGE ("Die Datei hat {0} Bytes, erlaubt sind höchstens {1} Bytes", "The file has {0} bytes but at most {1} bytes are allowed"),
+  FILE_TOO_LARGE ("Die Datei hat {0} Bytes, erlaubt sind höchstens {1} Bytes",
+                  "The file has {0} bytes but at most {1} bytes are allowed"),
   FILE_NOT_READ ("Die Datei konnte nicht gelesen werden", "The file could not be read"),
-  FILE_NO_EXTENSION ("Die Datei hat keine Dateiendung, daher gibt es keine Prüfung dafür", "The file has no file extension, so there is no check for it");
+  FILE_NO_EXTENSION ("Die Datei hat keine Dateiendung, daher gibt es keine Prüfung dafür",
+                     "The file has no file extension, so there is no check for it");
 
   private final IMultilingualText m_aTP;
 

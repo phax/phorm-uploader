@@ -193,8 +193,7 @@ public final class VesStatusInfo
 
   /**
    * @return A warning in English if the status file cannot be read as a VES status, or if its hash
-   *         value does not match its content or could not be verified, otherwise
-   *         <code>null</code>.
+   *         value does not match its content or could not be verified, otherwise <code>null</code>.
    */
   @Nullable
   public String getWarning ()

@@ -49,8 +49,8 @@ public final class RepositoryProbeResult
 
   /**
    * @return {@link ERepositoryAccess#YES} if the repository was read successfully,
-   *         {@link ERepositoryAccess#NO} if it could not be read and {@link ERepositoryAccess#UNKNOWN}
-   *         if the probe is not possible for this repository.
+   *         {@link ERepositoryAccess#NO} if it could not be read and
+   *         {@link ERepositoryAccess#UNKNOWN} if the probe is not possible for this repository.
    */
   @NonNull
   public ERepositoryAccess getReadable ()

@@ -26,7 +26,8 @@ import com.helger.base.enforce.ValueEnforcer;
 
 /**
  * The resolution of the pseudo versions of a VES in a repository, as the ph-scuba CLI commands
- * <code>ves latest</code>, <code>ves latest-release</code> and <code>ves latest-active</code> do it.
+ * <code>ves latest</code>, <code>ves latest-release</code> and <code>ves latest-active</code> do
+ * it.
  *
  * @author Philip Helger
  */

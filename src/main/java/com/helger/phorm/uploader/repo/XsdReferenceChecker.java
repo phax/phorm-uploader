@@ -51,9 +51,9 @@ import com.helger.phorm.uploader.text.LocalizedMessage;
  * <code>import</code> with a <code>schemaLocation</code>, <code>redefine</code> and
  * <code>override</code>). phive resolves them only within the ZIP of the resource (type
  * <code>zip</code>), for a single XSD (type <code>xsd</code>) not at all. A reference that is not
- * resolved there would be looked up elsewhere (file system, network) by the XML Schema processor
- * - the uploader must not do that, and a VES that depends on it is no good rule set. The XML
- * Schemas are only parsed, nothing is loaded from outside.
+ * resolved there would be looked up elsewhere (file system, network) by the XML Schema processor -
+ * the uploader must not do that, and a VES that depends on it is no good rule set. The XML Schemas
+ * are only parsed, nothing is loaded from outside.
  *
  * @author Philip Helger
  */
@@ -66,7 +66,8 @@ final class XsdReferenceChecker
   {}
 
   /**
-   * Parse an XML document (XML Schema, XSLT) safely: no external entities and no external DTD are loaded.
+   * Parse an XML document (XML Schema, XSLT) safely: no external entities and no external DTD are
+   * loaded.
    *
    * @param aIS
    *        The XML to parse. May not be <code>null</code>.
@@ -147,9 +148,9 @@ final class XsdReferenceChecker
   }
 
   /**
-   * Check that all XML Schemas that are reachable from the main XML Schema only reference other
-   * XML Schemas inside the ZIP. The path is resolved relative to the referencing XML Schema, like
-   * phive does.
+   * Check that all XML Schemas that are reachable from the main XML Schema only reference other XML
+   * Schemas inside the ZIP. The path is resolved relative to the referencing XML Schema, like phive
+   * does.
    *
    * @param aZip
    *        The ZIP content. May not be <code>null</code>.

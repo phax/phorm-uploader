@@ -133,8 +133,8 @@ public final class AppSettings
   public static final int DEFAULT_ZIP_MAX_ENTRY_COUNT = 10_000;
 
   /**
-   * @return The maximum number of bytes of all entries of an uploaded ZIP together. Defaults to
-   *         50 MB, like the default of phive when it loads the ZIP. Values &le; 0 are ignored.
+   * @return The maximum number of bytes of all entries of an uploaded ZIP together. Defaults to 50
+   *         MB, like the default of phive when it loads the ZIP. Values &le; 0 are ignored.
    */
   public static long getUploadZipMaxUnzippedSize ()
   {

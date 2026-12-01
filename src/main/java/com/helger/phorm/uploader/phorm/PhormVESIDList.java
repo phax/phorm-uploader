@@ -124,8 +124,8 @@ public final class PhormVESIDList
   }
 
   /**
-   * @return The VESIDs that are built into phorm (not loaded from an external repository), also
-   *         the deprecated ones.
+   * @return The VESIDs that are built into phorm (not loaded from an external repository), also the
+   *         deprecated ones.
    */
   @NonNull
   @ReturnsMutableCopy

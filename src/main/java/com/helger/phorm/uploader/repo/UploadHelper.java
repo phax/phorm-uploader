@@ -52,9 +52,8 @@ public final class UploadHelper
    * @param sFileName
    *        The file name, may contain a path. May be <code>null</code>.
    * @return The file extension in lower case including the leading dot or <code>null</code> if the
-   *         file name has no extension. The extension is lower case, because the content checks
-   *         are selected case insensitive and a VES refers to its resources with lower case
-   *         extensions.
+   *         file name has no extension. The extension is lower case, because the content checks are
+   *         selected case insensitive and a VES refers to its resources with lower case extensions.
    */
   @Nullable
   public static String getFileExt (@Nullable final String sFileName)
@@ -105,8 +104,8 @@ public final class UploadHelper
    *        <code>null</code>.
    * @return The parsed coordinate. Never <code>null</code>.
    * @throws IllegalArgumentException
-   *         (a {@link LocalizedIllegalArgumentException}) with a message that can be shown to the user, if the coordinate cannot be parsed or has
-   *         a pseudo version.
+   *         (a {@link LocalizedIllegalArgumentException}) with a message that can be shown to the
+   *         user, if the coordinate cannot be parsed or has a pseudo version.
    */
   @NonNull
   public static DVRCoordinate parseStaticCoordinate (@Nullable final String sCoordinate)
@@ -123,8 +122,7 @@ public final class UploadHelper
       throw new LocalizedIllegalArgumentException (LocalizedMessage.of (EUploadText.COORD_INVALID, sCoordinate));
     }
     if (!ret.getVersionObj ().isStaticVersion ())
-      throw new LocalizedIllegalArgumentException (LocalizedMessage.of (EUploadText.COORD_PSEUDO_VERSION,
-                                                                        sCoordinate));
+      throw new LocalizedIllegalArgumentException (LocalizedMessage.of (EUploadText.COORD_PSEUDO_VERSION, sCoordinate));
     return ret;
   }
 }

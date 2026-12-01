@@ -54,7 +54,9 @@ public final class RepositoryBrowser
 {
   /** The file extension of VES files */
   public static final String FILE_EXT_VES = ".ves";
-  /** The file extension of VES status files (same value as <code>VESLoader.FILE_EXT_STATUS</code>) */
+  /**
+   * The file extension of VES status files (same value as <code>VESLoader.FILE_EXT_STATUS</code>)
+   */
   public static final String FILE_EXT_STATUS = ".status";
 
   private static final Logger LOGGER = LoggerFactory.getLogger (RepositoryBrowser.class);

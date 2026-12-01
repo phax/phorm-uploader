@@ -38,8 +38,8 @@ public final class WizardStepResult
   private final LocalizedMessage m_aMessage;
 
   WizardStepResult (@NonNull final WizardPlanItem aItem,
-                       @NonNull final EWizardStepState eState,
-                       @Nullable final LocalizedMessage aMessage)
+                    @NonNull final EWizardStepState eState,
+                    @Nullable final LocalizedMessage aMessage)
   {
     ValueEnforcer.notNull (aItem, "Item");
     ValueEnforcer.notNull (eState, "State");

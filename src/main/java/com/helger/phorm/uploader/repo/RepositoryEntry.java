@@ -141,8 +141,8 @@ public final class RepositoryEntry
    * @return {@link ERepositoryAccess#YES} only if writing is configured and possible,
    *         {@link ERepositoryAccess#NO} if it is not configured or not possible and
    *         {@link ERepositoryAccess#UNKNOWN} if it is configured but cannot be verified without
-   *         accessing the network. This is never {@link ERepositoryAccess#YES} for a repository that
-   *         could not be opened.
+   *         accessing the network. This is never {@link ERepositoryAccess#YES} for a repository
+   *         that could not be opened.
    */
   @NonNull
   public ERepositoryAccess getWritable ()

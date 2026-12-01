@@ -127,7 +127,7 @@ public enum EWizardMessageText implements IHasDisplayTextWithArgs
                       "The main XML Schema ''{0}'' must have the file extension .xsd"),
   XSD_ZIP_INFO ("Die ZIP-Datei hat {0} Einträge, entpackt {1} Bytes; alle Verweise der XML-Schemas werden innerhalb der ZIP-Datei aufgelöst",
                 "The ZIP has {0} entries, {1} bytes unzipped; all references of the XML Schemas are resolved inside the ZIP"),
-  XSD_ZIP_MACOSX_IGNORED ("{0} Einträge des Ordners __MACOSX/ (Metadaten von macOS) wurden ignoriert",
+  ZIP_MACOSX_IGNORED ("{0} Einträge des Ordners __MACOSX/ (Metadaten von macOS) wurden ignoriert",
                           "{0} entries of the folder __MACOSX/ (macOS metadata) were ignored"),
   XSD_FILE_EXT ("Die Dateiendung muss .xsd (ein einzelnes XML-Schema) oder .zip (XML-Schemas mit allen Dateien, die sie einbinden oder importieren) sein",
                 "The file extension must be .xsd (a single XML Schema) or .zip (XML Schemas with all the files they include or import)"),

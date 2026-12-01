@@ -724,6 +724,8 @@ public final class SchematronWizardServiceTest
                                                               "not a Schematron")));
     assertTrue (aPlan.isOK (), _errors (aPlan));
     assertEquals ("sub/only.sch", aPlan.getMain ());
+    assertTrue (aPlan.getAllInfos ().toString ().contains ("1 entries of the folder __MACOSX/"),
+                aPlan.getAllInfos ().toString ());
   }
 
   @Test

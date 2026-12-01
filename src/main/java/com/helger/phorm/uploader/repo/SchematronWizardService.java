@@ -405,6 +405,9 @@ public final class SchematronWizardService
                                      Integer.toString (aZip.getEntryCount ()),
                                      Long.toString (aZip.getTotalUncompressedBytes ()),
                                      aMainOut[0]));
+    if (aRequest.getIgnoredZipEntryCount () > 0)
+      aInfos.add (LocalizedMessage.of (EWizardMessageText.ZIP_MACOSX_IGNORED,
+                                       Integer.toString (aRequest.getIgnoredZipEntryCount ())));
     return SchematronZipResolver.getSchematronAsBytes (aSchema);
   }
 

@@ -19,7 +19,6 @@ package com.helger.phorm.uploader.repo;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.Immutable;
 
 /**
@@ -35,8 +34,6 @@ import com.helger.annotation.concurrent.Immutable;
 @Immutable
 public final class XsdWizardRequest extends AbstractWizardRequest
 {
-  private final int m_nIgnoredZipEntries;
-
   /**
    * Constructor
    *
@@ -105,18 +102,6 @@ public final class XsdWizardRequest extends AbstractWizardRequest
            sMain,
            sFileName,
            aContent);
-    m_nIgnoredZipEntries = ".zip".equals (UploadHelper.getFileExt (sFileName)) ? ZipHelper.countIgnoredEntries (aContent)
-                                                                                : 0;
-  }
-
-  /**
-   * @return The number of entries of the folder <code>__MACOSX/</code> in the uploaded ZIP, they are
-   *         ignored. 0 for anything else.
-   */
-  @Nonnegative
-  public int getIgnoredZipEntryCount ()
-  {
-    return m_nIgnoredZipEntries;
   }
 
   @Override

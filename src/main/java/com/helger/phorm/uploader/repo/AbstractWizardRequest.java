@@ -22,6 +22,7 @@ import java.util.Locale;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.Nonnegative;
 import com.helger.annotation.style.ReturnsMutableObject;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.string.StringHelper;
@@ -51,6 +52,7 @@ public abstract class AbstractWizardRequest
   private final String m_sMain;
   private final String m_sFileName;
   private final byte [] m_aContent;
+  private final int m_nIgnoredZipEntries;
 
   @Nullable
   private static String _trim (@Nullable final String s)
@@ -128,6 +130,18 @@ public abstract class AbstractWizardRequest
     m_sMain = _trim (sMain);
     m_sFileName = _trim (sFileName);
     m_aContent = aContent;
+    m_nIgnoredZipEntries = ".zip".equals (UploadHelper.getFileExt (m_sFileName)) ? ZipHelper.countIgnoredEntries (aContent)
+                                                                                  : 0;
+  }
+
+  /**
+   * @return The number of entries of the folder <code>__MACOSX/</code> in the uploaded ZIP (metadata
+   *         that macOS adds), they are ignored. 0 for anything else.
+   */
+  @Nonnegative
+  public final int getIgnoredZipEntryCount ()
+  {
+    return m_nIgnoredZipEntries;
   }
 
   @Nullable

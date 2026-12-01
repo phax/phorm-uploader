@@ -4,11 +4,10 @@ zz
 
 *.iml
 *.pmd
-
-.settings/ 
-target/
+private-*.properties
 
 .claude/
-
+.settings/ 
 # Application data created when running locally (ph-oton data path)
 generated/
+target/

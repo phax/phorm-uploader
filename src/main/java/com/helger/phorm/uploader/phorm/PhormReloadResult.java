@@ -22,6 +22,7 @@ import java.util.Locale;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.Nonnegative;
 import com.helger.annotation.concurrent.Immutable;
 import com.helger.annotation.style.ReturnsMutableCopy;
 import com.helger.base.enforce.ValueEnforcer;
@@ -104,6 +105,12 @@ public final class PhormReloadResult
     return m_aAdded.getClone ();
   }
 
+  @Nonnegative
+  public int getAddedCount ()
+  {
+    return m_aAdded.size ();
+  }
+
   /**
    * @return The VESIDs that are gone after the reload.
    */
@@ -114,6 +121,12 @@ public final class PhormReloadResult
     return m_aRemoved.getClone ();
   }
 
+  @Nonnegative
+  public int getRemovedCount ()
+  {
+    return m_aRemoved.size ();
+  }
+
   /**
    * @return The error texts reported by phorm.
    */
@@ -122,6 +135,12 @@ public final class PhormReloadResult
   public ICommonsList <String> getAllErrors ()
   {
     return m_aErrors.getClone ();
+  }
+
+  @Nonnegative
+  public int getErrorCount ()
+  {
+    return m_aErrors.size ();
   }
 
   @NonNull

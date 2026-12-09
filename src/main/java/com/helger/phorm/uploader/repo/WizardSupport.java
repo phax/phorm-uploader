@@ -46,7 +46,7 @@ import com.helger.phorm.uploader.phorm.PhormRequirementResolver;
 import com.helger.phorm.uploader.text.EWizardMessageText;
 import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
-import com.helger.scuba.phive.codelists.SPDXHelper;
+import com.helger.scuba.phive.codelists.SpdxHelper;
 import com.helger.security.messagedigest.EMessageDigestAlgorithm;
 
 /**
@@ -345,11 +345,11 @@ final class WizardSupport
     final String sLicenseSpdxID = aRequest.getLicenseSpdxID ();
     if (sLicenseSpdxID != null && sLicenseName == null)
     {
-      sLicenseName = SPDXHelper.getSpdxNameOfID (sLicenseSpdxID);
+      sLicenseName = SpdxHelper.getSpdxNameOfID (sLicenseSpdxID);
       if (sLicenseName == null)
         aErrors.add (LocalizedMessage.of (EWizardMessageText.SPDX_UNKNOWN,
                                           sLicenseSpdxID,
-                                          SPDXHelper.getListVersion ()));
+                                          SpdxHelper.getListVersion ()));
     }
     if (sLicenseName != null)
     {
@@ -434,8 +434,8 @@ final class WizardSupport
         continue;
       }
 
-      final byte [] aContent = aItem.isVES () ? aPlan.getVesXml ().getBytes (StandardCharsets.UTF_8) : aPlan
-                                                                                                            .getResourceBytes ();
+      final byte [] aContent = aItem.isVES () ? aPlan.getVesXml ().getBytes (StandardCharsets.UTF_8)
+                                              : aPlan.getResourceBytes ();
       // The upload service checks the size, hash, WORM policy and content again and audits
       final UploadResult aResult = aUploadService.upload (new UploadRequest (aEntry.getID (),
                                                                              aItem.getCoordinate (),

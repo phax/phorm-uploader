@@ -28,16 +28,16 @@ import com.helger.base.string.StringHelper;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
 import com.helger.io.resource.ClassPathResource;
-import com.helger.scuba.phive.codelists.SPDXHelper;
+import com.helger.scuba.phive.codelists.SpdxHelper;
 import com.helger.xml.microdom.IMicroDocument;
 import com.helger.xml.microdom.IMicroElement;
 import com.helger.xml.microdom.serialize.MicroReader;
 
 /**
- * Provides all SPDX license IDs with their names, to fill a selection list. The
- * {@link SPDXHelper} of ph-scuba validates a single ID but cannot list them, so the list that it
- * contains is read here as well. If that resource cannot be read, the list is empty and the
- * selection offers no license (the problem is logged).
+ * Provides all SPDX license IDs with their names, to fill a selection list. The {@link SpdxHelper}
+ * of ph-scuba validates a single ID but cannot list them, so the list that it contains is read here
+ * as well. If that resource cannot be read, the list is empty and the selection offers no license
+ * (the problem is logged).
  *
  * @author Philip Helger
  */
@@ -60,7 +60,7 @@ public final class SpdxLicenses
     try
     {
       final IMicroDocument aDoc = MicroReader.readMicroXML (new ClassPathResource (RESOURCE_PATH,
-                                                                                   SPDXHelper.class.getClassLoader ()));
+                                                                                   SpdxHelper.class.getClassLoader ()));
       if (aDoc == null || aDoc.getDocumentElement () == null)
         LOGGER.warn ("Failed to read the SPDX license list '" + RESOURCE_PATH + "'");
       else

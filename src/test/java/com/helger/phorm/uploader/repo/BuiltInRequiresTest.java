@@ -32,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
 import com.helger.config.ConfigFactory;
 import com.helger.diagnostics.error.list.ErrorList;
 import com.helger.diver.api.coord.DVRCoordinate;
@@ -42,6 +43,7 @@ import com.helger.phive.ves.v10.VesType;
 import com.helger.phorm.client.PhormClient;
 import com.helger.phorm.uploader.phorm.FakePhorm;
 import com.helger.phorm.uploader.phorm.PhormService;
+import com.helger.scuba.api.spi.IUploadContainerContext;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -78,7 +80,8 @@ public final class BuiltInRequiresTest
     TestRepositories.copyExampleRepository (m_aRepoDir);
     final Path aConfig = m_aTempDir.resolve ("repositories.xml");
     TestRepositories.writeConfig (aConfig, REPO, m_aRepoDir, true);
-    m_aRegistry = new RepositoryRegistry (RepositoryLoader.load (aConfig.toString (), ConfigFactory.getDefaultConfig ()),
+    m_aRegistry = new RepositoryRegistry (RepositoryLoader.load (aConfig.toString (),
+                                                                 ConfigFactory.getDefaultConfig ()),
                                           () -> RepositoryLoader.load (aConfig.toString (),
                                                                        ConfigFactory.getDefaultConfig ()));
   }
@@ -147,29 +150,35 @@ public final class BuiltInRequiresTest
     assertEquals ("invoice", aVes.getRequires ().getArtifactId ());
 
     // The content check of the stored VES: only with the resolver backed by phorm
-    final IRepoStorageWithToc aStorage = m_aRegistry.getLoadResult ().getEntryOfID (REPO).getStorage ().getRepoStorage ();
+    final IRepoStorageWithToc aStorage = m_aRegistry.getLoadResult ()
+                                                    .getEntryOfID (REPO)
+                                                    .getStorage ()
+                                                    .getRepoStorage ();
     assertTrue (aStorage.exists (RepoStorageKeyOfArtefact.of (DVRCoordinate.parseOrNull ("com.example:with-builtin:1.0.0"),
                                                               ".ves")));
     final ErrorList aWithout = new ErrorList ();
     assertFalse (new UploadContentValidator (aStorage).validateContent ("",
-                                                                         ".ves",
-                                                                         new ByteArrayInputStream (aVesBytes),
-                                                                         aWithout));
+                                                                        ".ves",
+                                                                        new NonBlockingByteArrayInputStream (aVesBytes),
+                                                                        (IUploadContainerContext) null,
+                                                                        aWithout));
     final ErrorList aWith = new ErrorList ();
-    assertTrue (new UploadService (m_aRegistry, MAX_SIZE, LOCK_TIMEOUT).setRequirementResolver (m_aPhorm.getRequirementResolver ())
+    assertTrue (new UploadService (m_aRegistry, MAX_SIZE, LOCK_TIMEOUT).setRequirementResolver (m_aPhorm
+                                                                                                        .getRequirementResolver ())
                                                                        .createContentValidator (aStorage)
                                                                        .validateContent ("",
                                                                                          ".ves",
-                                                                                         new ByteArrayInputStream (aVesBytes),
+                                                                                         new NonBlockingByteArrayInputStream (aVesBytes),
+                                                                                         (IUploadContainerContext) null,
                                                                                          aWith),
                 aWith.getAllErrors ().toString ());
 
     // The validate page: same decision
     assertFalse (new ValidateService (m_aRegistry, MAX_SIZE).validate (REPO, "x.ves", aVesBytes.length, () -> aVesBytes)
-                                                          .isValid ());
+                                                            .isValid ());
     assertTrue (new ValidateService (m_aRegistry, MAX_SIZE).setRequirementResolver (m_aPhorm.getRequirementResolver ())
-                                                         .validate (REPO, "x.ves", aVesBytes.length, () -> aVesBytes)
-                                                         .isValid ());
+                                                           .validate (REPO, "x.ves", aVesBytes.length, () -> aVesBytes)
+                                                           .isValid ());
   }
 
   @Test
@@ -177,8 +186,9 @@ public final class BuiltInRequiresTest
   {
     final WizardPlan aPlan = _wizard (true).plan (_request ("unknown", "eu.test.builtin:nothing:1.0.0"));
     assertFalse (aPlan.isOK ());
-    assertTrue (aPlan.getAllErrors ().stream ().anyMatch (x -> x.contains ("neither in the repository") ||
-                                                                 x.contains ("exists neither")),
+    assertTrue (aPlan.getAllErrors ()
+                     .stream ()
+                     .anyMatch (x -> x.contains ("neither in the repository") || x.contains ("exists neither")),
                 String.join ("; ", aPlan.getAllErrors ()));
   }
 

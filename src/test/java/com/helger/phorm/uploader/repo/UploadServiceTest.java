@@ -49,8 +49,8 @@ import com.helger.photon.audit.AbstractAuditor;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.audit.IAuditItem;
 import com.helger.photon.audit.IAuditor;
+import com.helger.scuba.api.ScubaUploaderSettings;
 import com.helger.scuba.upload.ScubaUploader;
-import com.helger.scuba.upload.ScubaUploaderSettings;
 
 /**
  * Test class for class {@link UploadService} on a temporary copy of the example repository.
@@ -169,7 +169,11 @@ public final class UploadServiceTest
   @Test
   public void testUploadLowerCasesTheFileExtension () throws IOException
   {
-    final UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:3", "My.XSD", m_aXSD, null, false));
+    final UploadResult aResult = m_aService.upload (_request ("com.example:order-xsd:3",
+                                                              "My.XSD",
+                                                              m_aXSD,
+                                                              null,
+                                                              false));
     assertEquals (EUploadOutcome.UPLOADED, aResult.getOutcome (), aResult.getMessage ());
     assertEquals (".xsd", aResult.getFileExt ());
     assertArrayEquals (m_aXSD, Files.readAllBytes (_file ("order-xsd", "3", ".xsd")));

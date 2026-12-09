@@ -46,11 +46,12 @@ import com.helger.phorm.uploader.text.EUploadText;
 import com.helger.phorm.uploader.text.EValidateText;
 import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
+import com.helger.scuba.api.ScubaUploaderSettings;
 import com.helger.scuba.api.repo.RepoKeyAlreadyInUseException;
 import com.helger.scuba.api.repo.ScubaException;
+import com.helger.scuba.api.spi.IUploadContainerContext;
 import com.helger.scuba.phive.validator.VesContentValidatorSPI;
 import com.helger.scuba.upload.ScubaUploader;
-import com.helger.scuba.upload.ScubaUploaderSettings;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -249,7 +250,7 @@ public final class UploadService
     final boolean bValid;
     try (final InputStream aIS = new NonBlockingByteArrayInputStream (aContent))
     {
-      bValid = aValidator.validateContent ("", sFileExt, aIS, aErrorList);
+      bValid = aValidator.validateContent ("", sFileExt, aIS, (IUploadContainerContext) null, aErrorList);
     }
     for (final IError aError : aErrorList)
       aDetails.add (aError.getAsStringLocaleIndepdent ());

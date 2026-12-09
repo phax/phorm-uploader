@@ -42,6 +42,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
 import com.helger.config.ConfigFactory;
 import com.helger.diagnostics.error.list.ErrorList;
 import com.helger.diver.api.coord.DVRCoordinate;
@@ -52,6 +53,7 @@ import com.helger.photon.audit.AbstractAuditor;
 import com.helger.photon.audit.AuditHelper;
 import com.helger.photon.audit.IAuditItem;
 import com.helger.photon.audit.IAuditor;
+import com.helger.scuba.api.spi.IUploadContainerContext;
 import com.helger.scuba.validator.UploadContentValidator;
 import com.helger.text.util.TextHelper;
 
@@ -349,7 +351,8 @@ public final class XsdWizardServiceTest
           final ErrorList aErrors = new ErrorList ();
           assertTrue (new UploadContentValidator (aEntry.getStorage ().getRepoStorage ()).validateContent ("",
                                                                                                            ".ves",
-                                                                                                           new ByteArrayInputStream (aVes),
+                                                                                                           new NonBlockingByteArrayInputStream (aVes),
+                                                                                                           (IUploadContainerContext) null,
                                                                                                            aErrors),
                       aErrors.toString ());
           return null;
@@ -985,7 +988,8 @@ public final class XsdWizardServiceTest
     final WizardResult aResult = m_aService.commit (_request ("invoice", "1.0.0", "a.xsd", aXsd), false);
     assertEquals (EWizardOutcome.REFUSED, aResult.getOutcome ());
     assertEquals ("The checks failed - nothing was written", aResult.getMessage ());
-    assertEquals ("Die Prüfungen sind fehlgeschlagen - es wurde nichts geschrieben", aResult.getMessage (TextHelper.DE));
+    assertEquals ("Die Prüfungen sind fehlgeschlagen - es wurde nichts geschrieben",
+                  aResult.getMessage (TextHelper.DE));
     assertEquals ("Refused - nothing was written", aResult.getOutcome ().getDisplayText ());
     assertEquals ("Abgelehnt - es wurde nichts geschrieben", aResult.getOutcome ().getDisplayText (TextHelper.DE));
 

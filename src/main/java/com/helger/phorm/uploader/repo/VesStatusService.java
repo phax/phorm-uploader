@@ -27,7 +27,6 @@ import org.slf4j.LoggerFactory;
 
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.functional.IThrowingSupplier;
-import com.helger.base.state.EChange;
 import com.helger.base.string.StringHelper;
 import com.helger.collection.commons.CommonsArrayList;
 import com.helger.collection.commons.ICommonsList;
@@ -51,10 +50,10 @@ import com.helger.phorm.uploader.text.ECommonText;
 import com.helger.phorm.uploader.text.EVesStatusText;
 import com.helger.phorm.uploader.text.LocalizedMessage;
 import com.helger.photon.audit.AuditHelper;
-import com.helger.scuba.api.repo.ScubaException;
+import com.helger.scuba.api.ScubaUploaderSettings;
+import com.helger.scuba.phive.upload.EPhiveUploadResult;
 import com.helger.scuba.phive.upload.PhiveUploader;
 import com.helger.scuba.upload.ScubaUploader;
-import com.helger.scuba.upload.ScubaUploaderSettings;
 import com.helger.scuba.validator.UploadContentValidator;
 
 /**
@@ -103,12 +102,14 @@ public final class VesStatusService
      *        <code>null</code>.
      * @return The outcome, <code>null</code> if a precondition is not met. In that case the refusal
      *         message was added to the refusals.
+     * @throws IOException
+     *         In case of error
      */
     @Nullable
-    EChange change (@NonNull RepositoryEntry aEntry,
-                    @NonNull DVRCoordinate aVESID,
-                    @NonNull PhiveUploader aUploader,
-                    @NonNull ICommonsList <LocalizedMessage> aRefusals);
+    EPhiveUploadResult change (@NonNull RepositoryEntry aEntry,
+                               @NonNull DVRCoordinate aVESID,
+                               @NonNull PhiveUploader aUploader,
+                               @NonNull ICommonsList <LocalizedMessage> aRefusals) throws IOException;
   }
 
   private final RepositoryRegistry m_aRegistry;
@@ -287,8 +288,8 @@ public final class VesStatusService
    *         If the repository does not exist or is not open
    */
   @NonNull
-  public VesStatusInfo readStatus (@Nullable final String sRepositoryID, @Nullable final String sVESID)
-                                                                                                        throws RepositoryAccessException
+  public VesStatusInfo readStatus (@Nullable final String sRepositoryID,
+                                   @Nullable final String sVESID) throws RepositoryAccessException
   {
     final DVRCoordinate aVESID = UploadHelper.parseStaticCoordinate (sVESID);
     return m_aRegistry.withReadAccess (sRepositoryID, aEntry -> _readStatus (aEntry, aVESID));
@@ -328,8 +329,8 @@ public final class VesStatusService
       throw new IllegalArgumentException ("The group ID and the artifact ID are required");
     final String sRealGroupID = sGroupID.trim ();
     final String sRealArtifactID = sArtifactID.trim ();
-    final OffsetDateTime aRealCheckDateTime = aCheckDateTime != null ? aCheckDateTime : PDTFactory
-                                                                                                  .getCurrentOffsetDateTime ();
+    final OffsetDateTime aRealCheckDateTime = aCheckDateTime != null ? aCheckDateTime
+                                                                     : PDTFactory.getCurrentOffsetDateTime ();
     return m_aRegistry.withReadAccess (sRepositoryID, aEntry -> {
       final VESLoaderPseudoVersionResolver aResolver = new VESLoaderPseudoVersionResolver (aEntry.getStorage ()
                                                                                                  .getRepoStorage ());
@@ -521,13 +522,13 @@ public final class VesStatusService
                       aDetails);
 
     final PhiveUploader aUploader = new PhiveUploader (new ScubaUploader (aStorage)).setAuthor (sAuthor);
-    final EChange eChange;
+    final EPhiveUploadResult eChange;
     final ICommonsList <LocalizedMessage> aRefusals = new CommonsArrayList <> ();
     try
     {
       eChange = aChange.change (aEntry, aVESID, aUploader, aRefusals);
     }
-    catch (final IllegalArgumentException | IllegalStateException ex)
+    catch (final IOException | IllegalArgumentException | IllegalStateException ex)
     {
       // The message is the one of the library or of the ValueEnforcer - the details are in the log
       LOGGER.warn ("The VES status operation '" +
@@ -565,8 +566,8 @@ public final class VesStatusService
     if (eChange == null)
       return _result (eOperation,
                       EVesStatusOutcome.REFUSED,
-                      aRefusals.isEmpty () ? LocalizedMessage.of (EVesStatusText.MSG_OPERATION_REFUSED) : aRefusals
-                                                                                                                   .getFirstOrNull (),
+                      aRefusals.isEmpty () ? LocalizedMessage.of (EVesStatusText.MSG_OPERATION_REFUSED)
+                                           : aRefusals.getFirstOrNull (),
                       sRepoID,
                       sVESIDString,
                       new CommonsArrayList <> ());
@@ -955,7 +956,7 @@ public final class VesStatusService
 
       final PhiveUploader aUploader = new PhiveUploader (new ScubaUploader (aStorage,
                                                                             new ScubaUploaderSettings ().setAllowOverwriteExisting (bReplace)));
-      final EChange eChange = aUploader.addVESStatus (aStatus);
+      final EPhiveUploadResult eChange = aUploader.addVESStatus (aStatus);
       if (eChange.isUnchanged ())
         return _result (eOp,
                         EVesStatusOutcome.ERROR,
@@ -963,15 +964,6 @@ public final class VesStatusService
                         sRepoID,
                         sVESIDString,
                         aDetails);
-    }
-    catch (final ScubaException ex)
-    {
-      return _result (eOp,
-                      EVesStatusOutcome.REFUSED,
-                      LocalizedMessage.of (EVesStatusText.MSG_STATUS_REFUSED, ex.getMessage ()),
-                      sRepoID,
-                      sVESIDString,
-                      aDetails);
     }
     catch (final IOException | RuntimeException ex)
     {

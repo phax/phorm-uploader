@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
 import com.helger.annotation.Nonempty;
 import com.helger.base.string.StringHelper;
 import com.helger.collection.commons.ICommonsList;
+import com.helger.datetime.format.PDTFromString;
 import com.helger.html.hc.html.forms.HCOptGroup;
 import com.helger.html.hc.html.forms.HCOption;
 import com.helger.html.hc.html.grouping.HCDiv;
@@ -38,16 +39,17 @@ import com.helger.html.hc.html.grouping.HCUL;
 import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.html.hc.impl.HCTextNode;
+import com.helger.html.jscode.JSAssocArray;
+import com.helger.html.jscode.JSExpr;
 import com.helger.phorm.client.PhormVESID;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.phorm.PhormService;
 import com.helger.phorm.uploader.phorm.PhormVESIDList;
 import com.helger.phorm.uploader.repo.BaseVESCandidates;
-import com.helger.phorm.uploader.repo.RepositoryAccessException;
 import com.helger.phorm.uploader.repo.ERepositoryAccess;
+import com.helger.phorm.uploader.repo.RepositoryAccessException;
 import com.helger.phorm.uploader.repo.RepositoryEntry;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
-import com.helger.phorm.uploader.repo.SpdxLicenses;
 import com.helger.phorm.uploader.repo.VersionSuggestion;
 import com.helger.phorm.uploader.repo.WizardPlan;
 import com.helger.phorm.uploader.repo.WizardPlanItem;
@@ -55,20 +57,19 @@ import com.helger.phorm.uploader.repo.WizardResult;
 import com.helger.phorm.uploader.repo.WizardStepResult;
 import com.helger.phorm.uploader.text.EWizardText;
 import com.helger.phorm.uploader.ui.AbstractAppWebPage;
-import com.helger.datetime.format.PDTFromString;
-import com.helger.html.jscode.JSAssocArray;
-import com.helger.html.jscode.JSExpr;
 import com.helger.photon.bootstrap5.form.BootstrapFormGroup;
+import com.helger.photon.bootstrap5.table.BootstrapTable;
 import com.helger.photon.bootstrap5.uictrls.datetimepicker.BootstrapDateTimePicker;
 import com.helger.photon.bootstrap5.uictrls.select2.BootstrapSelect2;
 import com.helger.photon.core.form.RequestField;
-import com.helger.photon.bootstrap5.table.BootstrapTable;
 import com.helger.photon.security.login.LoggedInUserManager;
 import com.helger.photon.security.util.SecurityHelper;
 import com.helger.photon.uicore.page.WebPageExecutionContext;
+import com.helger.scuba.phive.codelists.SpdxEntry;
+import com.helger.scuba.phive.codelists.SpdxHelper;
+import com.helger.text.display.IHasDisplayTextWithArgs;
 import com.helger.web.fileupload.IFileItem;
 import com.helger.web.scope.ISessionWebScope;
-import com.helger.text.display.IHasDisplayTextWithArgs;
 import com.helger.web.scope.mgr.WebScopeManager;
 
 /**
@@ -199,8 +200,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                                                        .getLoadResult ()
                                                                        .getAllEntries ()
                                                                        .getAll (x -> x.isOpen () &&
-                                                                                     x.getWritable () !=
-                                                                                                    ERepositoryAccess.NO);
+                                                                                     x.getWritable () != ERepositoryAccess.NO);
     if (aWritable.isEmpty ())
     {
       aNodeList.addChild (warnWithRepositoriesLink (aWPEC,
@@ -432,7 +432,8 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     protected JSAssocArray getSelect2InvocationOptions ()
     {
       final JSAssocArray ret = super.getSelect2InvocationOptions ();
-      // Any value can be typed, but only one that looks like a VESID (groupID:artifactID:version) is
+      // Any value can be typed, but only one that looks like a VESID (groupID:artifactID:version)
+      // is
       // offered as new value, and after the matching entries: otherwise the text that is typed to
       // search would be the first hit and be taken by Enter instead of the VES that was meant
       ret.add ("tags", true);
@@ -502,7 +503,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
 
     // Rule sets built into phorm
     final PhormService aPhorm = PhormService.getInstance ();
-    String sHelp = EWizardText.HELP_BASE_VES.getDisplayText (aDisplayLocale);
+    final StringBuilder sHelp = new StringBuilder ().append (EWizardText.HELP_BASE_VES.getDisplayText (aDisplayLocale));
     if (aPhorm.isConfigured ())
     {
       final PhormVESIDList aList = aPhorm.getVESIDs ();
@@ -522,16 +523,17 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
                                             .addChild (new HCTextNode (aVESID.getVESID ().getAsSingleID ())));
             ++nSuggestions;
           }
-        sHelp += " " + EWizardText.HELP_BASE_VES_BOTH.getDisplayText (aDisplayLocale);
+        sHelp.append (" ").append (EWizardText.HELP_BASE_VES_BOTH.getDisplayText (aDisplayLocale));
       }
       else
-        sHelp += " " +
-                 EWizardText.HELP_BASE_VES_UNAVAILABLE.getDisplayTextWithArgs (aDisplayLocale, aList.getMessage ());
+        sHelp.append (" ")
+             .append (EWizardText.HELP_BASE_VES_UNAVAILABLE.getDisplayTextWithArgs (aDisplayLocale,
+                                                                                    aList.getMessage ()));
     }
     else
-      sHelp += " " + EWizardText.HELP_BASE_VES_NOT_CONFIGURED.getDisplayText (aDisplayLocale);
+      sHelp.append (" ").append (EWizardText.HELP_BASE_VES_NOT_CONFIGURED.getDisplayText (aDisplayLocale));
     if (nSuggestions > 0)
-      sHelp += " " + EWizardText.HELP_BASE_VES_SUGGESTIONS.getDisplayText (aDisplayLocale);
+      sHelp.append (" ").append (EWizardText.HELP_BASE_VES_SUGGESTIONS.getDisplayText (aDisplayLocale));
 
     // A value that is not offered (typed before, or from a prefill) must not get lost
     if (StringHelper.isNotEmpty (sRequires) && !aOffered.contains (sRequires))
@@ -539,7 +541,7 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
 
     return new BootstrapFormGroup ().setLabel (EWizardText.LABEL_BASE_VES.getDisplayText (aDisplayLocale))
                                     .setCtrl (aSelect)
-                                    .setHelpText (sHelp);
+                                    .setHelpText (sHelp.toString ());
   }
 
   /**
@@ -614,16 +616,16 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
   protected static final BootstrapFormGroup createSpdxFormGroup (@NonNull final Locale aDisplayLocale,
                                                                  @Nullable final String sSpdx)
   {
-    final ICommonsList <SpdxLicenses.Entry> aLicenses = SpdxLicenses.getAll ();
+    final ICommonsList <SpdxEntry> aLicenses = SpdxHelper.getAllSpdxEntries ();
 
     // The IDs are case insensitive, the option value is the ID of the list
     String sSelected = null;
     if (StringHelper.isNotEmpty (sSpdx))
     {
-      for (final SpdxLicenses.Entry aLicense : aLicenses)
-        if (aLicense.id ().equalsIgnoreCase (sSpdx))
+      for (final SpdxEntry aLicense : aLicenses)
+        if (aLicense.getID ().equalsIgnoreCase (sSpdx))
         {
-          sSelected = aLicense.id ();
+          sSelected = aLicense.getID ();
           break;
         }
       if (sSelected == null)
@@ -633,10 +635,10 @@ public abstract class AbstractPageSecureWizard extends AbstractAppWebPage
     final BootstrapSelect2 aSelect = new BootstrapSelect2 (new RequestField (PARAM_SPDX, sSelected));
     aSelect.addOption ("", EWizardText.OPTION_SPDX_NONE.getDisplayText (aDisplayLocale));
     boolean bFound = false;
-    for (final SpdxLicenses.Entry aLicense : aLicenses)
+    for (final SpdxEntry aLicense : aLicenses)
     {
-      aSelect.addOption (aLicense.id (), aLicense.id () + " - " + aLicense.name ());
-      if (aLicense.id ().equals (sSelected))
+      aSelect.addOption (aLicense.getID (), aLicense.getID () + " - " + aLicense.getName ());
+      if (aLicense.getID ().equals (sSelected))
         bFound = true;
     }
     // An unknown value must not get lost, the check reports it

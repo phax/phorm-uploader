@@ -16,20 +16,14 @@
  */
 package com.helger.phorm.uploader.repo;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.Test;
@@ -56,18 +50,6 @@ public final class ZipHelperTest
     return aBAOS.toByteArray ();
   }
 
-  private static List <String> _names (final byte [] aZip) throws IOException
-  {
-    final List <String> ret = new ArrayList <> ();
-    try (final ZipInputStream aZIS = new ZipInputStream (new ByteArrayInputStream (aZip)))
-    {
-      ZipEntry aEntry;
-      while ((aEntry = aZIS.getNextEntry ()) != null)
-        ret.add (aEntry.getName ());
-    }
-    return ret;
-  }
-
   @Test
   public void testIsIgnoredZipEntry ()
   {
@@ -83,38 +65,16 @@ public final class ZipHelperTest
   }
 
   @Test
-  public void testWithoutIgnoredEntries () throws IOException
+  public void testCountIgnoredEntries () throws IOException
   {
     final byte [] aZip = _zip ("a.xsd", "__MACOSX/._a.xsd", "sub/b.xsd", "__MACOSX/sub/._b.xsd");
-    final byte [] aCleaned = ZipHelper.withoutIgnoredEntries (aZip);
-    assertEquals (List.of ("a.xsd", "sub/b.xsd"), _names (aCleaned));
-    // The original is not changed
-    assertEquals (4, _names (aZip).size ());
+    assertEquals (2, ZipHelper.countIgnoredEntries (aZip));
+    assertEquals (0, ZipHelper.countIgnoredEntries (_zip ("a.xsd", "sub/b.xsd")));
   }
 
   @Test
-  public void testWithoutIgnoredEntriesIsDeterministic () throws IOException, InterruptedException
+  public void testNotAZipHasNoIgnoredEntries ()
   {
-    final byte [] aZip = _zip ("a.xsd", "__MACOSX/._a.xsd");
-    final byte [] aFirst = ZipHelper.withoutIgnoredEntries (aZip);
-    // The result must not depend on the time, otherwise the hash would change from check to publish
-    Thread.sleep (2100);
-    assertArrayEquals (aFirst, ZipHelper.withoutIgnoredEntries (aZip));
-    assertEquals (1, ZipHelper.countIgnoredEntries (aZip));
-    assertEquals (0, ZipHelper.countIgnoredEntries (aFirst));
-  }
-
-  @Test
-  public void testWithoutIgnoredEntriesKeepsAZipWithoutMetadataAsIs () throws IOException
-  {
-    final byte [] aZip = _zip ("a.xsd", "sub/b.xsd");
-    assertSame (aZip, ZipHelper.withoutIgnoredEntries (aZip));
-  }
-
-  @Test
-  public void testNotAZipIsReturnedAsIs ()
-  {
-    final byte [] aBytes = "not a zip".getBytes (StandardCharsets.UTF_8);
-    assertArrayEquals (aBytes, ZipHelper.withoutIgnoredEntries (aBytes));
+    assertEquals (0, ZipHelper.countIgnoredEntries ("not a zip".getBytes (StandardCharsets.UTF_8)));
   }
 }

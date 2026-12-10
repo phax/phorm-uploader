@@ -22,8 +22,8 @@ import java.util.Locale;
 import org.jspecify.annotations.NonNull;
 
 import com.helger.annotation.Nonempty;
-import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.forms.HCHiddenField;
+import com.helger.html.hc.html.grouping.HCDiv;
 import com.helger.html.hc.html.tabular.HCCol;
 import com.helger.html.hc.impl.HCNodeList;
 import com.helger.phorm.client.PhormRepository;
@@ -86,30 +86,24 @@ public final class PageSecurePhorm extends AbstractAppWebPage
                                   aDisplayLocale);
     }
 
+    // Get current status
     final PhormStatus aStatus = aPhorm.getStatus ();
     final HCDiv aState = new HCDiv ().addChild (aStatus.getState ().getDisplayText (aDisplayLocale) +
                                                 ": " +
                                                 aStatus.getMessage (aDisplayLocale));
     switch (aStatus.getState ())
     {
-      case READY:
-        aNodeList.addChild (success (aState));
-        break;
-      case NOT_CONFIGURED:
-        aNodeList.addChild (info (aState));
-        break;
-      case STARTING:
-        aNodeList.addChild (warn (aState));
-        break;
-      default:
-        aNodeList.addChild (error (aState));
-        break;
+      case READY -> aNodeList.addChild (success (aState));
+      case NOT_CONFIGURED -> aNodeList.addChild (info (aState));
+      case STARTING -> aNodeList.addChild (warn (aState));
+      default -> aNodeList.addChild (error (aState));
     }
 
     if (aStatus.getState () != EPhormState.NOT_CONFIGURED)
     {
-      final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star ());
       final String sUnknown = EPhormText.VAL_UNKNOWN.getDisplayText (aDisplayLocale);
+
+      final BootstrapTable aTable = new BootstrapTable (HCCol.star (), HCCol.star ());
       aTable.addHeaderRow ()
             .addCells (EPhormText.TH_PROPERTY.getDisplayText (aDisplayLocale),
                        EPhormText.TH_VALUE.getDisplayText (aDisplayLocale));
@@ -134,6 +128,7 @@ public final class PageSecurePhorm extends AbstractAppWebPage
             .addCells (EPhormText.ROW_CHECKED_AT.getDisplayText (aDisplayLocale), _format (aStatus.getCheckedAt ()));
       aNodeList.addChild (aTable);
 
+      // List of all repositories
       aNodeList.addChild (new HCDiv ().addChild (EPhormText.REPOS_TITLE.getDisplayText (aDisplayLocale)));
       if (aStatus.hasRepositories ())
       {
@@ -151,9 +146,11 @@ public final class PageSecurePhorm extends AbstractAppWebPage
         }
       }
       else
+      {
         aNodeList.addChild (info (aStatus.getRepositoriesMessage () == null ? EPhormText.NOT_AVAILABLE.getDisplayText (
                                                                                                                        aDisplayLocale)
                                                                             : aStatus.getRepositoriesMessage (aDisplayLocale)));
+      }
 
       final PhormReloadResult aLast = aPhorm.getLastReload ();
       if (aLast != null)

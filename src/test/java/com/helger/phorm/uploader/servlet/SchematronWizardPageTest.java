@@ -27,6 +27,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test;
 
 import com.helger.diver.api.coord.DVRCoordinate;
 import com.helger.diver.repo.RepoStorageKeyOfArtefact;
+import com.helger.datetime.format.PDTToString;
 import com.helger.phorm.uploader.config.CApp;
 import com.helger.phorm.uploader.repo.RepositoryRegistry;
 import com.helger.photon.security.mgr.PhotonSecurityManager;
@@ -343,6 +345,66 @@ public final class SchematronWizardPageTest extends AbstractWebAppTest
     aPrefill.put ("prefillves", "com.example:order:1.0.0");
     aResp = _postMultipart (aClient, aPrefill, null, null);
     assertTrue (aResp.body ().contains ("0 Schematron sections"), aResp.body ());
+  }
+
+  @Test
+  public void testFormControls () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    HttpResponse <String> aResp = get (aClient, WIZARD_PAGE + "&locale=en_GB");
+    assertEquals (200, aResp.statusCode ());
+    final String sBody = aResp.body ();
+    // Date picker, SPDX select list with "not applicable" as default, searchable base VES
+    assertTrue (sBody.contains ("datetimepicker-input"), "date picker");
+    assertTrue (sBody.contains ("name=\"released\""));
+    assertTrue (sBody.contains ("name=\"spdx\""));
+    assertTrue (sBody.contains ("not applicable"));
+    assertTrue (sBody.contains ("Apache-2.0 - Apache License 2.0"), "SPDX list");
+    assertTrue (sBody.contains ("createTag"), "free values of the base VES");
+    assertFalse (sBody.contains ("requires-suggestions"), "no datalist any more");
+    aResp = get (aClient, WIZARD_PAGE + "&locale=de_DE");
+    assertTrue (aResp.body ().contains ("nicht zutreffend"));
+  }
+
+  @Test
+  public void testReleaseDateLicenseAndMacOSZip () throws Exception
+  {
+    final HttpClient aClient = login (UPLOADER_LOGIN, PASSWORD);
+    final String sPickerDate = PDTToString.getAsString (LocalDate.of (2026, 12, 24), CApp.DEFAULT_LOCALE);
+
+    // A ZIP as created on macOS: the folder __MACOSX/ contains files named like the real ones
+    final byte [] aZip = _zip ("rules/main.sch", SCH, "__MACOSX/rules/._main.sch", "metadata, no Schematron");
+
+    final Map <String, String> aFields = _fields ("wzsmac", "1.0.0", "check");
+    aFields.put ("released", sPickerDate);
+    aFields.put ("spdx", "Apache-2.0");
+    HttpResponse <String> aResp = _postMultipart (aClient, aFields, "mac.zip", aZip);
+    String sBody = aResp.body ();
+    assertTrue (sBody.contains ("All checks passed"), sBody);
+    // The only real Schematron is the main one
+    assertTrue (sBody.contains ("rules/main.sch"), sBody);
+    assertTrue (sBody.contains ("1 entries of the folder __MACOSX/"), sBody);
+    assertTrue (sBody.contains ("&lt;released&gt;2026-12-24&lt;/released&gt;") ||
+                sBody.contains ("<released>2026-12-24</released>"),
+                "ISO date");
+    assertTrue (sBody.contains ("Apache License 2.0"), "license name");
+    assertTrue (sBody.contains ("value=\"" + sPickerDate + "\""), "date is kept");
+
+    // An invalid date is reported
+    aFields.put ("released", "not a date");
+    aResp = _postMultipart (aClient, aFields, "mac.zip", aZip);
+    assertFalse (aResp.body ().contains ("All checks passed"));
+    assertFalse (_exists ("com.example:wzsmac:1.0.0", ".ves"));
+
+    // Check again with the valid date, then publish
+    aFields.put ("released", sPickerDate);
+    aResp = _postMultipart (aClient, aFields, "mac.zip", aZip);
+    assertTrue (aResp.body ().contains ("All checks passed"), aResp.body ());
+    aFields.put ("do", "publish");
+    aResp = _postMultipart (aClient, aFields, null, null);
+    assertTrue (aResp.body ().contains ("The resource and the VES are in the repository"), aResp.body ());
+    assertTrue (_exists ("com.example:wzsmac-sch:1.0.0", ".sch"));
+    assertTrue (_exists ("com.example:wzsmac:1.0.0", ".ves"));
   }
 
   @Test

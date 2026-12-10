@@ -557,8 +557,8 @@ public final class PhormService extends AbstractGlobalSingleton
         m_aCachedList = null;
     });
     final Object [] aArgs = { sReason == null ? "" : sReason,
-                              Integer.toString (aFinal.getAllAdded ().size ()),
-                              Integer.toString (aFinal.getAllRemoved ().size ()) };
+                              Integer.toString (aFinal.getAddedCount ()),
+                              Integer.toString (aFinal.getRemovedCount ()) };
     if (aFinal.isSuccess ())
       AuditHelper.onAuditExecuteSuccess (AUDIT_RELOAD, aArgs);
     else

@@ -35,6 +35,7 @@ import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 
+import com.helger.annotation.style.VisibleForTesting;
 import com.helger.base.enforce.ValueEnforcer;
 import com.helger.base.io.nonblocking.NonBlockingByteArrayInputStream;
 import com.helger.base.log.ILogHandler;
@@ -59,11 +60,13 @@ import com.helger.phive.ves.v10.VesType;
 import com.helger.phive.xml.schematron.SchematronZipResolver;
 import com.helger.phive.xml.zip.InMemoryZipContent;
 import com.helger.phorm.uploader.config.AppSettings;
+import com.helger.schematron.api.xslt.processor.ISchematronXsltProcessor;
 import com.helger.schematron.enginefactory.SchematronEngineSettings;
 import com.helger.schematron.enginefactory.SchematronXsltCreator;
 import com.helger.schematron.errorhandler.WrappedCollectingPSErrorHandler;
 import com.helger.schematron.exchange.PSReader;
 import com.helger.schematron.model.PSSchema;
+import com.helger.schematron.saxon.SaxonXsltProcessor;
 import com.helger.scuba.validator.UploadContentValidator;
 import com.helger.phorm.uploader.text.ECommonText;
 import com.helger.phorm.uploader.text.EWizardMessageText;
@@ -99,6 +102,12 @@ public final class SchematronWizardService
 
   private static final String XSL_NAMESPACE_URI = "http://www.w3.org/1999/XSL/Transform";
   private static final String SAXON_TRANSFORMER_FACTORY = "net.sf.saxon.TransformerFactoryImpl";
+  /**
+   * The Schematron XSLT processor of phorm. phive brings more than one onto the class path, so it must
+   * be selected explicitly.
+   */
+  @VisibleForTesting
+  static final ISchematronXsltProcessor XSLT_PROCESSOR = new SaxonXsltProcessor ();
 
   private final RepositoryRegistry m_aRegistry;
   private final UploadService m_aUploadService;
@@ -465,7 +474,8 @@ public final class SchematronWizardService
     aHeaderOut[0] = sHeader;
     try
     {
-      final SchematronEngineSettings aSettings = new SchematronEngineSettings ().setEngine (eEngine.getEngine ());
+      final SchematronEngineSettings aSettings = new SchematronEngineSettings ().setEngine (eEngine.getEngine ())
+                                                                                .setXsltProcessor (XSLT_PROCESSOR);
       final String sXslt = new SchematronXsltCreator (aSettings, ILogHandler.createNoOp ()).setXsltHeader (sHeader)
                                                                                            .createXsltString (new ReadableResourceByteArray ("schematron-" +
                                                                                                                                              UploadHelper.getSha256Hex (aSchBytes) +

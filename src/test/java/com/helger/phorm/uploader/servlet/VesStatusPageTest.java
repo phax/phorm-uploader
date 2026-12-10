@@ -414,12 +414,16 @@ public final class VesStatusPageTest extends AbstractWebAppTest
     aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, _createStatusFile ("order-rules", "1"), false);
     assertTrue (aResp.body ().contains ("please tick the confirmation"));
     assertFalse (_hasStatus ("order-rules", "1"));
-    aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, _createStatusFile ("order-rules", "1"), true);
+    final byte [] aStatusFile = _createStatusFile ("order-rules", "1");
+    aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, aStatusFile, true);
     assertEquals (200, aResp.statusCode ());
     assertTrue (aResp.body ().contains ("The status of &#39;com.example:order-rules:1&#39; was uploaded"));
     assertTrue (_hasStatus ("order-rules", "1"));
-    // A second time: the existing status is replaced
-    aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, _createStatusFile ("order-rules", "1"), true);
+    // A second time: the existing status is replaced, as the history is unchanged
+    aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, aStatusFile, true);
     assertTrue (aResp.body ().contains ("was replaced"));
+    // A status with a different history is refused
+    aResp = _postStatusFile (aClient, WRITABLE_REPOSITORY_ID, _createStatusFile ("order-rules", "1"), true);
+    assertTrue (aResp.body ().contains ("history items may only be added"));
   }
 }

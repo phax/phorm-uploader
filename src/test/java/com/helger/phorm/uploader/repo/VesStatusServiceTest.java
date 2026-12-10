@@ -383,14 +383,30 @@ public final class VesStatusServiceTest
     assertTrue (_readStatus (_status ("order-rules", "1")).isDeprecated ().booleanValue ());
     assertTrue (m_aService.readStatus (REPO, ORDER_RULES).isDeprecated ());
 
-    // The VES has a status now: it is replaced (including its history)
+    // The VES has a status now: it is replaced, if the history only grows
     final VesStatusType aOther = _createStatus ("com.example", "order-rules", "1");
     aOther.setDeprecated (Boolean.FALSE);
+    final VesStatusHistoryItemType aNewItem = aOther.getHistory ().getHistoryItemAtIndex (0);
+    aNewItem.setValue ("Not deprecated");
+    final VesStatusHistoryType aGrownHistory = new VesStatusHistoryType ();
+    aGrownHistory.addHistoryItem (aGood.getHistory ().getHistoryItemAtIndex (0));
+    aGrownHistory.addHistoryItem (aNewItem);
+    aOther.setHistory (aGrownHistory);
     aContent = _serialize (aOther);
     final byte [] aOtherContent = aContent;
     aResult = m_aService.addStatus (REPO, aContent.length, () -> aOtherContent, null);
     assertEquals (EVesStatusOutcome.CHANGED, aResult.getOutcome (), aResult.getMessage ());
     assertTrue (aResult.getMessage ().contains ("was replaced"), aResult.getMessage ());
+    assertFalse (m_aService.readStatus (REPO, ORDER_RULES).isDeprecated ());
+    assertEquals (2, m_aService.readStatus (REPO, ORDER_RULES).getAllHistory ().size ());
+
+    // A status that does not continue the existing history is refused
+    final VesStatusType aRewritten = _createStatus ("com.example", "order-rules", "1");
+    aRewritten.setDeprecated (Boolean.TRUE);
+    final byte [] aRewrittenContent = _serialize (aRewritten);
+    aResult = m_aService.addStatus (REPO, aRewrittenContent.length, () -> aRewrittenContent, null);
+    assertEquals (EVesStatusOutcome.REFUSED, aResult.getOutcome (), aResult.getMessage ());
+    assertTrue (aResult.getMessage ().contains ("history items may only be added"), aResult.getMessage ());
     assertFalse (m_aService.readStatus (REPO, ORDER_RULES).isDeprecated ());
   }
 

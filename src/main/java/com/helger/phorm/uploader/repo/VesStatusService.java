@@ -398,6 +398,49 @@ public final class VesStatusService
     }, sVESID);
   }
 
+  /**
+   * @param eResult
+   *        The failed result of the uploader. May not be <code>null</code>.
+   * @return The outcome of a failed result. Never <code>null</code>.
+   */
+  @NonNull
+  private static EVesStatusOutcome _getFailureOutcome (@NonNull final EPhiveUploadResult eResult)
+  {
+    return switch (eResult)
+    {
+      case SERIALIZATION_FAILED, WRITE_FAILED -> EVesStatusOutcome.ERROR;
+      default -> EVesStatusOutcome.REFUSED;
+    };
+  }
+
+  /**
+   * @param eResult
+   *        The failed result of the uploader. May not be <code>null</code>.
+   * @param sVESID
+   *        The VESID as a string. May not be <code>null</code>.
+   * @param sRepositoryID
+   *        The repository ID. May not be <code>null</code>.
+   * @return The message of a failed result. Never <code>null</code>.
+   */
+  @NonNull
+  private static LocalizedMessage _getFailureMessage (@NonNull final EPhiveUploadResult eResult,
+                                                      @NonNull final String sVESID,
+                                                      @NonNull final String sRepositoryID)
+  {
+    return switch (eResult)
+    {
+      case VES_NOT_FOUND -> LocalizedMessage.of (EVesStatusText.MSG_VES_NOT_FOUND, sVESID, sRepositoryID);
+      case STATUS_HASH_MISMATCH -> LocalizedMessage.of (EVesStatusText.MSG_EXISTING_HASH_MISMATCH);
+      case STATUS_UNREADABLE -> LocalizedMessage.of (EVesStatusText.MSG_EXISTING_UNREADABLE);
+      case HISTORY_MODIFIED -> LocalizedMessage.of (EVesStatusText.MSG_HISTORY_MODIFIED);
+      case INVALID_VALIDITY_DATES -> LocalizedMessage.of (EVesStatusText.MSG_VALIDITY_ORDER);
+      case INVALID_CONTENT -> LocalizedMessage.of (EVesStatusText.MSG_RESULT_NOT_VALID);
+      case ALREADY_EXISTS -> LocalizedMessage.of (EVesStatusText.MSG_ALREADY_EXISTS);
+      case SERIALIZATION_FAILED, WRITE_FAILED -> LocalizedMessage.of (EVesStatusText.MSG_WRITE_FAILED);
+      case CHANGED, UNCHANGED -> throw new IllegalArgumentException ("Not a failure: " + eResult);
+    };
+  }
+
   private static boolean _isWritable (@NonNull final RepositoryEntry aEntry)
   {
     return aEntry.getWritable () != ERepositoryAccess.NO && aEntry.getStorage ().getRepoStorage ().canWrite ();
@@ -571,6 +614,24 @@ public final class VesStatusService
                       sRepoID,
                       sVESIDString,
                       new CommonsArrayList <> ());
+
+    if (!eChange.isSuccess ())
+    {
+      LOGGER.warn ("The VES status operation '" +
+                   eOperation.getID () +
+                   "' on '" +
+                   sVESIDString +
+                   "' in repository '" +
+                   sRepoID +
+                   "' failed: " +
+                   eChange);
+      return _result (eOperation,
+                      _getFailureOutcome (eChange),
+                      _getFailureMessage (eChange, sVESIDString, sRepoID),
+                      sRepoID,
+                      sVESIDString,
+                      aDetails);
+    }
 
     LOGGER.info ("VES status operation '" +
                  eOperation.getID () +
@@ -957,13 +1018,27 @@ public final class VesStatusService
       final PhiveUploader aUploader = new PhiveUploader (new ScubaUploader (aStorage,
                                                                             new ScubaUploaderSettings ().setAllowOverwriteExisting (bReplace)));
       final EPhiveUploadResult eChange = aUploader.addVESStatus (aStatus);
-      if (eChange.isUnchanged ())
+      if (!eChange.isChanged ())
+      {
+        LOGGER.warn ("The status of '" +
+                     sVESIDString +
+                     "' was not stored in repository '" +
+                     sRepoID +
+                     "': " +
+                     eChange);
+        final EVesStatusOutcome eOutcome = eChange.isSuccess () ? EVesStatusOutcome.ERROR
+                                                                 : _getFailureOutcome (eChange);
         return _result (eOp,
-                        EVesStatusOutcome.ERROR,
-                        LocalizedMessage.of (EVesStatusText.MSG_NOT_STORED),
+                        eOutcome,
+                        eOutcome == EVesStatusOutcome.REFUSED ? LocalizedMessage.of (EVesStatusText.MSG_STATUS_REFUSED,
+                                                                                     _getFailureMessage (eChange,
+                                                                                                         sVESIDString,
+                                                                                                         sRepoID))
+                                                              : LocalizedMessage.of (EVesStatusText.MSG_NOT_STORED),
                         sRepoID,
                         sVESIDString,
                         aDetails);
+      }
     }
     catch (final IOException | RuntimeException ex)
     {

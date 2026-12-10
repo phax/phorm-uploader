@@ -321,15 +321,19 @@ public final class SchematronWizardServiceTest
     final IReadableResource aRes = new ReadableResourceByteArray ("rules-" + UploadHelper.getSha256Hex (aSch) + ".sch", aSch);
     return switch (eEngine)
     {
-      case ISO -> SchematronResourceSCH.builder (aRes).build ();
-      case SCHXSLT -> SchematronResourceSchXslt_XSLT2.builder (aRes).build ();
-      case SCHXSLT2 -> SchematronResourceSchXslt2.builder (aRes).build ();
+      case ISO -> SchematronResourceSCH.builder (aRes).xsltProcessor (SchematronWizardService.XSLT_PROCESSOR).build ();
+      case SCHXSLT -> SchematronResourceSchXslt_XSLT2.builder (aRes)
+                                                       .xsltProcessor (SchematronWizardService.XSLT_PROCESSOR)
+                                                       .build ();
+      case SCHXSLT2 -> SchematronResourceSchXslt2.builder (aRes).xsltProcessor (SchematronWizardService.XSLT_PROCESSOR).build ();
     };
   }
 
   private static AbstractSchematronXSLTBasedResource <?> _xsltEngine (final byte [] aXslt)
   {
-    return SchematronResourceXSLT.builder (new ReadableResourceByteArray ("rules-" + UploadHelper.getSha256Hex (aXslt) + ".xslt", aXslt)).build ();
+    return SchematronResourceXSLT.builder (new ReadableResourceByteArray ("rules-" + UploadHelper.getSha256Hex (aXslt) + ".xslt", aXslt))
+                                 .xsltProcessor (SchematronWizardService.XSLT_PROCESSOR)
+                                 .build ();
   }
 
   @Test
